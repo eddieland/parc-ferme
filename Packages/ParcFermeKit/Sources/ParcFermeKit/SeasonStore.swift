@@ -82,9 +82,9 @@ public struct SeasonStore: Sendable {
         let date: Date
         var wait: TimeInterval
 
-        /// A date in the future means that the device's clock was wrong then or is wrong now, so it does not count.
+        /// A date well in the future means that the device's clock was wrong then or is wrong now, so it does not count.
         func allowsAnother(at now: Date) -> Bool {
-            now < date || now.timeIntervalSince(date) >= wait
+            date.timeIntervalSince(now) > 3600 || now.timeIntervalSince(date) >= wait
         }
     }
 

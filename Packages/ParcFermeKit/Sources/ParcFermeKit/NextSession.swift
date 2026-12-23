@@ -8,6 +8,10 @@ public struct NextSession: Equatable, Sendable {
 
     /// Nil when the time is to be confirmed: show `session.time.day(in:)` then.
     public var start: Date? { session.time.start }
+
+    /// When this answer stops being right: ask again then. It is `start`, or for a session without a time the end of its
+    /// day at the venue, or the start of a later session of the weekend if that comes first.
+    public let until: Date
 }
 
 extension Season {
@@ -17,7 +21,7 @@ extension Season {
     /// the venue, or until a later session of the same weekend starts.
     public func nextSession(after now: Date) -> NextSession? {
         for race in races where race.status != .cancelled {
-            if let session = race.nextSession(after: now) { return NextSession(race: race, session: session) }
+            if let next = race.nextSession(after: now) { return next }
         }
         return nil
     }
@@ -27,14 +31,21 @@ extension Race {
     /// Whether the race itself has started, or its day has passed if the time is not known.
     public func isOver(at now: Date) -> Bool { nextSession(after: now) == nil }
 
-    func nextSession(after now: Date) -> Session? {
+    func nextSession(after now: Date) -> NextSession? {
         let lastStarted = sessions.lastIndex { $0.time.start.map { $0 <= now } ?? false }
-        return sessions[(lastStarted.map { $0 + 1 } ?? 0)...].first { session in
-            switch session.time {
-            case .at(let start): start > now
+        let left = sessions[(lastStarted.map { $0 + 1 } ?? 0)...]
+        for session in left {
             // With no time zone, wait until the day has ended everywhere.
-            case .toBeConfirmed(let day): day.end(in: timeZone ?? TimeZone(secondsFromGMT: -12 * 3600)!) > now
+            let end =
+                switch session.time {
+                case .at(let start): start
+                case .toBeConfirmed(let day): day.end(in: timeZone ?? TimeZone(secondsFromGMT: -12 * 3600)!)
+                }
+            if end > now {
+                return NextSession(
+                    race: self, session: session, until: min(end, left.compactMap(\.time.start).min() ?? end))
             }
         }
+        return nil
     }
 }

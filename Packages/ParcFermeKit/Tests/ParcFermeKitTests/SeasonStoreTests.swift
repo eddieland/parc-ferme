@@ -86,7 +86,8 @@ struct SeasonStoreTests {
         var record = SeasonRecord.updated(nil, year: 2030, races: [summer], at: device.now)
         record.version += 1
         try device.store.save(record)
-        #expect(device.store.season(at: device.now)?.races.count == 3)
+        #expect(device.store.record(year: 2030) == nil)
+        #expect(device.store.season(at: device.now)?.source == .bundled(Day("2029-12-01")!))
     }
 
     @Test func goesThroughAChangeOfYear() async throws {
@@ -160,12 +161,17 @@ struct SeasonUpdaterTests {
         let device = Device("2030-03-08T00:00:00Z", published: published)
         device.serve(2030, [spring, summer, autumn])
         await device.updater.refresh()
-        device.now += 12 * hour
+        device.now += 12 * hour - 1
+        await device.updater.refresh()
+        #expect(device.server.requests.count == 1)
+        device.now += 1
         await device.updater.refresh()
         #expect(device.server.requests.count == 2)
     }
 
-    @Test(arguments: [(nil, 6 * hour), ("60", 6 * hour), ("90000", 25 * hour)] as [(String?, TimeInterval)])
+    @Test(
+        arguments: [(nil, 6 * hour), ("60", 6 * hour), ("90000", 25 * hour), ("99999999999", 7 * 24 * hour)]
+            as [(String?, TimeInterval)])
     func waitsAfterARefusal(retryAfter: String?, wait: TimeInterval) async {
         let device = Device("2030-01-01T00:00:00Z", published: published)
         device.server.reply { _ in (429, retryAfter.map { ["Retry-After": $0] } ?? [:], Data()) }
@@ -236,6 +242,33 @@ struct SeasonUpdaterTests {
         await device.updater.refresh()
         device.serve(2030, [spring, summer, autumn])
         #expect(await device.updater.refresh())
+    }
+
+    @Test func aCancelledCallerStillGetsTheAnswer() async {
+        let device = Device("2030-01-01T00:00:00Z", published: published)
+        let client = JolpicaClient(userAgent: "Example/1.0") { request in
+            // Fails at once if the cancellation reaches it, as a real request does.
+            try await Task.sleep(for: .milliseconds(50))
+            return (
+                Answer.races(2030, [spring, summer, autumn]),
+                HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            )
+        }
+        let now = device.now
+        let updater = SeasonUpdater(store: device.store, client: client) { now }
+        let caller = Task { await updater.refresh() }
+        caller.cancel()
+        #expect(await caller.value)
+        #expect(device.store.lastAttempt?.wait == 24 * hour)
+    }
+
+    @Test func aClockSetBackALittleIsNotAWayAroundTheWait() async {
+        let device = Device("2030-01-01T00:00:00Z", published: published)
+        device.serve(2030, [spring, summer, autumn])
+        await device.updater.refresh()
+        device.now -= 60
+        await device.updater.refresh()
+        #expect(device.server.requests.count == 1)
     }
 
     @Test func recoversFromAClockThatWasAhead() async {

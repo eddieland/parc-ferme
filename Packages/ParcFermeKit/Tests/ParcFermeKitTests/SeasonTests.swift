@@ -49,12 +49,36 @@ struct SeasonTests {
         let season = Season.sample(race)
         var now = date("2030-01-01T00:00:00Z")
         var kinds: [SessionKind] = []
-        while let next = season.nextSession(after: now), let start = next.start {
+        while let next = season.nextSession(after: now) {
             kinds.append(next.session.kind)
-            now = start
+            #expect(next.until == next.start)
+            now = next.until
         }
         #expect(kinds == [.practice1, .sprintQualifying, .sprint, .qualifying, .race])
         #expect(season.nextSession(after: now) == nil)
+    }
+
+    @Test func followsTheClockWhenTheOrderIsUnusual() {
+        // Qualifying before the Sprint sessions, as in 2023.
+        let season = Season.sample(
+            .sample(times: [
+                .practice1: "2030-05-03T10:00:00Z", .sprintQualifying: "2030-05-04T09:00:00Z",
+                .sprint: "2030-05-04T13:00:00Z", .qualifying: "2030-05-03T14:00:00Z", .race: "2030-05-05T13:00:00Z",
+            ]))
+        #expect(
+            season.races[0].sessions.map(\.kind) == [.practice1, .qualifying, .sprintQualifying, .sprint, .race])
+        #expect(season.nextSession(after: date("2030-05-03T10:00:00Z"))?.session.kind == .qualifying)
+        #expect(season.nextSession(after: date("2030-05-03T14:00:00Z"))?.session.kind == .sprintQualifying)
+    }
+
+    @Test func aMissingTimeDoesNotHideAnUnusualOrder() {
+        let season = Season.sample(
+            .sample(times: [
+                .sprintQualifying: "2030-05-04T14:00:00Z", .sprint: "2030-05-04", .qualifying: "2030-05-04T10:00:00Z",
+                .race: "2030-05-05T13:00:00Z",
+            ]))
+        #expect(season.races[0].sessions.map(\.kind) == [.qualifying, .sprintQualifying, .sprint, .race])
+        #expect(season.nextSession(after: date("2030-05-04T10:00:00Z"))?.session.kind == .sprintQualifying)
     }
 
     @Test func movesOnAtTheMomentASessionStarts() {
@@ -71,6 +95,7 @@ struct SeasonTests {
         let next = try #require(season.nextSession(after: date("2030-01-01T00:00:00Z")))
         #expect(next.session.kind == .qualifying)
         #expect(next.start == nil)
+        #expect(next.until == date("2030-05-04T15:00:00Z"))
         #expect(next.session.time.day(in: zone("America/Los_Angeles")) == Day("2030-05-04"))
         #expect(season.nextSession(after: date("2030-05-05T14:59:59Z"))?.session.kind == .race)
         #expect(season.nextSession(after: date("2030-05-05T15:00:00Z")) == nil)
@@ -90,6 +115,7 @@ struct SeasonTests {
                     .practice3: "2030-05-04", .qualifying: "2030-05-04T14:00:00Z", .race: "2030-05-05T13:00:00Z",
                 ]))
         #expect(season.nextSession(after: date("2030-05-04T13:00:00Z"))?.session.kind == .practice3)
+        #expect(season.nextSession(after: date("2030-05-04T13:00:00Z"))?.until == date("2030-05-04T14:00:00Z"))
         #expect(season.nextSession(after: date("2030-05-04T14:00:00Z"))?.session.kind == .race)
     }
 

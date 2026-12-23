@@ -99,4 +99,41 @@ struct SeasonMatchingTests {
         #expect(back.dropped.isEmpty)
         #expect(back.season(published: []).races.map(\.status) == [.scheduled, .scheduled, .scheduled])
     }
+
+    @Test func anOldFlagEndsWhenTheRaceIsBack() {
+        var gone = record([spring], after: record([spring, summer]))
+        gone.cancelled = [CancelledRace(name: summer.name, circuitName: summer.circuitName)]
+        let goneAgain = record([spring], after: record([spring, summer], after: gone))
+        #expect(goneAgain.season(published: []).races.map(\.status) == [.scheduled, .notConfirmed])
+    }
+
+    @Test func aFlagIsForOneRaceWhenTwoShareACircuit() {
+        let hill = Race.sample("Hill Grand Prix", circuit: "hill", times: [.race: "2030-07-07T13:00:00Z"])
+        let valley = Race.sample("Valley Grand Prix", circuit: "hill", times: [.race: "2030-07-14T13:00:00Z"])
+        var gone = record([spring], after: record([spring, hill, valley]))
+        gone.cancelled = [CancelledRace(name: hill.name, circuitName: hill.circuitName)]
+        #expect(gone.season(published: []).races.map(\.status) == [.scheduled, .cancelled, .notConfirmed])
+    }
+
+    @Test func aFlagUnderAnotherNameCountsForTheOnlyRaceThere() {
+        var gone = record([spring])
+        gone.cancelled = [CancelledRace(name: "Sommer Grand Prix", circuitName: summer.circuitName)]
+        #expect(gone.season(published: [spring, summer]).races.map(\.status) == [.scheduled, .cancelled])
+    }
+
+    @Test func noPublishedTimeFollowsARaceToAnotherCircuit() {
+        let published = Race.sample(
+            circuit: "old", times: [.qualifying: "2030-03-09T13:00:00Z", .race: "2030-03-10T13:00:00Z"])
+        for time in ["2030-03-10T07:00:00Z", "2030-03-10"] {
+            let moved = Race.sample(circuit: "new", times: [.race: time])
+            #expect(record([moved]).season(published: [published]).races[0].sessions == moved.sessions)
+        }
+    }
+
+    @Test func theRestOfTheWeekendIsAddedToARaceListedAlone() {
+        let published = Race.sample(times: [.qualifying: "2030-03-09T13:00:00Z", .race: "2030-03-10T13:00:00Z"])
+        let later = Race.sample(times: [.race: "2030-03-10T13:03:00Z"])
+        let sessions = record([later]).season(published: [published]).races[0].sessions
+        #expect(sessions == [published.sessions[0], later.sessions[0]])
+    }
 }
