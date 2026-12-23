@@ -18,13 +18,22 @@ struct SystemNotifications: ReminderSystem {
 
     /// Shows iOS's question if it has not been answered yet.
     func askPermission() async {
-        // An error is a refusal, which `permission()` tells.
+        // If it fails, `permission()` still tells where things stand.
         _ = try? await center.requestAuthorization(options: [.alert, .sound])
     }
 
-    func pendingNotifications() async -> Set<String> {
-        let ids = await center.pendingNotificationRequests().map(\.identifier)
-        return Set(ids.filter { $0.hasPrefix(PlannedNotification.idPrefix) })
+    func pendingNotifications() async -> [String: Date] {
+        let planned = await center.pendingNotificationRequests().filter {
+            $0.identifier.hasPrefix(PlannedNotification.idPrefix)
+        }
+        return Dictionary(
+            uniqueKeysWithValues: planned.map { request in
+                // Without a next date it is due right now.
+                (
+                    request.identifier,
+                    (request.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() ?? .distantPast
+                )
+            })
     }
 
     func add(_ notification: PlannedNotification) async throws {

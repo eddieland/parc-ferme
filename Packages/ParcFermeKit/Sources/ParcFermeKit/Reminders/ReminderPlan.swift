@@ -7,7 +7,7 @@ public struct PlannedNotification: Hashable, Codable, Sendable, Identifiable {
 
     /// The same for as long as it is about the same thing, so that a new one replaces the old one.
     public let id: String
-    public let fireDate: Date
+    public internal(set) var fireDate: Date
     public let title: String
     public internal(set) var body: String
     /// The sessions it is about.
@@ -22,6 +22,21 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
 
     public init() {
         // Nothing is pending yet.
+    }
+
+    /// The record with the times that iOS really holds. They differ if the app was ended before it could save the
+    /// record. What iOS still holds for later has not come, whatever the record says.
+    func corrected(by pending: [String: Date]) -> Self {
+        var record = self
+        for index in notifications.indices {
+            // iOS keeps whole seconds.
+            if let date = pending[notifications[index].id],
+                abs(date.timeIntervalSince(notifications[index].fireDate)) >= 1
+            {
+                record.notifications[index].fireDate = date
+            }
+        }
+        return record
     }
 
     /// The record at a later moment: what was due by then has come.
@@ -97,13 +112,17 @@ public struct ReminderPlan: Equatable, Sendable {
         return nil
     }
 
-    /// Keeps the next ones. If others are left out, the last one says so, because nothing else would.
+    /// Keeps the next ones. The last one says that it is the last, because nothing else would: others may be left out,
+    /// have no time yet, or be in a season that is not out yet.
     private mutating func keepWhatFits() {
         notifications.sort { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
         left = max(0, notifications.count - Self.limit)
-        guard left > 0 else { return }
         notifications.removeLast(left)
-        notifications[Self.limit - 1].body += "\nThis is the last one planned. Open the app to get more."
+        guard !notifications.isEmpty else { return }
+        notifications[notifications.count - 1].body +=
+            left > 0
+            ? "\nThis is the last one planned. Open the app to get more."
+            : "\nThis is the last one planned for now. Open the app from time to time, so that it can plan more."
     }
 }
 

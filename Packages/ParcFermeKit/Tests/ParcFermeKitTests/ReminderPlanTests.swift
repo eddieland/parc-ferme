@@ -79,7 +79,7 @@ struct ReminderPlanTests {
 
     @Test func aRaceThatIsNotConfirmedSaysSo() {
         let result = plan(race("2030-05-05T13:00:00Z", status: .notConfirmed)).notifications
-        #expect(result.map(\.body) == ["Example Grand Prix. Not confirmed."])
+        #expect(result.map(\.body).first?.hasPrefix("Example Grand Prix. Not confirmed.\n") == true)
     }
 
     // MARK: Waking hours
@@ -218,7 +218,7 @@ struct ReminderPlanTests {
         #expect(result.notifications.first?.body == "Race 0 Grand Prix")
         let last = try #require(result.notifications.last)
         #expect(last.body.hasPrefix("Race 63 Grand Prix\n"))
-        #expect(last.body.contains("Open the app"))
+        #expect(last.body.contains("Open the app to get more"))
         #expect(!result.notifications.dropLast().contains { $0.body.contains("Open the app") })
     }
 
@@ -231,7 +231,8 @@ struct ReminderPlanTests {
         #expect(later.notifications.filter { $0.body.contains("Open the app") }.count == 1)
         let end = plan(season, record: applied(later), at: "2030-03-01T00:00:00Z")
         #expect(end.left == 0)
-        #expect(!end.notifications.contains { $0.body.contains("Open the app") })
+        // The next season may not be known yet, so the last one still says so.
+        #expect(end.notifications.filter { $0.body.contains("Open the app") } == end.notifications.suffix(1))
     }
 
     @Test func theUsualChoicesFitAWholeSeason() throws {

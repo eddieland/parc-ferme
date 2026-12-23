@@ -50,6 +50,22 @@ public struct SeasonStore: Sendable {
             ?? published.last.flatMap { season(year: $0.year) }
     }
 
+    /// The same, but it throws if there is a file that cannot be read, as before the first unlock after a restart.
+    ///
+    /// `season(at:)` gives the calendar in the app then. That will do on a screen, but notifications would go back to
+    /// its times.
+    public func readableSeason(at now: Date) throws -> Season? {
+        let year = Day(now, in: .gmt).year
+        for year in year - 1...year + 1 {
+            do {
+                _ = try Data(contentsOf: url("season-\(year)"))
+            } catch CocoaError.fileReadNoSuchFile {
+                continue
+            }
+        }
+        return season(at: now)
+    }
+
     /// The season to ask the API for.
     func yearToFetch(at now: Date) -> Int {
         let year = Day(now, in: .gmt).year

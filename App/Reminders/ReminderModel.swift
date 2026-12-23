@@ -8,9 +8,12 @@ final class ReminderModel {
     private(set) var settings = ReminderSettings()
     /// Nil until the first sync, and until the next one after notifications are turned on or off.
     private(set) var plan: ReminderPlan?
-    private(set) var permission = ReminderPermission.notAsked
-    /// The saved settings were damaged and are back to the defaults.
-    var wereReset = false
+    /// Nil until the first sync.
+    private(set) var permission: ReminderPermission?
+    /// iOS is showing its question now.
+    private(set) var isAsking = false
+    /// The saved settings are damaged. Until the person has read that, what is pending stays as it is.
+    private(set) var areDamaged = false
 
     private let store: ReminderStore
     private let system = SystemNotifications()
@@ -29,23 +32,37 @@ final class ReminderModel {
 
     func change(_ edit: (inout ReminderSettings) -> Void) {
         load()
+        let old = settings
         edit(&settings)
         do {
             try store.save(settings)
+            isLoaded = true
+            areDamaged = false
         } catch {
+            // The screen then shows what counts.
+            settings = old
             log.error("The settings were not saved: \(error)")
         }
         Task { await sync() }
     }
+
+    /// Goes back to the defaults, because nothing can bring damaged settings back.
+    func reset() { change { $0 = ReminderSettings() } }
 
     /// Turns notifications on or off. iOS asks for permission the first time they are turned on, and never before.
     func setNotifies(_ notifies: Bool) {
         change { $0.notifies = notifies }
         // The old plan is empty, which would read as if there were nothing to plan.
         plan = nil
-        guard notifies, Self.isLive else { return }
+        if notifies { askPermission() }
+    }
+
+    func askPermission() {
+        guard Self.isLive, !isAsking else { return }
+        isAsking = true
         Task {
             await system.askPermission()
+            isAsking = false
             await sync()
         }
     }
@@ -66,12 +83,11 @@ final class ReminderModel {
     }
 
     private func syncOnce() async {
-        // Before the first unlock after a restart, the files cannot be read. Everything pending then stays as it is.
-        guard Self.isLive, UIApplication.shared.isProtectedDataAvailable,
-            let season = SeasonStore.shared.season(at: .now)
-        else { return }
+        guard Self.isLive else { return }
         load()
         do {
+            // Before the first unlock after a restart, the files cannot be read. All that is pending then stays as it is.
+            guard let season = try SeasonStore.shared.readableSeason(at: .now) else { return }
             plan = try await ReminderSync(store: store, system: system)
                 .run(season: season, now: .now, timeZone: .current)
         } catch {
@@ -86,9 +102,7 @@ final class ReminderModel {
             settings = try store.settings()
             isLoaded = true
         } catch is DecodingError {
-            // Nothing can bring them back, so start again and say so.
-            isLoaded = (try? store.save(settings)) != nil
-            wereReset = true
+            areDamaged = true
         } catch {
             log.error("The settings were not read: \(error)")
         }
@@ -101,7 +115,7 @@ extension View {
 }
 
 private struct ReminderKeeper: ViewModifier {
-    @Bindable var reminders: ReminderModel
+    let reminders: ReminderModel
     @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
@@ -113,8 +127,12 @@ private struct ReminderKeeper: ViewModifier {
             .onChange(of: scenePhase) {
                 if scenePhase == .background { BackgroundRefresh.schedule() }
             }
-            .alert("Your notification settings were reset", isPresented: $reminders.wereReset) {
-                // Empty for the system's own OK button.
+            .alert(
+                "Your notification settings were reset",
+                // The button ends it, by saving the defaults.
+                isPresented: Binding(get: { reminders.areDamaged }, set: { _ in })
+            ) {
+                Button("OK") { reminders.reset() }
             } message: {
                 Text("They could not be read. Please choose them again in Settings.")
             }

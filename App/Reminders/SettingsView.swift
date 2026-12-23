@@ -46,6 +46,14 @@ private struct NotificationSection: View {
                     PermissionRow(
                         text: "Notifications are off for this app, so none can come.",
                         url: UIApplication.openNotificationSettingsURLString)
+                } else if reminders.permission == .notAsked, !reminders.isAsking {
+                    // The app was closed before iOS had an answer, or its settings came from another iPhone.
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(
+                            "iOS has not allowed notifications yet, so none can come.",
+                            systemImage: "exclamationmark.triangle")
+                        Button("Allow notifications") { reminders.askPermission() }
+                    }
                 }
                 LeadPicker(
                     title: "When",
@@ -130,7 +138,11 @@ private struct WakingHoursSection: View {
         } header: {
             Text("When you are awake")
         } footer: {
-            Text("Outside these hours no notification comes, wherever you are.")
+            if reminders.settings.wakingHours.start == reminders.settings.wakingHours.end {
+                Text("Both are the same, so a notification can come at any time.")
+            } else {
+                Text("Outside these hours no notification comes, wherever you are.")
+            }
         }
     }
 

@@ -192,12 +192,19 @@ From PR 6, 2026-12-23. Defaults, unless marked as asked for by the owner.
 - **Never twice:** a session that was announced is not announced again, unless it has another start time.
 - **A race that is not confirmed is announced, and says so.** A cancelled one and one without a time are not.
 - **Refilling.** The usual choices need 58 for the whole 2027 season, so nothing is left out. With every session on it is
-  120, and 64 last about three months. The app plans again each time it opens and in a background refresh, about twice a
-  day if iOS allows it. If others are left out, the last notification says to open the app, so none is lost in silence.
+  120, and 64 last more than four months. The app plans again each time it opens and in a background refresh, about twice
+  a day if iOS allows it, also while the iPhone is locked. That refresh asks the API and reloads the widget too. The last
+  notification planned says that it is the last, at the end of the season too, because the next season may not be known.
+- **What iOS holds counts, not only the app's own record.** They can differ if the app is ended at a bad moment or iOS
+  refuses a change. Before the first unlock after a restart no file can be read, and then nothing is changed.
+- **Damaged settings stop nothing.** What is pending stays until the person has read that the settings are reset.
 - **The widget does not plan.** It could: in the simulator, a widget extension can add to the app's notifications. But two
   processes would then write one record, and that risks what must never happen: twice, or not at all.
 - **What only the next run can fix:** until the app runs again, a notification keeps the waking hours of the old time zone
-  after a flight, and does not know of a changed time. Its text says how long, not what time, so that stays right.
+  after a flight, and does not know of a changed time. Its text says how long, not what time, so a flight does not make
+  it wrong, but a changed time does.
+- **A Focus or the scheduled summary can hold a notification back,** as for most apps. Time Sensitive notifications would
+  come through, but need an entitlement. Open.
 - **Background refresh cannot run in the simulator** (`BGTaskScheduler` refuses it). A debug build has a button for it in
   the settings, and one for a test notification. A release build has neither.
 

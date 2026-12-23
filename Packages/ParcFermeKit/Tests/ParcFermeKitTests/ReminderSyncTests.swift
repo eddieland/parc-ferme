@@ -13,7 +13,7 @@ private actor FakeSystem: ReminderSystem {
     func forget(_ id: String) { notifications[id] = nil }
 
     func canNotify() -> Bool { true }
-    func pendingNotifications() -> Set<String> { Set(notifications.keys) }
+    func pendingNotifications() -> [String: Date] { notifications.mapValues(\.fireDate) }
 
     func add(_ notification: PlannedNotification) throws {
         if refuses { throw CocoaError(.featureUnsupported) }
@@ -88,6 +88,34 @@ struct ReminderSyncTests {
         await system.refuse(false)
         try await run(season("2030-05-05T13:00:00Z"))
         #expect(await system.notifications.count == 1)
+    }
+
+    @Test func aRefusedChangeDoesNotComeTwice() async throws {
+        try await run(season("2030-05-05T13:00:00Z"))
+        try change { $0.lead = 5 }
+        await system.refuse(true)
+        try await run(season("2030-05-05T13:00:00Z"))
+        await system.refuse(false)
+        #expect(await system.notifications.values.map(\.fireDate) == [date("2030-05-05T12:45:00Z")])
+        await system.forget(try #require(await system.notifications.keys.first))  // It came, at 12:45.
+        try await run(season("2030-05-05T13:00:00Z"), at: date("2030-05-05T12:46:00Z"))
+        #expect(await system.notifications.isEmpty)
+    }
+
+    @Test func goesByWhatIOSHoldsIfTheRecordWasNotSaved() async throws {
+        try await run(season("2030-05-05T13:00:00Z"))
+        let old = try store.record()
+        try change { $0.lead = 5 }
+        try await run(season("2030-05-05T13:00:00Z"))
+        try store.save(old)
+        try await run(season("2030-05-05T13:00:00Z"), at: date("2030-05-05T12:46:00Z"))
+        #expect(await system.notifications.values.map(\.fireDate) == [date("2030-05-05T12:55:00Z")])
+    }
+
+    private func change(_ edit: (inout ReminderSettings) -> Void) throws {
+        var settings = try store.settings()
+        edit(&settings)
+        try store.save(settings)
     }
 
     @Test func remembersWhatHasComeAcrossRuns() async throws {

@@ -27,8 +27,19 @@ enum BackgroundRefresh {
         schedule()
         // First with what is on the device: there is little time, and the network can use it all up.
         await reminders.sync()
-        guard await SeasonUpdater.live?.refresh() == true else { return }
+        guard await fetch() else { return }
         await reminders.sync()
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Asks the API, but does not wait longer than iOS allows: then this task is cancelled. The request goes on if it
+    /// can, and the next sync uses its answer.
+    private static func fetch() async -> Bool {
+        let (results, result) = AsyncStream.makeStream(of: Bool.self)
+        Task {
+            result.yield(await SeasonUpdater.live?.refresh() ?? false)
+            result.finish()
+        }
+        return await results.first { _ in true } ?? false
     }
 }
