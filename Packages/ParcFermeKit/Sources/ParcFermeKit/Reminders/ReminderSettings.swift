@@ -9,7 +9,6 @@ public struct ReminderSettings: Equatable, Sendable {
     public var notifies = false
     /// How long before the start a notification comes, in minutes.
     public var lead = 15
-    public var wakingHours = WakingHours()
 
     public init() {
         // The defaults are above.
@@ -18,7 +17,7 @@ public struct ReminderSettings: Equatable, Sendable {
 
 extension ReminderSettings: Codable {
     enum CodingKeys: CodingKey {
-        case followed, notifies, lead, wakingHours
+        case followed, notifies, lead
     }
 
     /// Takes the default for whatever an older version of the app did not save.
@@ -27,6 +26,5 @@ extension ReminderSettings: Codable {
         followed = try values.decodeIfPresent(Set<SessionGroup>.self, forKey: .followed) ?? followed
         notifies = try values.decodeIfPresent(Bool.self, forKey: .notifies) ?? notifies
         lead = try values.decodeIfPresent(Int.self, forKey: .lead) ?? lead
-        wakingHours = try values.decodeIfPresent(WakingHours.self, forKey: .wakingHours) ?? wakingHours
     }
 }

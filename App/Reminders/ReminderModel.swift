@@ -1,6 +1,6 @@
+import OSLog
 import ParcFermeKit
 import SwiftUI
-import os
 
 /// The reminder settings for the app's views. Saves each change and brings what iOS holds in line with it.
 @Observable @MainActor
@@ -70,7 +70,10 @@ final class ReminderModel {
     /// Plans again. Any number can ask at once: they share one run, or wait for one more if something has changed.
     func sync() async {
         isOutdated = true
-        if let running { return await running.value }
+        if let running {
+            await running.value
+            return
+        }
         let task = Task {
             while isOutdated {
                 isOutdated = false
@@ -86,10 +89,10 @@ final class ReminderModel {
         guard Self.isLive else { return }
         load()
         do {
-            // Before the first unlock after a restart, the files cannot be read. All that is pending then stays as it is.
+            // Before the first unlock after a restart, the files cannot be read. What is pending stays.
             guard let season = try SeasonStore.shared.readableSeason(at: .now) else { return }
             plan = try await ReminderSync(store: store, system: system)
-                .run(season: season, now: .now, timeZone: .current)
+                .run(season: season, now: .now)
         } catch {
             log.error("The reminders were not planned: \(error)")
         }
@@ -110,33 +113,30 @@ final class ReminderModel {
 }
 
 extension View {
-    /// Plans again when the clock or the time zone changes while the app is open, and asks for the background refresh.
+    /// Plans again when the clock changes while the app is open, and asks for the background refresh.
     func keepsReminders(_ reminders: ReminderModel) -> some View { modifier(ReminderKeeper(reminders: reminders)) }
 }
 
 private struct ReminderKeeper: ViewModifier {
     let reminders: ReminderModel
     @Environment(\.scenePhase) private var scenePhase
+    private let clockChanges = NotificationCenter.default.publisher(
+        for: UIApplication.significantTimeChangeNotification)
 
     func body(content: Content) -> some View {
         content
-            .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in sync() }
-            .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) {
-                _ in sync()
-            }
+            .onReceive(clockChanges) { _ in Task { await reminders.sync() } }
             .onChange(of: scenePhase) {
                 if scenePhase == .background { BackgroundRefresh.schedule() }
             }
             .alert(
                 "Your notification settings were reset",
                 // The button ends it, by saving the defaults.
-                isPresented: Binding(get: { reminders.areDamaged }, set: { _ in })
+                isPresented: .constant(reminders.areDamaged)
             ) {
                 Button("OK") { reminders.reset() }
             } message: {
                 Text("They could not be read. Please choose them again in Settings.")
             }
     }
-
-    private func sync() { Task { await reminders.sync() } }
 }

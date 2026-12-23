@@ -23,17 +23,14 @@ struct SystemNotifications: ReminderSystem {
     }
 
     func pendingNotifications() async -> [String: Date] {
-        let planned = await center.pendingNotificationRequests().filter {
-            $0.identifier.hasPrefix(PlannedNotification.idPrefix)
+        var dates: [String: Date] = [:]
+        for request in await center.pendingNotificationRequests()
+        where request.identifier.hasPrefix(PlannedNotification.idPrefix) {
+            // Without a next date it is due right now.
+            dates[request.identifier] =
+                (request.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() ?? .distantPast
         }
-        return Dictionary(
-            uniqueKeysWithValues: planned.map { request in
-                // Without a next date it is due right now.
-                (
-                    request.identifier,
-                    (request.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() ?? .distantPast
-                )
-            })
+        return dates
     }
 
     func add(_ notification: PlannedNotification) async throws {
@@ -50,7 +47,7 @@ struct SystemNotifications: ReminderSystem {
         try await center.add(UNNotificationRequest(identifier: notification.id, content: content, trigger: trigger))
     }
 
-    func removeNotifications(_ ids: Set<String>) async {
+    func removeNotifications(_ ids: Set<String>) {
         center.removePendingNotificationRequests(withIdentifiers: Array(ids))
     }
 }
@@ -68,8 +65,9 @@ final class NotificationHandler: NSObject, UNUserNotificationCenterDelegate {
     func start() { UNUserNotificationCenter.current().delegate = self }
 
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        _: UNUserNotificationCenter, willPresent _: UNNotification,
+        withCompletionHandler show: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        show([.banner, .list, .sound])
     }
 }

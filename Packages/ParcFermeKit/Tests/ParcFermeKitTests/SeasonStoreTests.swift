@@ -62,7 +62,7 @@ struct SeasonStoreTests {
     }
 
     /// As before the first unlock after a restart. The calendar in the app must not pass for what the API said.
-    @Test func tellsAnUnreadableFileFromNone() async throws {
+    @Test func tellsAnUnreadableFileFromNone() throws {
         let device = Device("2030-01-10T12:00:00Z", published: published)
         #expect(try device.store.readableSeason(at: device.now) == device.store.season(at: device.now))
         try device.write("{}", to: "season-2030.json")
@@ -72,7 +72,7 @@ struct SeasonStoreTests {
         #expect(throws: CocoaError.self) { try device.store.readableSeason(at: device.now) }
     }
 
-    @Test func callersAtTheSameTimeShareOneRequest() async throws {
+    @Test func callersAtTheSameTimeShareOneRequest() async {
         let device = Device("2030-01-10T12:00:00Z", published: published)
         device.server.reply { _ in
             Thread.sleep(forTimeInterval: 0.2)  // So that the second one asks in the meantime.

@@ -4,24 +4,19 @@ import Testing
 @testable import ParcFermeKit
 
 struct ReminderPlanTests {
-    private let london = zone("Europe/London")
-    private let newYork = zone("America/New_York")
-    private let sydney = zone("Australia/Sydney")
-
-    private func settings(_ change: (inout ReminderSettings) -> Void = { _ in }) -> ReminderSettings {
+    private func settings(_ change: ((inout ReminderSettings) -> Void)? = nil) -> ReminderSettings {
         var settings = ReminderSettings()
         settings.notifies = true
-        change(&settings)
+        change?(&settings)
         return settings
     }
 
     private func plan(
         _ season: Season, _ settings: ReminderSettings? = nil, record: ReminderRecord = ReminderRecord(),
-        canNotify: Bool = true, at now: String = "2030-01-01T00:00:00Z", in timeZone: TimeZone? = nil
+        canNotify: Bool = true, at now: String = "2030-01-01T00:00:00Z"
     ) -> ReminderPlan {
         ReminderPlan(
-            season: season, settings: settings ?? self.settings(), record: record, canNotify: canNotify, now: date(now),
-            timeZone: timeZone ?? london)
+            season: season, settings: settings ?? self.settings(), record: record, canNotify: canNotify, now: date(now))
     }
 
     /// The record after this plan was applied.
@@ -82,70 +77,6 @@ struct ReminderPlanTests {
         #expect(result.map(\.body).first?.hasPrefix("Example Grand Prix. Not confirmed.\n") == true)
     }
 
-    // MARK: Waking hours
-
-    @Test func nothingComesAtNight() {
-        // 1:00 in London, and 7:44 with a start at 7:59.
-        #expect(plan(race("2030-01-10T01:00:00Z")).notifications.isEmpty)
-        #expect(plan(race("2030-01-10T07:59:00Z")).notifications.isEmpty)
-    }
-
-    @Test func waitsForTheMorningIfTheSessionDoesToo() {
-        let result = plan(race("2030-01-10T08:10:00Z")).notifications
-        #expect(result.map(\.fireDate) == [date("2030-01-10T08:00:00Z")])
-        #expect(result.map(\.title) == ["Race in 10 minutes"])
-        #expect(plan(race("2030-01-10T08:00:00Z")).notifications.map(\.title) == ["Race starts now"])
-    }
-
-    @Test func stillComesInTheEveningBeforeALateStart() {
-        #expect(plan(race("2030-01-10T23:10:00Z")).notifications.map(\.fireDate) == [date("2030-01-10T22:55:00Z")])
-        #expect(plan(race("2030-01-10T23:15:00Z")).notifications.isEmpty)
-    }
-
-    @Test func followsHoursThatCrossMidnight() {
-        let late = settings { $0.wakingHours = WakingHours(start: 12 * 60, end: 3 * 60) }
-        #expect(
-            plan(race("2030-01-10T01:00:00Z"), late).notifications.map(\.fireDate) == [date("2030-01-10T00:45:00Z")])
-        #expect(plan(race("2030-01-10T09:00:00Z"), late).notifications.isEmpty)
-    }
-
-    // MARK: Clock changes, with the published 2027 calendar
-
-    /// The clocks go forward in New York on the morning of the race.
-    @Test func bahrain2027IsRightForTheUnitedStates() throws {
-        let season = try #require(SeasonStore(folder: URL(filePath: "/does-not-exist")).season(year: 2_027))
-        let result = plan(season, at: "2027-03-01T00:00:00Z", in: newYork).notifications.prefix(2)
-        // Sprint and qualifying at 7:00 and 11:00 in winter time, race at 11:00 in summer time.
-        #expect(result.map(\.title) == ["Qualifying in 15 minutes", "Race in 15 minutes"])
-        #expect(result.map(\.fireDate) == [date("2027-03-13T15:45:00Z"), date("2027-03-14T14:45:00Z")])
-        // One hour later on the clock, the same Sprint would be in waking hours.
-        let early = settings { $0.wakingHours.start = 7 * 60 }
-        #expect(
-            plan(season, early, at: "2027-03-01T00:00:00Z", in: newYork).notifications.first?.fireDate
-                == date("2027-03-13T12:00:00Z"))
-    }
-
-    /// The clocks go back in Melbourne in the night before the race.
-    @Test func melbourne2027IsRightForAustralia() throws {
-        let season = try #require(SeasonStore(folder: URL(filePath: "/does-not-exist")).season(year: 2_027))
-        let race = try #require(season.races.first { $0.circuitID == "albert_park" })
-        let only = Season(year: 2_027, races: [race], source: season.source)
-        let melbourne = zone("Australia/Melbourne")
-        let result = plan(only, at: "2027-03-30T00:00:00Z", in: melbourne).notifications
-        #expect(
-            result.map(\.fireDate) == [
-                date("2027-04-03T00:45:00Z"), date("2027-04-03T04:45:00Z"), date("2027-04-04T04:45:00Z"),
-            ])
-        // Awake from 14:30: that is 03:30 UTC on Saturday, and 04:30 UTC on Sunday, after the change.
-        let late = settings { $0.wakingHours.start = 14 * 60 + 30 }
-        #expect(plan(only, late, at: "2027-03-30T00:00:00Z", in: melbourne).notifications.count == 2)
-        let later = settings { $0.wakingHours.start = 14 * 60 + 50 }
-        #expect(
-            plan(only, later, at: "2027-03-30T00:00:00Z", in: melbourne).notifications.map(\.fireDate) == [
-                date("2027-04-03T04:45:00Z"), date("2027-04-04T04:50:00Z"),
-            ])
-    }
-
     // MARK: Changes
 
     @Test func movesWithTheSession() {
@@ -191,13 +122,6 @@ struct ReminderPlanTests {
         #expect(plan(season, at: due).notifications.map(\.title) == ["Race in 10 minutes"])
     }
 
-    @Test func travelChangesWhichSessionsAreAtNight() {
-        // 5:00 UTC is midnight in New York and the afternoon in Sydney.
-        let season = race("2030-01-10T05:00:00Z")
-        #expect(plan(season, in: newYork).notifications.isEmpty)
-        #expect(plan(season, in: sydney).notifications.map(\.fireDate) == [date("2030-01-10T04:45:00Z")])
-    }
-
     // MARK: The limit
 
     /// A race every day at 13:00.
@@ -237,9 +161,10 @@ struct ReminderPlanTests {
 
     @Test func theUsualChoicesFitAWholeSeason() throws {
         let season = try #require(SeasonStore(folder: URL(filePath: "/does-not-exist")).season(year: 2_027))
-        let always = settings { $0.wakingHours = WakingHours(start: 0, end: 0) }
-        let result = plan(season, always, at: "2027-01-01T00:00:00Z")
+        let result = plan(season, at: "2027-01-01T00:00:00Z")
         #expect(result.notifications.count == 58)
         #expect(result.left == 0)
+        // Each at its usual time, whatever time that is where the person lives.
+        #expect(result.notifications.allSatisfy { $0.fireDate.addingTimeInterval(15 * 60) == $0.marks.first?.start })
     }
 }

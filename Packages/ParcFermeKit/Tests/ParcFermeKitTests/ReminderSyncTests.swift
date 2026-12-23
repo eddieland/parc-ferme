@@ -41,7 +41,7 @@ struct ReminderSyncTests {
 
     private func run(_ season: Season, at now: Date? = nil) async throws {
         try await ReminderSync(store: store, system: system)
-            .run(season: season, now: now ?? self.now, timeZone: zone("Europe/London"))
+            .run(season: season, now: now ?? self.now)
     }
 
     private func season(_ times: String...) -> Season {

@@ -16,6 +16,7 @@ public enum SessionGroup: String, CaseIterable, Codable, Sendable {
 }
 
 extension SessionKind {
+    /// The kind of session that someone follows: all three practices count as one.
     public var group: SessionGroup {
         switch self {
         case .practice1, .practice2, .practice3: .practice

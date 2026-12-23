@@ -71,10 +71,8 @@ public struct ReminderPlan: Equatable, Sendable {
     ///   - record: what was pending after the last plan. Its notifications that are due by now count as sent.
     ///   - canNotify: whether iOS lets the app send notifications.
     ///   - now: the moment to plan for.
-    ///   - timeZone: where the person is. Their waking hours are on the clock there.
     public init(
-        season: Season, settings: ReminderSettings, record: ReminderRecord, canNotify: Bool, now: Date,
-        timeZone: TimeZone
+        season: Season, settings: ReminderSettings, record: ReminderRecord, canNotify: Bool, now: Date
     ) {
         let record = record.advanced(to: now)
         guard settings.notifies, canNotify else { return }
@@ -86,10 +84,8 @@ public struct ReminderPlan: Equatable, Sendable {
                 guard !announced.contains(mark) else { continue }
                 let id = "\(PlannedNotification.idPrefix)\(mark.session.id)"
                 let planned = record.notifications.first { $0.id == id }?.fireDate
-                let fireDate = Self.fireDate(
-                    start: start, lead: settings.lead, planned: planned, now: now,
-                    adjusted: { settings.wakingHours.firstAwake(from: $0, to: start, in: timeZone) })
-                guard let fireDate else { continue }
+                guard let fireDate = Self.fireDate(start: start, lead: settings.lead, planned: planned, now: now)
+                else { continue }
                 notifications.append(
                     PlannedNotification(
                         id: id, fireDate: fireDate, title: session.kind.title(start: start, at: fireDate),
@@ -101,11 +97,9 @@ public struct ReminderPlan: Equatable, Sendable {
     }
 
     /// When to ring for a session: the chosen time before it, or the next shorter choice if that has passed already.
-    private static func fireDate(
-        start: Date, lead: Int, planned: Date?, now: Date, adjusted: (Date) -> Date?
-    ) -> Date? {
+    private static func fireDate(start: Date, lead: Int, planned: Date?, now: Date) -> Date? {
         for choice in [lead] + ReminderSettings.leads.filter({ $0 < lead }) {
-            guard let date = adjusted(start.addingTimeInterval(-60 * Double(choice))) else { continue }
+            let date = start.addingTimeInterval(-60 * Double(choice))
             // One that is already pending is left alone to the last second: if it moved now, it could come twice.
             if date > now.addingTimeInterval(shortestNotice) || (date > now && date == planned) { return date }
         }
@@ -132,14 +126,6 @@ extension Season {
         race(of: mark.session).map { race in
             SessionMark(session: reference(to: mark.session.kind, of: race), start: mark.start)
         }
-    }
-}
-
-extension WakingHours {
-    /// The first moment in this span when someone is awake: its beginning, or the hour they get up.
-    func firstAwake(from date: Date, to end: Date, in timeZone: TimeZone) -> Date? {
-        if contains(date, in: timeZone) { return date }
-        return nextStart(from: date, in: timeZone).flatMap { $0 <= end ? $0 : nil }
     }
 }
 

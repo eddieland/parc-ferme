@@ -26,13 +26,12 @@ public struct ReminderSync: Sendable {
     /// It throws if the settings or the record cannot be read, and has changed nothing then. It also throws if the new
     /// record cannot be saved. The next run then goes by what iOS holds.
     @discardableResult
-    public func run(season: Season, now: Date, timeZone: TimeZone) async throws -> ReminderPlan {
+    public func run(season: Season, now: Date) async throws -> ReminderPlan {
         let settings = try store.settings()
         let pending = await system.pendingNotifications()
         var record = try store.record().corrected(by: pending)
         let plan = ReminderPlan(
-            season: season, settings: settings, record: record, canNotify: await system.canNotify(), now: now,
-            timeZone: timeZone)
+            season: season, settings: settings, record: record, canNotify: await system.canNotify(), now: now)
 
         let before = Dictionary(record.notifications.map { ($0.id, $0) }) { $1 }
         await system.removeNotifications(Set(pending.keys).subtracting(plan.notifications.map(\.id)))

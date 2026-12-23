@@ -13,7 +13,6 @@ struct SettingsView: View {
                     Toggle(group.name, isOn: isFollowed(group))
                 }
             }
-            WakingHoursSection()
             #if DEBUG
                 DebugSection()
             #endif
@@ -125,55 +124,6 @@ struct LeadPicker: View {
         }
         // A menu cuts its text off at the largest sizes.
         .pickerStyle(.navigationLink)
-    }
-}
-
-private struct WakingHoursSection: View {
-    @Environment(ReminderModel.self) private var reminders
-
-    var body: some View {
-        Section {
-            ClockPicker(title: "From", minutes: hour(\.start))
-            ClockPicker(title: "To", minutes: hour(\.end))
-        } header: {
-            Text("When you are awake")
-        } footer: {
-            if reminders.settings.wakingHours.start == reminders.settings.wakingHours.end {
-                Text("Both are the same, so a notification can come at any time.")
-            } else {
-                Text("Outside these hours no notification comes, wherever you are.")
-            }
-        }
-    }
-
-    private func hour(_ key: WritableKeyPath<WakingHours, Int> & Sendable) -> Binding<Int> {
-        Binding {
-            reminders.settings.wakingHours[keyPath: key]
-        } set: { minutes in
-            reminders.change { $0.wakingHours[keyPath: key] = minutes }
-        }
-    }
-}
-
-/// Picks a time on the clock, which belongs to no date and no time zone.
-private struct ClockPicker: View {
-    let title: LocalizedStringKey
-    @Binding var minutes: Int
-
-    var body: some View {
-        DatePicker(title, selection: date, displayedComponents: .hourAndMinute)
-            // In UTC every day has all its hours, so that no time is missing where the clocks change.
-            .environment(\.timeZone, .gmt)
-    }
-
-    private var date: Binding<Date> {
-        Binding {
-            Date(timeIntervalSinceReferenceDate: Double(minutes) * 60)
-        } set: { date in
-            let day = 24 * 60
-            let total = Int((date.timeIntervalSinceReferenceDate / 60).rounded(.down))
-            minutes = ((total % day) + day) % day
-        }
     }
 }
 
