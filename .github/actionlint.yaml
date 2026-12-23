@@ -1,0 +1,8 @@
+self-hosted-runner:
+  # GitHub's own image, newer than actionlint's list.
+  labels: [xcode-27]
+paths:
+  .github/workflows/**:
+    ignore:
+      # `$/` is this repository at the workflow's own commit. actionlint does not know it yet.
+      - specifying action "\$/\.github/actions/

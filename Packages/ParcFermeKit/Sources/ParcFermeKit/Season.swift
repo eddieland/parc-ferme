@@ -4,7 +4,7 @@ import Foundation
 public enum SessionKind: String, CaseIterable, Codable, Sendable {
     case practice1, practice2, sprintQualifying, practice3, sprint, qualifying, race
 
-    var usualPlace: Int { Self.allCases.firstIndex(of: self)! }
+    var usualPlace: Int { Self.allCases.prefix { $0 != self }.count }
 
     public var name: String {
         switch self {
@@ -112,7 +112,8 @@ public struct Race: Hashable, Sendable {
         let days = Dictionary(grouping: sessions) { $0.time.day(in: timeZone ?? .gmt) }
         return days.sorted { $0.key < $1.key }.flatMap { _, sessions in
             let usual = sessions.sorted { $0.kind.usualPlace < $1.kind.usualPlace }
-            var result = usual.filter { $0.time.start != nil }.sorted { $0.time.start! < $1.time.start! }
+            let timed = usual.compactMap { session in session.time.start.map { (session: session, start: $0) } }
+            var result = timed.sorted { $0.start < $1.start }.map(\.session)
             for session in usual where session.time.start == nil {
                 let before = result.lastIndex { $0.kind.usualPlace < session.kind.usualPlace }
                 result.insert(session, at: before.map { $0 + 1 } ?? 0)

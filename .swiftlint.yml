@@ -1,0 +1,123 @@
+# Every rule SwiftLint has, minus the ones below, each with its reason. A finding fails the lint: `make lint` runs it
+# with --strict. To excuse one line, write `// swiftlint:disable:next rule_name - the reason`.
+swiftlint_version: 0.65.1
+
+opt_in_rules: [all]
+
+excluded:
+  - .claude
+  - .tools
+  - DerivedData
+  - build
+  - "**/.build"
+
+disabled_rules:
+  # Layout. swift-format decides it, and these would argue with it.
+  - attributes
+  - conditional_returns_on_newline
+  - contrasted_opening_brace
+  - indentation_width
+  - let_var_whitespace
+  - line_length # editorconfig-checker holds every file to 120, not only Swift.
+  - multiline_arguments
+  - multiline_arguments_brackets
+  - multiline_call_arguments
+  - multiline_function_chains
+  - multiline_parameters
+  - number_separator
+  - opening_brace
+  - pattern_matching_keywords # The opposite of swift-format's UseLetInEveryBoundCaseVariable.
+  - switch_case_on_newline
+  - trailing_comma
+  - vertical_whitespace_between_cases
+
+  # Order and place. Related code stays together here, in the order that reads best.
+  - extension_access_modifier # The opposite of swift-format's NoAccessLevelOnExtensionDeclaration.
+  - file_name # SeasonText.swift extends Race, and says more than Race+Text.swift would.
+  - file_types_order
+  - no_grouping_extension
+  - one_declaration_per_file
+  - sorted_enum_cases # The order means something: a weekend's sessions are in the order they are run.
+  - type_contents_order
+
+  # Spelling out what the compiler already knows.
+  - explicit_acl
+  - explicit_enum_raw_value
+  - explicit_top_level_acl
+  - explicit_type_interface
+  - raw_value_for_camel_cased_codable_enum
+  - required_deinit
+
+  # Not for this language version or these frameworks.
+  - incompatible_concurrency_annotation # For libraries that Swift 5 code still uses.
+  - object_literal # The opposite of discouraged_object_literal, which stays on.
+  - prefer_nimble # A test library that is not used here.
+  - prefixed_toplevel_constant # A `k` prefix is not Swift style.
+  - strict_fileprivate # An extension of someone else's type needs `fileprivate` to stay in its file.
+  - unneeded_escaping # It fires on protocol methods, whose signature is not ours.
+
+  # Too many false alarms.
+  - closure_body_length # A view's body or a drawing is one long closure by nature.
+  - discouraged_default_parameter # A default value is how an option is spelled.
+  - no_magic_numbers # Spacing and sizes in a view are clearest where they are used.
+  - variable_shadowing # `guard let name` before `self.name = name` is the usual way to write an init.
+
+identifier_name:
+  # x, y, and the a and b of a comparison.
+  min_length: 1
+
+large_tuple:
+  warning: 3
+
+nesting:
+  # A type that mirrors an API's JSON is as deep as the JSON.
+  type_level: 2
+
+# What a regular expression can check of the rules in AGENTS.md. Each message says what to do instead.
+custom_rules:
+  # For any app.
+  disable_needs_reason:
+    name: Disable Without a Reason
+    message: "Say why: `// swiftlint:disable:next rule_name - the reason`."
+    regex: 'swiftlint:disable(?![^\n]* - \S)'
+    match_kinds: [comment, doccomment]
+  no_print:
+    name: Print
+    message: "Remove it, or use `Logger` from `os` if the message has to stay."
+    regex: '\b(print|debugPrint|dump|NSLog)\('
+    match_kinds: [identifier]
+  countdown_timer:
+    name: Timer for a Countdown
+    message: "Let the system count: `Text(date, style: .timer)` or `Text(timerInterval:)`."
+    regex: '\bTimer\.(publish|scheduledTimer)\b|\bTimer\(|\bTimelineView\(\.(periodic|animation)'
+    excluded_match_kinds: [comment, doccomment, string]
+
+  # These name this app's own types and files.
+  literal_color:
+    name: Literal Colour
+    message: "Use the theme (`theme.text`, `theme.accent`, `theme.tint(for:)`) or a system style such as `.secondary`."
+    regex: '(?x)
+      \b (UI)?Color \( \s* (\.\w+,\s*)? (red|hue|white|hex|displayP3Red|cgColor) \s* :
+      | \#colorLiteral
+      | \b ( (UI)?Color\(? | (foregroundStyle|foregroundColor|tint|fill|stroke|border)\( | (containerB|b)ackground\( )
+        \. (red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|white|black|gray) \b'
+    excluded: ['.*/Theme\.swift', ".*Tests/.*"]
+    excluded_match_kinds: [comment, doccomment, string]
+  date_without_time_zone:
+    name: Date Without a Time Zone
+    message: "Pass it: `Date.FormatStyle(locale:timeZone:)` to show a date, `Calendar.gregorian(in:)` to count days."
+    # A formatter or a calendar is fine if its time zone is set in the next lines.
+    regex: '(?x)
+      \bDateFormatter\(\) (?! [\s\S]{0,200}? \.timeZone\s*= )
+      | \bDateFormatter\.localizedString\b
+      | \bCalendar\(identifier:[^)]*\) (?! [\s\S]{0,80}? \.timeZone\s*= )
+      | \bCalendar (\s*=\s*)? \.(current|autoupdatingCurrent)\b
+      | \.formatted\((date:|\.dateTime)'
+    excluded: [".*Tests/.*"]
+    excluded_match_kinds: [comment, doccomment, string]
+  network_in_tests:
+    name: Network in Tests
+    message: "Tests never use the network: use the client of a `FakeServer`."
+    regex: '\bURLSession\b|\bJolpicaClient\.network\b|contentsOf:\s*URL\(string:'
+    included: ['.*Tests/.*\.swift']
+    excluded_match_kinds: [comment, doccomment, string]

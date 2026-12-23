@@ -31,13 +31,13 @@ struct CarImageTests {
     /// Red, green, blue and alpha.
     private func pixel(of image: CGImage, x: Int, y: Int) throws -> [Int] {
         let context = try #require(
-            CGContext(
+            unsafe CGContext(
                 data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
                 space: CGColorSpace(name: CGColorSpace.sRGB)!,
                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         let part = try #require(image.cropping(to: CGRect(x: x, y: y, width: 1, height: 1)))
         context.draw(part, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-        let bytes = try #require(context.data).assumingMemoryBound(to: UInt8.self)
-        return (0..<4).map { Int(bytes[$0]) }
+        let bytes = try unsafe #require(unsafe context.data).assumingMemoryBound(to: UInt8.self)
+        return (0..<4).map { unsafe Int(bytes[$0]) }
     }
 }

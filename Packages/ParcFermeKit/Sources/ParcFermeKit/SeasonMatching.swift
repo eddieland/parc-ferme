@@ -25,8 +25,8 @@ extension Race {
         ]
         for isSame in rules {
             for (index, race) in known.enumerated() where result[index] == nil {
-                let closest = free.filter { isSame(race, listed[$0]) }.min {
-                    (race.distance(to: listed[$0]), $0) < (race.distance(to: listed[$1]), $1)
+                let closest = free.filter { isSame(race, listed[$0]) }.min { a, b in
+                    (race.distance(to: listed[a]), a) < (race.distance(to: listed[b]), b)
                 }
                 if let closest {
                     result[index] = closest
@@ -114,8 +114,8 @@ extension SeasonRecord {
             let race = result[index]
             // The circuit is proof only if no other race is run there: the published name can differ from the API's.
             let isOnlyRaceThere = result.count { $0.circuitName == race.circuitName } == 1
-            let isCancelled = cancelled.contains {
-                $0.event == race.event || (isOnlyRaceThere && $0.circuitName == race.circuitName)
+            let isCancelled = cancelled.contains { flagged in
+                flagged.event == race.event || (isOnlyRaceThere && flagged.circuitName == race.circuitName)
             }
             result[index].status = isCancelled ? .cancelled : .notConfirmed
         }

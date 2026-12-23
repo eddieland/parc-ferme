@@ -1,0 +1,13 @@
+# Markdown lint: every default rule, at the repository's line length. `make format` wraps the text.
+[global]
+line-length = 120
+
+# A table's row and a code block's line cannot be wrapped.
+[MD013]
+tables = false
+code-blocks = false
+reflow = true
+
+# A table of pictures: Markdown alone cannot set their width or break a line in a cell.
+[MD033]
+allowed-elements = ["br", "img"]

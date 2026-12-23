@@ -14,6 +14,7 @@ extension Theme {
 private final class CarImages: @unchecked Sendable {
     static let shared = CarImages()
 
+    // swiftlint:disable:next legacy_objc_type - NSCache takes only classes.
     private let cache = NSCache<NSString, CGImage>()
 
     private init() {
@@ -23,6 +24,7 @@ private final class CarImages: @unchecked Sendable {
     }
 
     func image(_ stage: CoverStage, theme: Theme) -> CGImage? {
+        // swiftlint:disable:next legacy_objc_type - NSCache takes only classes.
         let key = "\(theme.id)-\(stage.rawValue)" as NSString
         if let image = cache.object(forKey: key) { return image }
         guard let lime = limeCar(stage), let image = theme == .lime ? lime : repaint(lime, in: theme.car)
@@ -43,12 +45,12 @@ private func limeCar(_ stage: CoverStage) -> CGImage? {
 /// Swaps the lime in each pixel for the new colour, as `design/recolor.py` does for the app icons.
 private func repaint(_ image: CGImage, in color: Color) -> CGImage? {
     guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-        let context = CGContext(
+        let context = unsafe CGContext(
             data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
     else { return nil }
     context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-    guard let bytes = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+    guard let bytes = unsafe context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
 
     let new = color.resolve(in: EnvironmentValues())
     let lime = Theme.lime.car.resolve(in: EnvironmentValues())
@@ -56,16 +58,16 @@ private func repaint(_ image: CGImage, in color: Color) -> CGImage? {
     let bytesPerRow = context.bytesPerRow
     for row in 0..<image.height {
         for column in 0..<image.width {
-            let pixel = bytes + row * bytesPerRow + column * 4
-            let (r, g, b) = (Float(pixel[0]), Float(pixel[1]), Float(pixel[2]))
+            let pixel = unsafe bytes + row * bytesPerRow + column * 4
+            let (r, g, b) = unsafe (Float(pixel[0]), Float(pixel[1]), Float(pixel[2]))
             // How much lime is in the pixel: the first column of the inverse of [lime, blue, white] in recolor.py.
             let car = -0.3866289 * r + 1.458977 * g - 1.0723481 * b
             guard car > 0 else { continue }
             // Every value here is already multiplied by the alpha, so the alpha is also the most a colour can be.
-            let alpha = Float(pixel[3])
-            pixel[0] = UInt8(min(max(r + car * red, 0), alpha) + 0.5)
-            pixel[1] = UInt8(min(max(g + car * green, 0), alpha) + 0.5)
-            pixel[2] = UInt8(min(max(b + car * blue, 0), alpha) + 0.5)
+            let alpha = unsafe Float(pixel[3])
+            unsafe pixel[0] = UInt8(min(max(r + car * red, 0), alpha) + 0.5)
+            unsafe pixel[1] = UInt8(min(max(g + car * green, 0), alpha) + 0.5)
+            unsafe pixel[2] = UInt8(min(max(b + car * blue, 0), alpha) + 0.5)
         }
     }
     return context.makeImage()

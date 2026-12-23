@@ -9,8 +9,8 @@ public struct NextSession: Equatable, Sendable {
     /// Nil when the time is to be confirmed: show `session.time.day(in:)` then.
     public var start: Date? { session.time.start }
 
-    /// When this answer stops being right: ask again then. It is `start`, or for a session without a time the end of its
-    /// day at the venue, or the start of a later session of the weekend if that comes first.
+    /// When this answer stops being right: ask again then. It is `start`, or for a session without a time the end of
+    /// its day at the venue, or the start of a later session of the weekend if that comes first.
     public let until: Date
 }
 
@@ -28,6 +28,12 @@ extension Season {
 }
 
 extension Race {
+    /// Where a day ends last.
+    private static let lastTimeZone: TimeZone = {
+        guard let zone = TimeZone(secondsFromGMT: -12 * 3600) else { preconditionFailure("UTC-12 is a time zone") }
+        return zone
+    }()
+
     /// Whether the race itself has started, or its day has passed if the time is not known.
     public func isOver(at now: Date) -> Bool { nextSession(after: now) == nil }
 
@@ -39,7 +45,7 @@ extension Race {
             let end =
                 switch session.time {
                 case .at(let start): start
-                case .toBeConfirmed(let day): day.end(in: timeZone ?? TimeZone(secondsFromGMT: -12 * 3600)!)
+                case .toBeConfirmed(let day): day.end(in: timeZone ?? Self.lastTimeZone)
                 }
             if end > now {
                 return NextSession(

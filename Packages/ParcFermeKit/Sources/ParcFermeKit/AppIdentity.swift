@@ -23,7 +23,7 @@ public struct AppIdentity: Equatable, Sendable {
     }
 
     public static let current: AppIdentity = {
-        guard let identity = AppIdentity(infoDictionary: Bundle.main.infoDictionary ?? [:]) else {
+        guard let identity = Self(infoDictionary: Bundle.main.infoDictionary ?? [:]) else {
             fatalError(
                 "CFBundleDisplayName, CFBundleShortVersionString or AppGroupID is missing from this bundle's Info.plist"
             )

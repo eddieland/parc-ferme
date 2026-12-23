@@ -6,10 +6,12 @@ public struct PublishedCalendar: Decodable, Sendable {
     let published: Day
     let races: [Race]
 
-    public static let bundled: [PublishedCalendar] = {
-        let url = Bundle.module.url(forResource: "season-2027", withExtension: "json")!
+    public static let bundled: [Self] = {
+        guard let url = Bundle.module.url(forResource: "season-2027", withExtension: "json") else {
+            fatalError("The bundled calendar is missing")
+        }
         do {
-            return [try JSONDecoder().decode(PublishedCalendar.self, from: Data(contentsOf: url))]
+            return [try JSONDecoder().decode(Self.self, from: Data(contentsOf: url))]
         } catch {
             fatalError("The bundled calendar cannot be read: \(error)")
         }
@@ -29,7 +31,7 @@ public struct SeasonStore: Sendable {
     }
 
     /// The store in the App Group, or in the bundle's own container in a build without that entitlement.
-    public static let shared = SeasonStore(
+    public static let shared = Self(
         folder: (AppIdentity.current.sharedContainerURL?.appending(path: "Library/Application Support")
             ?? .applicationSupportDirectory).appending(path: "Season"))
 
@@ -82,7 +84,8 @@ public struct SeasonStore: Sendable {
         let date: Date
         var wait: TimeInterval
 
-        /// A date well in the future means that the device's clock was wrong then or is wrong now, so it does not count.
+        /// A date well in the future means that the device's clock was wrong then or is wrong now, so it does not
+        /// count.
         func allowsAnother(at now: Date) -> Bool {
             date.timeIntervalSince(now) > 3600 || now.timeIntervalSince(date) >= wait
         }

@@ -115,8 +115,10 @@ private struct SourceText: View {
         switch source {
         case .bundled(let day):
             Text(
-                "Calendar and times as published by the FIA on \(day.noon(in: .current), format: .dateTime.day().month().year())."
-            )
+                """
+                Calendar and times as published by the FIA on \
+                \(day.noon(in: .current), format: .dateTime.day().month().year()).
+                """)
         case .api(let date):
             Text(
                 """

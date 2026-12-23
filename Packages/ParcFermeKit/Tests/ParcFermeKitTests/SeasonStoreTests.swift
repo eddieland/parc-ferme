@@ -52,7 +52,7 @@ private let autumn = Race.sample("Autumn Grand Prix", circuit: "autumn", times: 
 private let published = [PublishedCalendar(year: 2030, published: Day("2029-12-01")!, races: [spring, summer, autumn])]
 
 struct SeasonStoreTests {
-    @Test func worksOfflineFromTheFirstLaunch() async throws {
+    @Test func worksOfflineFromTheFirstLaunch() async {
         let device = Device("2029-12-23T12:00:00Z", published: published)
         // In the off-season, before the season's own year: the next session is the first of next season.
         #expect(device.store.nextSession(after: device.now)?.race == spring)
@@ -90,7 +90,7 @@ struct SeasonStoreTests {
         #expect(device.store.season(at: device.now)?.source == .bundled(Day("2029-12-01")!))
     }
 
-    @Test func goesThroughAChangeOfYear() async throws {
+    @Test func goesThroughAChangeOfYear() async {
         let nextYear = Race.sample("Spring Grand Prix", circuit: "spring", times: [.race: "2031-03-09T13:00:00Z"])
         let device = Device("2030-09-08T12:00:00Z", published: published)
         #expect(device.store.yearToFetch(at: device.now) == 2030)

@@ -34,6 +34,7 @@ public struct Theme: Identifiable, Equatable, Sendable {
 }
 
 extension Theme {
+    /// The default.
     public static let lime = Theme(
         id: "lime", name: "Lime",
         car: Color(hex: 0x9ee00a),

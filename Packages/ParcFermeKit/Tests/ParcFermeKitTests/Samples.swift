@@ -60,10 +60,10 @@ enum Answer {
     static func cancelled(_ year: Int, _ races: [Race]) -> Data {
         json([
             "metadata": ["count": races.count],
-            "data": races.map {
+            "data": races.map { race in
                 [
-                    "name": $0.name, "number": 0, "is_cancelled": true, "season": ["year": year],
-                    "circuit": ["name": $0.circuitName],
+                    "name": race.name, "number": 0, "is_cancelled": true, "season": ["year": year],
+                    "circuit": ["name": race.circuitName],
                 ]
             },
         ])
