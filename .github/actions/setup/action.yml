@@ -1,0 +1,29 @@
+name: Set up Xcode and XcodeGen
+description: Selects an installed Xcode and installs a pinned XcodeGen.
+inputs:
+  xcode:
+    description: Xcode version, as in /Applications/Xcode_<version>.app
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Select Xcode
+      shell: bash
+      env:
+        XCODE: ${{ inputs.xcode }}
+      run: |
+        sudo xcode-select --switch "/Applications/Xcode_${XCODE}.app"
+        xcodebuild -version
+    # The path added is fixed, and the download is checked against a known hash.
+    - name: Install XcodeGen # zizmor: ignore[github-env]
+      shell: bash
+      env:
+        VERSION: 2.49.1
+        SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+      run: |
+        cd "$RUNNER_TEMP"
+        curl --fail --silent --show-error --location --retry 3 --output xcodegen.zip \
+          "https://github.com/yonaskolb/XcodeGen/releases/download/${VERSION}/xcodegen.zip"
+        echo "${SHA256}  xcodegen.zip" | shasum -a 256 --check
+        unzip -q xcodegen.zip
+        echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"

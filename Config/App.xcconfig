@@ -1,0 +1,13 @@
+// The one place that names the app. Change the name or the ID here and nowhere else.
+APP_DISPLAY_NAME = Parc Ferme
+APP_BUNDLE_ID = land.eddie.parcferme
+
+// Derived from the ID above. Do not edit.
+WIDGET_BUNDLE_ID = $(APP_BUNDLE_ID).widgets
+APP_GROUP_ID = group.$(APP_BUNDLE_ID)
+
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+// Optional and ignored by git: your signing team, and an APP_BUNDLE_ID of your own if you need one.
+#include? "Local.xcconfig"

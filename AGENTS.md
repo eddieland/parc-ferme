@@ -1,0 +1,41 @@
+# AGENTS.md
+
+An iPhone app (SwiftUI, WidgetKit, iOS 26+) for the Formula 1 season. Read [PLAN.md](PLAN.md) first: it has the scope, the decisions, and what your pull request should contain.
+
+## Commands
+
+```sh
+make project    # writes ParcFerme.xcodeproj; again after adding or removing a file, or editing project.yml
+make test-kit   # the shared package's tests, on the Mac: seconds
+make test       # every test, in a simulator; SIMULATOR='iPhone 17,OS=26.5' picks one
+make build      # Release build for a device, unsigned
+make lint       # what CI checks; `make format` fixes most of it
+make -j2 build test   # both at once; two separate `make` commands would clash over the project file
+```
+
+## Where things go
+
+- `Config/App.xcconfig`: the display name and the bundle ID. The widget's ID and the App Group derive from it.
+- `project.yml`: targets and build settings. The `.xcodeproj` is generated: never edit or commit it.
+- `Packages/ParcFermeKit`: code shared by the app and the widgets, with its tests. It must also build for macOS, so that `make test-kit` works.
+- `App`, `Widgets`: the two targets. `AppTests`: checks of the built bundles only.
+
+## Rules
+
+- **This repository is public.** Keep out team IDs, signing files, secrets, and anything about a person's computer: its name, user, paths or setup. That covers files, commits, screenshots and pull request text.
+- Never write the app's name or an ID in code: read them from `AppIdentity`.
+- All design is original: no Formula 1 logos, fonts or artwork, and nothing copied from another app. Describe features on their own merits, never against another product.
+- No backend, no analytics, and no third-party runtime dependency without a strong reason, recorded in `PLAN.md`.
+- Store times in UTC and show them in the device's time zone. An unpublished time is "TBC", never a guess.
+- Countdowns use system-updating date text, not frequent timeline reloads.
+- Pin GitHub Actions by commit, give each job only the permissions it needs, and add every new job to the `needs` of `ci-passed`.
+
+## How to work
+
+- One pull request per step of the plan, on a branch, opened as a draft. Commit as `e@eddie.land` (`git config user.email e@eddie.land` in the clone).
+- Before opening it, run `make lint` and `make -j2 build test`. Say in it what changed, what you checked and what you could not.
+- A pull request that changes the UI carries simulator screenshots in light and dark. Attach them with `gh pr create --attach` or `gh pr comment --attach`; never commit them. For a Home Screen shot, make a new simulator (`xcrun simctl create`) and delete it after: one in use may show other apps.
+- A fresh reviewer that did not write the change reads the diff, with one pass only for private details. Settle its findings.
+- Squash merge once `ci-passed` is green, if the owner asked you to merge; otherwise leave it to them.
+- Stop and ask the owner when you need their Apple developer account, signing, or a check on their phone.
+- Update `PLAN.md` in the same pull request: the status, new decisions, and what the next session needs. Nothing else is carried over.
