@@ -45,8 +45,9 @@ private struct NotificationSection: View {
                     PermissionRow(
                         text: "Notifications are off for this app, so none can come.",
                         url: UIApplication.openNotificationSettingsURLString)
-                } else if reminders.permission == .notAsked, !reminders.isAsking {
-                    // The app was closed before iOS had an answer, or its settings came from another iPhone.
+                } else if reminders.permission == .notAsked {
+                    // Behind iOS's question, or because the app was closed before there was an answer, or because the
+                    // settings came from another iPhone.
                     VStack(alignment: .leading, spacing: 8) {
                         Label(
                             "iOS has not allowed notifications yet, so none can come.",

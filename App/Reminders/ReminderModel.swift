@@ -10,8 +10,6 @@ final class ReminderModel {
     private(set) var plan: ReminderPlan?
     /// Nil until the first sync.
     private(set) var permission: ReminderPermission?
-    /// iOS is showing its question now.
-    private(set) var isAsking = false
     /// The saved settings are damaged. Until the person has read that, what is pending stays as it is.
     private(set) var areDamaged = false
 
@@ -58,11 +56,11 @@ final class ReminderModel {
     }
 
     func askPermission() {
-        guard Self.isLive, !isAsking else { return }
-        isAsking = true
+        guard Self.isLive else { return }
         Task {
             await system.askPermission()
-            isAsking = false
+            // Shown at once. The plan takes longer.
+            permission = await system.permission()
             await sync()
         }
     }

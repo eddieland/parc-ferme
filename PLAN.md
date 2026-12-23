@@ -203,6 +203,8 @@ From PR 6, 2026-12-23. Defaults, unless marked as asked for by the owner.
   two processes would then write one record, and that risks what must never happen: twice, or not at all.
 - **What only the next run can fix:** until the app runs again, a notification does not know of a changed time. A flight
   or a clock change does not matter: each comes at a fixed moment, and says how long, not what time.
+- **Known limit:** a moment that passes while notifications are off in iOS Settings counts as announced, because the app
+  cannot tell it from one that came. Twice would be worse.
 - **A Focus or the scheduled summary can hold a notification back,** and that is wanted. So there are no Time Sensitive
   notifications.
 - **Background refresh cannot run in the simulator** (`BGTaskScheduler` refuses it). A debug build has a button for it
@@ -229,10 +231,11 @@ From PR 6, 2026-12-23. Defaults, unless marked as asked for by the owner.
   without a time, when its day ends at the venue.
 - **`race.status` can be `.notConfirmed`.** Say so in the widget rather than counting down as if it were certain. It is
   never `.cancelled`.
-- **Only the app fetches**, when it comes to the front (`SeasonUpdater.live` in `App/HomeView.swift`). When `refresh()`
-  returns true, the app should reload the widget's timelines: that call is not there yet. Keep it so: one
-  `SeasonUpdater` holds the limit, but two of them, in the app and the widget, could both ask at the same moment. If the
-  widget must fetch, first put a file lock around `last-attempt.json`.
+- **Only the app fetches** (`SeasonUpdater.live`), when it comes to the front and in the background refresh. When
+  `refresh()` returns true, the widget's timelines must be reloaded: `BackgroundRefresh` does that, but the call in
+  `App/HomeView.swift` is not there yet. Keep it so that only the app fetches: one `SeasonUpdater` holds the limit, but
+  two of them, in the app and the widget, could both ask at the same moment. If the widget must fetch, first put a file
+  lock around `last-attempt.json`.
 - **Tests must not use the network.** `SeasonUpdater.live` is nil when the app hosts tests. In package tests, use
   `FakeServer` and `TemporaryFolder` from `Samples.swift`.
 - **For the car,** use `ThemeCar(theme:stage:)` with `CoverStage(for: next, at: entry.date)`. The next timeline entry is
