@@ -1,3 +1,4 @@
+import ImageIO
 import SwiftUI
 import WidgetKit
 
@@ -7,17 +8,20 @@ import WidgetKit
 public struct ThemeBackground: View {
     let theme: Theme
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     public init(theme: Theme) {
         self.theme = theme
     }
 
     public var body: some View {
         Canvas { context, size in
-            guard let pattern = theme.pattern else { return }
+            // Very large text covers the whole card, and would not be readable on a pattern.
+            guard let pattern = theme.pattern, !textSize.isAccessibilitySize else { return }
             if size.width < size.height * 1.5 {
                 context.clipToLayer { mask in
                     let fade = Gradient(stops: [
-                        .init(color: .clear, location: 0.4), .init(color: .black, location: 0.8),
+                        .init(color: .clear, location: 0.45), .init(color: .black, location: 0.85),
                     ])
                     mask.fill(
                         Path(CGRect(origin: .zero, size: size)),
@@ -50,14 +54,22 @@ public struct ThemeCar: View {
     }
 
     public var body: some View {
-        Image(decorative: theme.carImageName, bundle: .module)
-            .resizable()
-            // Keeps the drawing's light and shade when the Home Screen is tinted or clear.
-            .widgetAccentedRenderingMode(.desaturated)
-            .scaledToFit()
+        if let image = theme.carImage {
+            Image(decorative: image, scale: 1)
+                .resizable()
+                // Keeps the drawing's light and shade when the Home Screen is tinted or clear.
+                .widgetAccentedRenderingMode(.desaturated)
+                .scaledToFit()
+        }
     }
 }
 
 extension Theme {
-    var carImageName: String { "car-\(id)" }
+    /// Read as a file, because `Image(_:bundle:)` finds only pictures in an asset catalog, which `swift test` cannot build.
+    var carImage: CGImage? {
+        guard let url = Bundle.module.url(forResource: "car-\(id)", withExtension: "png"),
+            let source = CGImageSourceCreateWithURL(url as CFURL, nil)
+        else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, nil)
+    }
 }

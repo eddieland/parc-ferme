@@ -1,4 +1,3 @@
-import Foundation
 import SwiftUI
 import Testing
 
@@ -42,7 +41,7 @@ struct ThemeTests {
 
     @Test(arguments: Theme.all)
     func carImageIsBundled(theme: Theme) {
-        #expect(Bundle.module.url(forResource: theme.carImageName, withExtension: "png") != nil)
+        #expect(theme.carImage != nil)
     }
 
     @Test(arguments: Theme.all)

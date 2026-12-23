@@ -17,13 +17,13 @@ Each step is one pull request, done in a fresh session that starts from this rep
 | 5 | The standings widget | |
 | 6 | Local notifications before sessions | |
 | Look, part 1 | Colour themes in the shared package | Done |
-| Look, part 2 | The app icon in each theme, the theme picker and a themed widget | Next; can run beside PR 2 |
+| Look, part 2 | The app icon in each theme, the theme picker and a themed widget | Done |
 
 ## The next pull requests
 
 **2. Data.** Models, API client, disk cache, and a 2027 calendar bundled with the app. Tested for sprint weekends, daylight saving changes, missing times, cancelled races, the off-season and offline use.
 
-**3. Next-session widget.** A live countdown, in small, medium and Lock Screen sizes.
+**3. Next-session widget.** A live countdown, in small, medium and Lock Screen sizes, in the chosen theme.
 
 **4. Weekend schedule and season calendar widgets.** Medium and large.
 
@@ -58,7 +58,7 @@ As of 2026-12-23:
 
 ## Decisions
 
-From PR 1, 2026-12-23. Defaults, unless marked as asked for by the owner.
+From PR 1 and the themes step, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
 - **Asked for:** SwiftUI and WidgetKit, iOS 26 or later, no backend, no analytics, no third-party runtime dependency without a strong reason, XcodeGen with the project file not committed, and data shared through an App Group.
 - **iPhone only**, in portrait and landscape.
@@ -69,19 +69,19 @@ From PR 1, 2026-12-23. Defaults, unless marked as asked for by the owner.
 - **The shared package also builds for macOS**, only so that its tests run in seconds with `make test-kit`. `make test` runs them again in the simulator.
 - **CI builds and lints on `xcode-27`, and tests on `macos-26`** with Xcode 26.6 and iOS 26.5, so both the newest SDK and the oldest supported iOS are covered. A booted simulator overloads the `xcode-27` image ([runner-images#15553](https://github.com/actions/runner-images/issues/15553)). CI signs nothing with an identity: the device build is unsigned, and the simulator build is signed ad hoc, which the App Group needs.
 - **The next-session widget keeps the kind `NextSession`.** iOS matches widgets already on a Home Screen by it, so PR 3 should fill in the same widget.
-
-From the look, 2026-12-23. Asked for by the owner:
-
-- **Colour themes.** Each has a main colour, an accent and a pattern, and the app, its widgets and its icon are to follow the chosen one. Lime is the default.
-- **Themes are named for their look.** Only one name has an emoji.
-- **The themes live in `ParcFermeKit`.** `Theme.all` lists them, `ThemeStore.shared` holds the choice in the App Group, and `ThemeBackground` and `ThemeCar` draw them. Views take their colours from there. A theme's `id` is saved on the device, so it never changes.
+- **Asked for: an icon of a car under a white sheet, and colour themes that change it.** Twelve themes, named for their look, with one emoji among them. Lime is the default. [design/README.md](design/README.md) has the idea, what was dropped, and how to remake the files.
+- **A theme is one entry in `Theme.all`**, in the package. Its ID is saved on the device and is part of file names, so it never changes. An unknown ID gives Lime.
+- **The choice is saved in the App Group's `UserDefaults`**, through `ThemeStore`, and the app then reloads the widgets.
+- **The app icon follows the theme, with a switch to keep it Lime.** iOS shows an alert at each icon change, so the app sets an icon only when it differs from the current one.
+- **Contrast is tested.** Text and accent on a theme's field, and its light and dark tints on the system backgrounds, are at least 4.5:1.
+- **Icons compile in through `ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS`**, so a new one needs no list. iOS derives their dark, clear and tinted looks.
+- **The cut-out cars are files in the package**, so the app and the widget extension each carry a copy: about 2 MB each. They are read with ImageIO, because SwiftUI's `Image(_:bundle:)` finds only pictures in an asset catalog.
 
 ## Open
 
-- **App icon.** There is none yet, so iOS shows a blank one. It must be original.
 - **Scenes.** [`design/scenes`](design/scenes/README.md) has six pictures of the car for empty screens and special days, and an idea for using the sheet as a countdown. Whether and where to use them is undecided.
 - **Final name.** Change it in `Config/App.xcconfig` only. A new bundle ID makes a new app, with an empty App Group, so settle that before the app holds anything worth keeping.
-- **App Store launch.** Undecided, and tied to the API's non-commercial terms above.
+- **App Store launch.** Undecided, and tied to the API's non-commercial terms above. It would also need a privacy manifest that declares `UserDefaults`, and a decision on the icon, which may not be protected by copyright ([design/README.md](design/README.md)).
 - **Nothing on GitHub makes a merge wait for `ci-passed`.** It is not a required check on `main`; making it one is a repository setting, and the owner's call.
 - **A run on a real iPhone.** Not done yet: it needs the owner's Apple developer account.
 
@@ -90,4 +90,11 @@ From the look, 2026-12-23. Asked for by the owner:
 - Put the models, client and cache in `Packages/ParcFermeKit`, with their tests beside them, and keep the disk cache in `AppIdentity.current.sharedContainerURL`. That is nil in a build without the App Group entitlement.
 - In `swift test` there is no app bundle, so `AppIdentity.current` stops the process. Pass the cache folder, the clock and the network in as parameters.
 - The home screen and the widget both say "No calendar yet". Replace that text when there is data to show; the widget itself is PR 3.
-- Files bundled with the package need `resources:` in `Package.swift` and are read through `Bundle.module`.
+- Files bundled with the package go in its `Resources` folder and are read through `Bundle.module`.
+
+## Notes for PR 3 to 5
+
+- Read the theme with `ThemeStore.shared.theme` when making a timeline entry, as `NextSessionProvider` does.
+- Use `ThemeBackground` in `containerBackground`, and `ThemeCar` where there is room. On a square widget the pattern is at the bottom, so keep text at the top; on a wide one it is on the right, so keep text on the left.
+- Put `theme.text` and `theme.accent` only on `theme.field`. Where `showsWidgetContainerBackground` is false (tinted and clear Home Screens, StandBy), use `.primary`: some themes have dark text.
+- The app's theme screen previews the widget with `NextSessionCard`, the same view the widget uses. Keep it that way.

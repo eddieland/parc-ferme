@@ -1,3 +1,4 @@
+import ParcFermeKit
 import SwiftUI
 import WidgetKit
 
@@ -5,8 +6,8 @@ import WidgetKit
 struct NextSessionWidget: Widget {
     var body: some WidgetConfiguration {
         // Widgets already on a Home Screen are matched by `kind`, so it must never change.
-        StaticConfiguration(kind: "NextSession", provider: NextSessionProvider()) { _ in
-            NextSessionView()
+        StaticConfiguration(kind: "NextSession", provider: NextSessionProvider()) { entry in
+            NextSessionView(theme: entry.theme)
         }
         .configurationDisplayName("Next Session")
         .description("The next session of the season.")
@@ -16,43 +17,39 @@ struct NextSessionWidget: Widget {
 
 struct NextSessionEntry: TimelineEntry {
     let date: Date
+    let theme: Theme
 }
 
 struct NextSessionProvider: TimelineProvider {
     func placeholder(in context: Context) -> NextSessionEntry {
-        NextSessionEntry(date: .now)
+        NextSessionEntry(date: .now, theme: ThemeStore.shared.theme)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (NextSessionEntry) -> Void) {
-        completion(NextSessionEntry(date: .now))
+        completion(NextSessionEntry(date: .now, theme: ThemeStore.shared.theme))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<NextSessionEntry>) -> Void) {
-        completion(Timeline(entries: [NextSessionEntry(date: .now)], policy: .never))
+        completion(Timeline(entries: [NextSessionEntry(date: .now, theme: ThemeStore.shared.theme)], policy: .never))
     }
 }
 
 struct NextSessionView: View {
+    let theme: Theme
+
+    // Tinted and clear Home Screens and StandBy remove the background.
+    @Environment(\.showsWidgetContainerBackground) private var hasBackground
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Image(systemName: "calendar")
-                .font(.title2)
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
-            Spacer(minLength: 0)
-            Text("Next session")
-                .font(.headline)
-            Text("No calendar yet")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .containerBackground(.background, for: .widget)
+        NextSessionCard(theme: theme, hasBackground: hasBackground)
+            .containerBackground(for: .widget) { ThemeBackground(theme: theme) }
     }
 }
 
 #Preview(as: .systemSmall) {
     NextSessionWidget()
 } timeline: {
-    NextSessionEntry(date: .now)
+    for theme in Theme.all {
+        NextSessionEntry(date: .now, theme: theme)
+    }
 }

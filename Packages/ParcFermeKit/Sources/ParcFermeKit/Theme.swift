@@ -37,7 +37,7 @@ extension Theme {
         ground: Color(hex: 0x33c6fb), field: Color(hex: 0x10204a), text: .white, accent: Color(hex: 0xa8ee1f),
         lightTint: Color(hex: 0x527505), darkTint: Color(hex: 0xa8ee1f))
 
-    /// Every theme, in the order shown.
+    /// Every theme, in the order shown. To add one, also add it to `Design/recolor.py` and run that.
     public static let all = [
         lime,
         Theme(
