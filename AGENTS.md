@@ -36,6 +36,6 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
 - Before opening it, run `make lint` and `make -j2 build test`. Say in it what changed, what you checked and what you could not.
 - A pull request that changes the UI carries simulator screenshots in light and dark. Attach them with `gh pr create --attach` or `gh pr comment --attach`; never commit them. For a Home Screen shot, make a new simulator (`xcrun simctl create`) and delete it after: one in use may show other apps.
 - A fresh reviewer that did not write the change reads the diff, with one pass only for private details. Settle its findings.
-- Squash merge once `ci-passed` is green, if the owner asked you to merge; otherwise leave it to them.
+- Merge only if the owner asked you to, and only once the review is settled and `ci-passed` is green: GitHub does not enforce either. Use `gh pr merge --squash --author-email e@eddie.land`; without the flag, the commit carries the account's own address.
 - Stop and ask the owner when you need their Apple developer account, signing, or a check on their phone.
 - Update `PLAN.md` in the same pull request: the status, new decisions, and what the next session needs. Nothing else is carried over.
