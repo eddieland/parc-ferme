@@ -43,12 +43,12 @@ extension Race {
     }
 
     /// The API's race, with what only the published calendar knows added: nothing the API says is changed.
+    /// At another circuit nothing published holds, not even the times.
     func filled(from published: Race) -> Race {
+        guard circuitID == published.circuitID else { return self }
         var race = self
-        if circuitID == published.circuitID {
-            race.timeZoneID = race.timeZoneID ?? published.timeZoneID
-            race.note = race.note ?? published.note
-        }
+        race.timeZoneID = race.timeZoneID ?? published.timeZoneID
+        race.note = race.note ?? published.note
         // A published time still holds if the API has only the date and the date is the same, at the venue or in UTC:
         // the API's dates are in UTC, but it does not say so for a date without a time.
         race.sessions = sessions.map { session in

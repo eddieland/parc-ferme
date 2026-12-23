@@ -71,6 +71,16 @@ struct SeasonTests {
         #expect(season.nextSession(after: date("2030-05-03T14:00:00Z"))?.session.kind == .sprintQualifying)
     }
 
+    @Test func aMissingTimeDoesNotHideAnUnusualOrder() {
+        let season = Season.sample(
+            .sample(times: [
+                .sprintQualifying: "2030-05-04T14:00:00Z", .sprint: "2030-05-04", .qualifying: "2030-05-04T10:00:00Z",
+                .race: "2030-05-05T13:00:00Z",
+            ]))
+        #expect(season.races[0].sessions.map(\.kind) == [.qualifying, .sprintQualifying, .sprint, .race])
+        #expect(season.nextSession(after: date("2030-05-04T10:00:00Z"))?.session.kind == .sprintQualifying)
+    }
+
     @Test func movesOnAtTheMomentASessionStarts() {
         let season = Season.sample(
             .sample(times: [.qualifying: "2030-05-04T14:00:00Z", .race: "2030-05-05T13:00:00Z"]))

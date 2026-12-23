@@ -121,6 +121,15 @@ struct SeasonMatchingTests {
         #expect(gone.season(published: [spring, summer]).races.map(\.status) == [.scheduled, .cancelled])
     }
 
+    @Test func noPublishedTimeFollowsARaceToAnotherCircuit() {
+        let published = Race.sample(
+            circuit: "old", times: [.qualifying: "2030-03-09T13:00:00Z", .race: "2030-03-10T13:00:00Z"])
+        for time in ["2030-03-10T07:00:00Z", "2030-03-10"] {
+            let moved = Race.sample(circuit: "new", times: [.race: time])
+            #expect(record([moved]).season(published: [published]).races[0].sessions == moved.sessions)
+        }
+    }
+
     @Test func theRestOfTheWeekendIsAddedToARaceListedAlone() {
         let published = Race.sample(times: [.qualifying: "2030-03-09T13:00:00Z", .race: "2030-03-10T13:00:00Z"])
         let later = Race.sample(times: [.race: "2030-03-10T13:03:00Z"])
