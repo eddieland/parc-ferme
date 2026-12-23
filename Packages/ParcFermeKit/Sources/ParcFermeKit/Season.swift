@@ -1,6 +1,6 @@
 import Foundation
 
-/// The sessions of a race weekend, in the order they are run.
+/// The sessions of a race weekend, in the order they are usually run.
 public enum SessionKind: String, CaseIterable, Codable, Sendable {
     case practice1, practice2, sprintQualifying, practice3, sprint, qualifying, race
 
@@ -89,7 +89,7 @@ public struct Race: Hashable, Sendable {
     public internal(set) var timeZoneID: String?
     /// A condition published with the calendar, such as a pending homologation.
     public internal(set) var note: String?
-    /// In the order they are run. The last one is the race.
+    /// In a `Season`, in the order they are run.
     public internal(set) var sessions: [Session]
     /// Worked out when the calendar is read, and never saved.
     public internal(set) var status = Status.scheduled
@@ -104,6 +104,20 @@ public struct Race: Hashable, Sendable {
 
     /// The race's date at the venue, or in UTC if the venue's time zone is not known.
     var day: Day? { raceTime?.day(in: timeZone ?? .gmt) }
+
+    /// The sessions by day, and within a day by start time. A day with a missing time has the usual order.
+    var sessionsInOrder: [Session] {
+        let usual = SessionKind.allCases
+        let days = Dictionary(grouping: sessions) { $0.time.day(in: timeZone ?? .gmt) }
+        return days.sorted { $0.key < $1.key }.flatMap { _, sessions in
+            sessions.sorted { a, b in
+                if sessions.allSatisfy({ $0.time.start != nil }), a.time.start != b.time.start {
+                    return a.time.start! < b.time.start!
+                }
+                return usual.firstIndex(of: a.kind)! < usual.firstIndex(of: b.kind)!
+            }
+        }
+    }
 
     /// The first and last day of the weekend, in the given time zone where the times are known.
     public func days(in timeZone: TimeZone) -> ClosedRange<Day>? {
@@ -140,7 +154,11 @@ public struct Season: Equatable, Sendable {
     init(year: Int, races: [Race], source: Source) {
         self.year = year
         self.source = source
-        self.races = races.sorted { a, b in
+        self.races = races.map { race in
+            var race = race
+            race.sessions = race.sessionsInOrder
+            return race
+        }.sorted { a, b in
             guard let first = a.day, let second = b.day, first != second else { return a.day != nil && b.day == nil }
             return first < second
         }

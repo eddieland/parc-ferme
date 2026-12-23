@@ -37,8 +37,10 @@ struct JolpicaClientTests {
         #expect(try await races(Answer.races(2030, [missing])) == [missing])
         let text = String(decoding: Answer.races(2030, [sprint]), as: UTF8.self)
         // Without the Z it could be a local time.
-        let unclear = try await races(Data(text.replacingOccurrences(of: "13:00:00Z", with: "13:00:00").utf8))
-        #expect(unclear[0].raceTime == .toBeConfirmed(Day("2030-05-05")!))
+        for unclear in ["13:00:00", "25:61:00Z", "13:00:00Zjunk", ""] {
+            let races = try await races(Data(text.replacingOccurrences(of: "13:00:00Z", with: unclear).utf8))
+            #expect(races[0].raceTime == .toBeConfirmed(Day("2030-05-05")!))
+        }
     }
 
     @Test func rejectsAnswersThatAreNotTheWholeSeason() async {

@@ -59,7 +59,9 @@ extension Race {
             return known
         }
         // The API can list the race alone before it has the rest of the weekend.
-        if race.sessions.count == 1, race.raceTime == published.raceTime { race.sessions = published.sessions }
+        if sessions.count == 1, let day = race.day, day == published.day {
+            race.sessions = published.sessions.filter { $0.kind != .race } + race.sessions
+        }
         return race
     }
 }
@@ -84,9 +86,7 @@ struct CancelledRace: Codable, Equatable {
     let name: String
     let circuitName: String
 
-    func isSame(as race: Race) -> Bool {
-        Race.event(name) == race.event || circuitName == race.circuitName
-    }
+    var event: String { Race.event(name) }
 }
 
 extension SeasonRecord {
@@ -97,7 +97,8 @@ extension SeasonRecord {
         return SeasonRecord(
             year: year, fetchedAt: now, races: races,
             dropped: known.indices.filter { found[$0] == nil }.map { known[$0] },
-            cancelled: old?.cancelled ?? [])
+            // A race that is back is not cancelled any more, also if it goes missing again.
+            cancelled: (old?.cancelled ?? []).filter { flagged in !races.contains { $0.event == flagged.event } })
     }
 
     /// The season to show: the API's races, then those that only an older list or the published calendar has.
@@ -111,7 +112,12 @@ extension SeasonRecord {
         result += published.indices.filter { found[$0] == nil }.map { published[$0] }
         for index in result.indices.dropFirst(races.count) {
             let race = result[index]
-            result[index].status = cancelled.contains { $0.isSame(as: race) } ? .cancelled : .notConfirmed
+            // The circuit is proof only if no other race is run there: the published name can differ from the API's.
+            let isOnlyRaceThere = result.count { $0.circuitName == race.circuitName } == 1
+            let isCancelled = cancelled.contains {
+                $0.event == race.event || (isOnlyRaceThere && $0.circuitName == race.circuitName)
+            }
+            result[index].status = isCancelled ? .cancelled : .notConfirmed
         }
         return Season(year: year, races: result, source: .api(fetchedAt))
     }

@@ -6,6 +6,8 @@ public actor SeasonUpdater {
     static let usualWait: TimeInterval = 24 * 3600
     static let raceWeekWait: TimeInterval = 12 * 3600
     static let failureWait: TimeInterval = 6 * 3600
+    /// The longest wait the server can ask for. Anything above it is taken for a mistake.
+    static let longestWait: TimeInterval = 7 * 24 * 3600
 
     private let store: SeasonStore
     private let client: JolpicaClient
@@ -17,11 +19,17 @@ public actor SeasonUpdater {
         self.now = now
     }
 
-    /// Asks the API if enough time has passed, and saves the answer. Returns whether there is something new to show.
+    /// Asks the API if enough time has passed, and saves the answer. Returns whether an answer was saved.
     ///
     /// Call it as often as you like. It does nothing until it is due, also across launches.
+    ///
+    /// A caller that is cancelled does not stop it: the request may be sent already, and its answer is worth keeping.
     @discardableResult
     public func refresh() async -> Bool {
+        await Task { await refreshIfDue() }.value
+    }
+
+    private func refreshIfDue() async -> Bool {
         let start = now()
         let previous = store.lastAttempt
         guard previous?.allowsAnother(at: start) ?? true else { return false }
@@ -78,7 +86,11 @@ public actor SeasonUpdater {
 
 extension Error {
     fileprivate var retryAfter: TimeInterval {
-        if case .refused(_, let wait?) = self as? JolpicaClient.Failure { wait } else { 0 }
+        if case .refused(_, let wait?) = self as? JolpicaClient.Failure {
+            min(wait, SeasonUpdater.longestWait)
+        } else {
+            0
+        }
     }
 }
 

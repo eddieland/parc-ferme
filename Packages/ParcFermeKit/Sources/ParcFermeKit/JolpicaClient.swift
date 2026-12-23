@@ -145,7 +145,11 @@ extension ListedRace.Time {
     /// A time that is missing or cannot be read is to be confirmed. A date that cannot be read is an error.
     fileprivate func sessionTime() throws -> SessionTime {
         guard let day = Day(date) else { throw JolpicaClient.Failure.unexpectedAnswer }
-        if let time, let start = try? Date("\(date)T\(time)", strategy: .iso8601) { return .at(start) }
+        if let time, time.wholeMatch(of: /([01]\d|2[0-3]):[0-5]\d:[0-5]\dZ/) != nil,
+            let start = try? Date("\(date)T\(time)", strategy: .iso8601)
+        {
+            return .at(start)
+        }
         return .toBeConfirmed(day)
     }
 }
