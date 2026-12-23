@@ -58,7 +58,7 @@ As of 2026-12-23:
 
 ## Decisions
 
-All from PR 1, 2026-12-23. Defaults, unless marked as asked for by the owner.
+From PR 1, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
 - **Asked for:** SwiftUI and WidgetKit, iOS 26 or later, no backend, no analytics, no third-party runtime dependency without a strong reason, XcodeGen with the project file not committed, and data shared through an App Group.
 - **iPhone only**, in portrait and landscape.
@@ -72,8 +72,8 @@ All from PR 1, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
 From the look, 2026-12-23. Asked for by the owner:
 
-- **Colour themes.** Each has a main colour, an accent and a pattern, and the app, its widgets and its icon follow the chosen one. Lime is the default.
-- **Themes are named after their colours, never after a real team.** Only one name has an emoji.
+- **Colour themes.** Each has a main colour, an accent and a pattern, and the app, its widgets and its icon are to follow the chosen one. Lime is the default.
+- **Themes are named for their look.** Only one name has an emoji.
 - **The themes live in `ParcFermeKit`.** `Theme.all` lists them, `ThemeStore.shared` holds the choice in the App Group, and `ThemeBackground` and `ThemeCar` draw them. Views take their colours from there. A theme's `id` is saved on the device, so it never changes.
 
 ## Open

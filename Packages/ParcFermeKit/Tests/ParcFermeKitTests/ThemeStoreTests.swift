@@ -24,6 +24,7 @@ final class ThemeStoreTests {
     @Test(arguments: Theme.all)
     func remembersTheTheme(theme: Theme) {
         store.theme = theme
+        #expect(defaults.string(forKey: "theme") == theme.id)
         #expect(store.theme == theme)
     }
 

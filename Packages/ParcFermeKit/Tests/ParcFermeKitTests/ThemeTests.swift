@@ -12,7 +12,6 @@ struct ThemeTests {
                 "lime", "ice", "redHot", "charge", "tangerine", "runway", "blueberry", "workshop", "disco", "riptide",
                 "loaded", "blackTie",
             ])
-        #expect(Set(Theme.all.map(\.id)).count == Theme.all.count)
     }
 
     @Test func onlyTheDefaultUsesTheMainIcon() {

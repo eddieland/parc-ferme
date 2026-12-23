@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The colours, pattern and app icon that the owner can choose. Names describe colours, never a real team.
+/// The colours, pattern and app icon that the owner can choose. Themes are named for their look.
 public struct Theme: Identifiable, Equatable, Sendable {
     /// Saved on the device and used in file names, so it must never change.
     public let id: String

@@ -8,9 +8,13 @@ public struct ThemeStore {
         self.defaults = defaults
     }
 
-    /// The store in the App Group. A build without that entitlement still works, but shares nothing.
+    /// The store in the App Group, or the bundle's own defaults in a build without that entitlement.
     public static var shared: ThemeStore {
-        ThemeStore(defaults: UserDefaults(suiteName: AppIdentity.current.appGroupID) ?? .standard)
+        let identity = AppIdentity.current
+        guard identity.sharedContainerURL != nil, let defaults = UserDefaults(suiteName: identity.appGroupID) else {
+            return ThemeStore(defaults: .standard)
+        }
+        return ThemeStore(defaults: defaults)
     }
 
     public var theme: Theme {
