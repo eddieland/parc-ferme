@@ -6,7 +6,7 @@ An iPhone app that shows the Formula 1 season calendar, the next session with a 
 
 ## Status
 
-Each step is one pull request, done in a fresh session that starts from this repository alone.
+Each step is one pull request, done in a fresh session that starts from this repository alone. The numbers are this plan's, not GitHub's.
 
 | PR | What it brings | Status |
 | --- | --- | --- |
@@ -52,6 +52,7 @@ As of 2026-12-23:
 - **Terms:** non-commercial use only, and the data is under CC BY-NC-SA 4.0, so the app must credit it, and the MIT license here does not cover it. A paid launch needs the API owners' permission or another source. ([TERMS.md](https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md))
 - **The 2027 season is still empty** (`2027/races/` returns no races). PR 2 therefore bundles the 2027 calendar from an official Formula 1 or FIA page, cites it, and prefers the API once it has the season.
 - **Shape of `2026/races/?limit=100`:** 23 races. Each has `date` and `time` for the race, and an object with `date` and `time` for each other session. 17 have `FirstPractice`, `SecondPractice`, `ThirdPractice` and `Qualifying`; the 6 sprint weekends have `FirstPractice`, `SprintQualifying`, `Sprint` and `Qualifying`. Times look like `07:00:00Z`. Numbers such as `round` and `total` are strings.
+- **Cancelled races disappear.** The API drops the race's round number and renumbers the later rounds ([jolpica-f1#344](https://github.com/jolpica/jolpica-f1/pull/344)), and no field in `races/` marks a cancellation. So `round` is not a stable ID: do not use it alone to match the API against the bundled calendar or an older cache.
 
 ## Decisions
 
@@ -72,6 +73,7 @@ All from PR 1, 2026-12-23. Defaults, unless marked as asked for by the owner.
 - **App icon.** There is none yet, so iOS shows a blank one. It must be original.
 - **Final name.** Change it in `Config/App.xcconfig` only. A new bundle ID makes a new app, with an empty App Group, so settle that before the app holds anything worth keeping.
 - **App Store launch.** Undecided, and tied to the API's non-commercial terms above.
+- **Nothing on GitHub makes a merge wait for `ci-passed`.** It is not a required check on `main`; making it one is a repository setting, and the owner's call.
 - **A run on a real iPhone.** Not done yet: it needs the owner's Apple developer account.
 
 ## Notes for PR 2
