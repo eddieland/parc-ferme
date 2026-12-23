@@ -6,7 +6,7 @@ An iPhone app that shows the Formula 1 season calendar, the next session with a 
 
 ## Status
 
-Each step is one pull request, done in a fresh session that starts from this repository alone.
+Each step is one pull request, done in a fresh session that starts from this repository alone. The numbers are this plan's, not GitHub's.
 
 | PR | What it brings | Status |
 | --- | --- | --- |
