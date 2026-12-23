@@ -9,7 +9,7 @@ let package = Package(
         .library(name: "ParcFermeKit", targets: ["ParcFermeKit"])
     ],
     targets: [
-        .target(name: "ParcFermeKit"),
+        .target(name: "ParcFermeKit", resources: [.process("Resources")]),
         .testTarget(name: "ParcFermeKitTests", dependencies: ["ParcFermeKit"]),
     ]
 )

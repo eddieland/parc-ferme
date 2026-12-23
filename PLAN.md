@@ -16,6 +16,8 @@ Each step is one pull request, done in a fresh session that starts from this rep
 | 4 | Weekend schedule and season calendar widgets | |
 | 5 | The standings widget | |
 | 6 | Local notifications before sessions | |
+| Look, part 1 | Colour themes in the shared package | Done |
+| Look, part 2 | The app icon in each theme, the theme picker and a themed widget | Next; can run beside PR 2 |
 
 ## The next pull requests
 
@@ -56,7 +58,7 @@ As of 2026-12-23:
 
 ## Decisions
 
-All from PR 1, 2026-12-23. Defaults, unless marked as asked for by the owner.
+From PR 1, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
 - **Asked for:** SwiftUI and WidgetKit, iOS 26 or later, no backend, no analytics, no third-party runtime dependency without a strong reason, XcodeGen with the project file not committed, and data shared through an App Group.
 - **iPhone only**, in portrait and landscape.
@@ -67,6 +69,12 @@ All from PR 1, 2026-12-23. Defaults, unless marked as asked for by the owner.
 - **The shared package also builds for macOS**, only so that its tests run in seconds with `make test-kit`. `make test` runs them again in the simulator.
 - **CI builds and lints on `xcode-27`, and tests on `macos-26`** with Xcode 26.6 and iOS 26.5, so both the newest SDK and the oldest supported iOS are covered. A booted simulator overloads the `xcode-27` image ([runner-images#15553](https://github.com/actions/runner-images/issues/15553)). CI signs nothing with an identity: the device build is unsigned, and the simulator build is signed ad hoc, which the App Group needs.
 - **The next-session widget keeps the kind `NextSession`.** iOS matches widgets already on a Home Screen by it, so PR 3 should fill in the same widget.
+
+From the look, 2026-12-23. Asked for by the owner:
+
+- **Colour themes.** Each has a main colour, an accent and a pattern, and the app, its widgets and its icon are to follow the chosen one. Lime is the default.
+- **Themes are named for their look.** Only one name has an emoji.
+- **The themes live in `ParcFermeKit`.** `Theme.all` lists them, `ThemeStore.shared` holds the choice in the App Group, and `ThemeBackground` and `ThemeCar` draw them. Views take their colours from there. A theme's `id` is saved on the device, so it never changes.
 
 ## Open
 
