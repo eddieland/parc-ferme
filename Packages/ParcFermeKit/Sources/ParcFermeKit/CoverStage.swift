@@ -27,14 +27,14 @@ public enum CoverStage: String, CaseIterable, Sendable {
     public static func nextChange(
         for next: NextSession?, after now: Date, in timeZone: TimeZone = .current
     ) -> Date? {
-        let stage = CoverStage(for: next, at: now, in: timeZone)
+        let stage = Self(for: next, at: now, in: timeZone)
         return firstDays(for: next, in: timeZone).map { $0.day.start(in: timeZone) }
-            .filter { $0 > now && CoverStage(for: next, at: $0, in: timeZone) != stage }
+            .filter { $0 > now && Self(for: next, at: $0, in: timeZone) != stage }
             .min()
     }
 
     /// The day each stage starts. Where two have started, the later one in the list counts.
-    private static func firstDays(for next: NextSession?, in timeZone: TimeZone) -> [(stage: CoverStage, day: Day)] {
+    private static func firstDays(for next: NextSession?, in timeZone: TimeZone) -> [(stage: Self, day: Day)] {
         guard let race = next?.race, let raceDay = race.raceTime?.day(in: timeZone),
             let weekend = race.days(in: timeZone)
         else { return [] }

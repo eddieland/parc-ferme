@@ -13,6 +13,7 @@ public actor SeasonUpdater {
     private let client: JolpicaClient
     private let now: @Sendable () -> Date
 
+    /// `now` is the clock. Tests pass their own.
     public init(store: SeasonStore, client: JolpicaClient, now: @escaping @Sendable () -> Date = { Date() }) {
         self.store = store
         self.client = client

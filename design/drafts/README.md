@@ -1,6 +1,7 @@
 # Icon drafts
 
-Every draft of the app icon, at full quality, in the order they were made. They are kept to show what was tried; the app does not use them.
+Every draft of the app icon, at full quality, in the order they were made. They are kept to show what was tried; the app
+does not use them.
 
 | Round | Files | What came of it |
 | --- | --- | --- |

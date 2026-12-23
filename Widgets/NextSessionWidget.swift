@@ -21,15 +21,15 @@ struct NextSessionEntry: TimelineEntry {
 }
 
 struct NextSessionProvider: TimelineProvider {
-    func placeholder(in context: Context) -> NextSessionEntry {
+    func placeholder(in _: Context) -> NextSessionEntry {
         NextSessionEntry(date: .now, theme: ThemeStore.shared.theme)
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (NextSessionEntry) -> Void) {
+    func getSnapshot(in _: Context, completion: @escaping (NextSessionEntry) -> Void) {
         completion(NextSessionEntry(date: .now, theme: ThemeStore.shared.theme))
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<NextSessionEntry>) -> Void) {
+    func getTimeline(in _: Context, completion: @escaping (Timeline<NextSessionEntry>) -> Void) {
         completion(Timeline(entries: [NextSessionEntry(date: .now, theme: ThemeStore.shared.theme)], policy: .never))
     }
 }

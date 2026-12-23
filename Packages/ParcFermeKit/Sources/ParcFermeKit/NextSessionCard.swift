@@ -5,7 +5,9 @@ public struct NextSessionCard: View {
     let theme: Theme
     let hasBackground: Bool
 
-    /// - Parameter hasBackground: false where the system removes the background, and the theme's text colours with it.
+    /// - Parameters:
+    ///   - theme: the theme to show.
+    ///   - hasBackground: false where the system removes the background, and the theme's text colours with it.
     public init(theme: Theme, hasBackground: Bool = true) {
         self.theme = theme
         self.hasBackground = hasBackground

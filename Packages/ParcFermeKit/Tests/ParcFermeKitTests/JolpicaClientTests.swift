@@ -35,7 +35,7 @@ struct JolpicaClientTests {
     @Test func aMissingOrUnclearTimeIsToBeConfirmed() async throws {
         let missing = Race.sample(times: [.qualifying: "2030-05-04", .race: "2030-05-05"])
         #expect(try await races(Answer.races(2030, [missing])) == [missing])
-        let text = String(decoding: Answer.races(2030, [sprint]), as: UTF8.self)
+        let text = try #require(String(data: Answer.races(2030, [sprint]), encoding: .utf8))
         // Without the Z it could be a local time.
         for unclear in ["13:00:00", "25:61:00Z", "13:00:00Zjunk", ""] {
             let races = try await races(Data(text.replacingOccurrences(of: "13:00:00Z", with: unclear).utf8))
@@ -43,14 +43,13 @@ struct JolpicaClientTests {
         }
     }
 
-    @Test func rejectsAnswersThatAreNotTheWholeSeason() async {
+    @Test func rejectsAnswersThatAreNotTheWholeSeason() async throws {
+        let text = try #require(String(data: Answer.races(2030, [sprint]), encoding: .utf8))
         let wrong = [
             Answer.races(2030, [sprint], total: 2),
             Answer.races(2029, [sprint]),
             Data("<html>".utf8),
-            Data(
-                String(decoding: Answer.races(2030, [sprint]), as: UTF8.self)
-                    .replacingOccurrences(of: "2030-05-05", with: "soon").utf8),
+            Data(text.replacingOccurrences(of: "2030-05-05", with: "soon").utf8),
         ]
         for body in wrong {
             await #expect(throws: JolpicaClient.Failure.unexpectedAnswer) { try await races(body) }

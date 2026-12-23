@@ -4,19 +4,21 @@ import Foundation
 public struct ThemeStore {
     private let defaults: UserDefaults
 
+    /// Tests pass their own defaults. Everything else uses `shared`.
     public init(defaults: UserDefaults) {
         self.defaults = defaults
     }
 
     /// The store in the App Group, or the bundle's own defaults in a build without that entitlement.
-    public static var shared: ThemeStore {
+    public static var shared: Self {
         let identity = AppIdentity.current
         guard identity.sharedContainerURL != nil, let defaults = UserDefaults(suiteName: identity.appGroupID) else {
-            return ThemeStore(defaults: .standard)
+            return Self(defaults: .standard)
         }
-        return ThemeStore(defaults: defaults)
+        return Self(defaults: defaults)
     }
 
+    /// The chosen theme, or Lime if the saved ID is not known.
     public var theme: Theme {
         get {
             let id = defaults.string(forKey: "theme")

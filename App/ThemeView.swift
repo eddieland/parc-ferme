@@ -36,6 +36,7 @@ struct ThemeView: View {
         .navigationTitle("Theme")
         .navigationBarTitleDisplayMode(.inline)
         .alert("The app icon did not change", isPresented: $themes.iconChangeFailed) {
+            // Empty for the system's own OK button.
         } message: {
             Text("Your theme is saved. To try again, turn “Match the app icon” off and on.")
         }

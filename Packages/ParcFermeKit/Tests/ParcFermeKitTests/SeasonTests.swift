@@ -180,7 +180,10 @@ struct BundledCalendarTests {
         let timeZone = try #require(race.timeZone)
         let style = Date.VerbatimFormatStyle(
             format:
-                "\(month: .twoDigits)-\(day: .twoDigits) \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
+                """
+                \(month: .twoDigits)-\(day: .twoDigits) \
+                \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)
+                """,
             timeZone: timeZone, calendar: Calendar(identifier: .gregorian))
         return race.sessions.compactMap { $0.time.start?.formatted(style) }
     }

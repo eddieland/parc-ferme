@@ -19,15 +19,19 @@ public struct Day: Hashable, Comparable, Sendable {
 
     /// The date on the wall at this moment, in this time zone.
     public init(_ date: Date, in timeZone: TimeZone) {
-        let parts = Calendar.gregorian(in: timeZone).dateComponents([.year, .month, .day], from: date)
-        year = parts.year!
-        month = parts.month!
-        day = parts.day!
+        let calendar = Calendar.gregorian(in: timeZone)
+        year = calendar.component(.year, from: date)
+        month = calendar.component(.month, from: date)
+        day = calendar.component(.day, from: date)
     }
 
     /// A moment that is always on this day: midnight can be missing where the clocks go forward.
     public func noon(in timeZone: TimeZone) -> Date {
-        Calendar.gregorian(in: timeZone).date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
+        let noon = DateComponents(year: year, month: month, day: day, hour: 12)
+        guard let date = Calendar.gregorian(in: timeZone).date(from: noon) else {
+            preconditionFailure("\(self) has no noon in \(timeZone.identifier)")
+        }
+        return date
     }
 
     public func start(in timeZone: TimeZone) -> Date {
@@ -35,16 +39,24 @@ public struct Day: Hashable, Comparable, Sendable {
     }
 
     public func end(in timeZone: TimeZone) -> Date {
-        Calendar.gregorian(in: timeZone).dateInterval(of: .day, for: noon(in: timeZone))!.end
+        guard let day = Calendar.gregorian(in: timeZone).dateInterval(of: .day, for: noon(in: timeZone)) else {
+            preconditionFailure("\(self) has no end in \(timeZone.identifier)")
+        }
+        return day.end
     }
 
-    public static func < (a: Day, b: Day) -> Bool {
+    public static func < (a: Self, b: Self) -> Bool {
         (a.year, a.month, a.day) < (b.year, b.month, b.day)
     }
 }
 
 extension Day: CustomStringConvertible {
-    public var description: String { String(format: "%04d-%02d-%02d", year, month, day) }
+    public var description: String { "\(padded(year, to: 4))-\(padded(month, to: 2))-\(padded(day, to: 2))" }
+
+    private func padded(_ number: Int, to width: Int) -> String {
+        let digits = String(number)
+        return String(repeating: "0", count: max(0, width - digits.count)) + digits
+    }
 }
 
 extension Day: Codable {

@@ -25,6 +25,12 @@ struct BundleTests {
         #expect(identity == AppIdentity.current)
     }
 
+    /// With any other value the app still builds and runs, but iOS does not offer its widgets.
+    @Test func widgetsAreOfferedToTheSystem() throws {
+        let settings = try #require(widgets.object(forInfoDictionaryKey: "NSExtension") as? [String: Any])
+        #expect(settings["NSExtensionPointIdentifier"] as? String == "com.apple.widgetkit-extension")
+    }
+
     @Test func sharedContainerIsReachable() {
         #expect(AppIdentity.current.sharedContainerURL != nil)
     }

@@ -21,9 +21,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # swift-format comes with Xcode, so the Xcode version is the lint version.
-      - name: Select Xcode
-        run: sudo xcode-select --switch /Applications/Xcode_27.3.app
+      # swift-format comes with Xcode, so this is its version too: SWIFT_FORMAT_VERSION in the Makefile.
+      - uses: $/.github/actions/setup
+        with:
+          xcode: "27.3"
+      # The lint runs rumdl, editorconfig-checker, actionlint and zizmor through uvx.
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
       - run: make lint
 
   # The newest SDK, for a device, unsigned.

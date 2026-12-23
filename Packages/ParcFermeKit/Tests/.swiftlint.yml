@@ -1,0 +1,5 @@
+# Added to the .swiftlint.yml at the root, for the tests only.
+disabled_rules:
+  - force_try # In a test a crash is a failure, and points at the line.
+  - force_unwrapping # The same.
+  - function_default_parameter_at_end # A sample race reads best with its sessions last.

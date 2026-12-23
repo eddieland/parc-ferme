@@ -17,7 +17,7 @@ public struct JolpicaClient: Sendable {
     private let userAgent: String
     private let transport: Transport
 
-    public init(userAgent: String, transport: @escaping Transport = JolpicaClient.network) {
+    public init(userAgent: String, transport: @escaping Transport = Self.network) {
         self.userAgent = userAgent
         self.transport = transport
     }
@@ -36,7 +36,10 @@ public struct JolpicaClient: Sendable {
         let data = try await get("ergast/f1/\(year)/races/", ["limit": "100"], now: now)
         let decoder = JSONDecoder()
         // "MRData", "RaceTable" and others start with a capital letter.
-        decoder.keyDecodingStrategy = .custom { AnswerKey(lowercasingFirstLetterOf: $0.last!) }
+        decoder.keyDecodingStrategy = .custom { path in
+            guard let key = path.last else { preconditionFailure("The decoder asked for a key without a name") }
+            return AnswerKey(lowercasingFirstLetterOf: key)
+        }
         guard let content = (try? decoder.decode(RacesAnswer.self, from: data))?.mRData,
             content.raceTable.season == String(year), content.offset == "0",
             content.total == String(content.raceTable.races.count)
@@ -52,21 +55,26 @@ public struct JolpicaClient: Sendable {
         guard let answer = try? decoder.decode(RoundsAnswer.self, from: data) else {
             throw Failure.unexpectedAnswer
         }
-        return answer.data.filter { $0.isCancelled && $0.season.year == year }.map {
-            CancelledRace(name: $0.name, circuitName: $0.circuit.name)
+        return answer.data.filter { $0.isCancelled && $0.season.year == year }.map { round in
+            CancelledRace(name: round.name, circuitName: round.circuit.name)
         }
     }
 
+    private static let server: URL = {
+        guard let url = URL(string: "https://api.jolpi.ca") else { preconditionFailure("The API's address is wrong") }
+        return url
+    }()
+
     private func get(_ path: String, _ query: [String: String], now: Date) async throws -> Data {
-        let url = URL(string: "https://api.jolpi.ca")!.appending(path: path)
+        let url = Self.server.appending(path: path)
             .appending(queryItems: query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) })
         var request = URLRequest(url: url)
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         let (data, response) = try await transport(request)
         guard let response = response as? HTTPURLResponse else { throw Failure.unexpectedAnswer }
         guard response.statusCode == 200 else {
-            let wait = response.value(forHTTPHeaderField: "Retry-After").flatMap {
-                Self.seconds(retryAfter: $0, now: now)
+            let wait = response.value(forHTTPHeaderField: "Retry-After").flatMap { text in
+                Self.seconds(retryAfter: text, now: now)
             }
             throw Failure.refused(status: response.statusCode, retryAfter: wait)
         }
