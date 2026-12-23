@@ -19,7 +19,8 @@ struct ThemeView: View {
                 }
 
                 if themes.canChangeIcon {
-                    Toggle(isOn: Binding(get: { themes.matchesAppIcon }, set: themes.setMatchesAppIcon)) {
+                    // A closure, not the method itself: that crashes the compiler in Xcode 26.6.
+                    Toggle(isOn: Binding(get: { themes.matchesAppIcon }, set: { themes.setMatchesAppIcon($0) })) {
                         Text("Match the app icon")
                         Text("Otherwise it stays \(Theme.lime.name).")
                     }
