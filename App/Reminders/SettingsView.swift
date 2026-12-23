@@ -1,0 +1,171 @@
+import ParcFermeKit
+import SwiftUI
+
+/// What the app may send, for which sessions, and when.
+struct SettingsView: View {
+    @Environment(ReminderModel.self) private var reminders
+
+    var body: some View {
+        Form {
+            NotificationSection()
+            Section("Sessions") {
+                ForEach(SessionGroup.allCases, id: \.self) { group in
+                    Toggle(group.name, isOn: isFollowed(group))
+                }
+            }
+            WakingHoursSection()
+            #if DEBUG
+                DebugSection()
+            #endif
+        }
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func isFollowed(_ group: SessionGroup) -> Binding<Bool> {
+        Binding {
+            reminders.settings.followed.contains(group)
+        } set: { isOn in
+            reminders.change { settings in
+                if isOn { settings.followed.insert(group) } else { settings.followed.remove(group) }
+            }
+        }
+    }
+}
+
+private struct NotificationSection: View {
+    @Environment(ReminderModel.self) private var reminders
+
+    var body: some View {
+        Section {
+            Toggle(
+                "Notify me before a session",
+                isOn: Binding(get: { reminders.settings.notifies }, set: { reminders.setNotifies($0) }))
+            if reminders.settings.notifies {
+                if reminders.permission == .refused {
+                    PermissionRow(
+                        text: "Notifications are off for this app, so none can come.",
+                        url: UIApplication.openNotificationSettingsURLString)
+                }
+                LeadPicker(
+                    title: "When",
+                    lead: Binding(
+                        get: { reminders.settings.lead }, set: { lead in reminders.change { $0.lead = lead } }))
+            }
+        } header: {
+            Text("Notifications")
+        } footer: {
+            if reminders.settings.notifies, reminders.permission == .allowed { PlannedText(plan: reminders.plan) }
+        }
+    }
+}
+
+/// How far ahead the notifications are planned, and what keeps them going.
+private struct PlannedText: View {
+    let plan: ReminderPlan?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let plan {
+                if let last = plan.notifications.last?.fireDate {
+                    Text(
+                        """
+                        ^[\(plan.notifications.count) notification](inflect: true) planned, up to \
+                        \(last, format: .dateTime.day().month().year()).
+                        """)
+                } else {
+                    Text("No session to notify you about is planned now.")
+                }
+            }
+            if UIApplication.shared.backgroundRefreshStatus != .available {
+                Text("Background App Refresh is off, so a changed time only arrives when you open the app.")
+            }
+        }
+    }
+}
+
+/// Says that iOS stands in the way, with the way out.
+struct PermissionRow: View {
+    let text: LocalizedStringKey
+    let url: String
+
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(text, systemImage: "exclamationmark.triangle")
+            Button("Turn on in iOS Settings") {
+                if let url = URL(string: url) { openURL(url) }
+            }
+        }
+    }
+}
+
+struct LeadPicker: View {
+    let title: LocalizedStringKey
+    @Binding var lead: Int
+
+    var body: some View {
+        Picker(title, selection: $lead) {
+            ForEach(ReminderSettings.leads.reversed(), id: \.self) { lead in
+                switch lead {
+                case 0: Text("At the start")
+                case 60: Text("1 hour before")
+                default: Text("\(lead) minutes before")
+                }
+            }
+        }
+        // A menu cuts its text off at the largest sizes.
+        .pickerStyle(.navigationLink)
+    }
+}
+
+private struct WakingHoursSection: View {
+    @Environment(ReminderModel.self) private var reminders
+
+    var body: some View {
+        Section {
+            ClockPicker(title: "From", minutes: hour(\.start))
+            ClockPicker(title: "To", minutes: hour(\.end))
+        } header: {
+            Text("When you are awake")
+        } footer: {
+            Text("Outside these hours no notification comes, wherever you are.")
+        }
+    }
+
+    private func hour(_ key: WritableKeyPath<WakingHours, Int> & Sendable) -> Binding<Int> {
+        Binding {
+            reminders.settings.wakingHours[keyPath: key]
+        } set: { minutes in
+            reminders.change { $0.wakingHours[keyPath: key] = minutes }
+        }
+    }
+}
+
+/// Picks a time on the clock, which belongs to no date and no time zone.
+private struct ClockPicker: View {
+    let title: LocalizedStringKey
+    @Binding var minutes: Int
+
+    var body: some View {
+        DatePicker(title, selection: date, displayedComponents: .hourAndMinute)
+            // In UTC every day has all its hours, so that no time is missing where the clocks change.
+            .environment(\.timeZone, .gmt)
+    }
+
+    private var date: Binding<Date> {
+        Binding {
+            Date(timeIntervalSinceReferenceDate: Double(minutes) * 60)
+        } set: { date in
+            let day = 24 * 60
+            let total = Int((date.timeIntervalSinceReferenceDate / 60).rounded(.down))
+            minutes = ((total % day) + day) % day
+        }
+    }
+}
+
+#Preview {
+    NavigationStack { SettingsView() }
+        .environment(ReminderModel())
+}

@@ -19,7 +19,8 @@ plan's, not GitHub's.
 | 3 | The next-session widget | Next |
 | 4 | Weekend schedule and season calendar widgets | |
 | 5 | The standings widget | |
-| 6 | Local notifications before sessions | |
+| 6, part 1 | Local notifications before sessions, and the settings screen | Done |
+| 6, part 2 | Alarms for sessions outside waking hours | Next |
 | Look, part 1 | Colour themes in the shared package | Done |
 | Look, part 2 | The app icon in each theme, the theme picker and a themed widget | Done |
 | Look, part 3 | The car's sheet comes off as race day gets closer: five stages in every theme | Done |
@@ -33,8 +34,8 @@ plan's, not GitHub's.
 
 **5. Standings widget.** Drivers and constructors.
 
-**6. Notifications.** Local notifications before sessions, with a toggle per session type, within the iOS limit on
-pending notifications.
+**6, part 2. Alarms.** For a session that someone follows and that starts outside their waking hours, the app offers a
+real alarm, and never sets one without a yes.
 
 ## Rules for all of them
 
@@ -176,6 +177,29 @@ mistakes that an agent could make here were planted, to see which tool finds whi
   not have offered the widget.
 - **Nothing checks** for dead code, for text that cannot be translated because it goes through a `String`, or for the
   privacy manifest that the App Store would ask for.
+
+From PR 6, 2026-12-23. Defaults, unless marked as asked for by the owner.
+
+- **Asked for:** a choice for each kind of session and of how long before, permission asked only when notifications are
+  turned on, one pure function that decides what is pending, and never more than the 64 that iOS keeps.
+- **Defaults:** race, Sprint and qualifying on, practice and Sprint Qualifying off, 15 minutes before, awake from 8 am to
+  11 pm. The choices are 60, 30, 15, 10 and 5 minutes before, or at the start.
+- **`ReminderPlan` decides, `ReminderSync` carries it out.** The plan is made from the season, the settings, the record of
+  what was pending, the clock and the time zone. The sync changes only what differs, so it can run at any time.
+- **No notification comes outside waking hours.** If the session starts within them, the notification waits until the
+  person gets up. A late session still has its notification in the evening before, if that is within the hours.
+- **If the chosen moment has passed, the next shorter choice counts,** so a race that moves forward is still announced.
+- **Never twice:** a session that was announced is not announced again, unless it has another start time.
+- **A race that is not confirmed is announced, and says so.** A cancelled one and one without a time are not.
+- **Refilling.** The usual choices need 58 for the whole 2027 season, so nothing is left out. With every session on it is
+  120, and 64 last about three months. The app plans again each time it opens and in a background refresh, about twice a
+  day if iOS allows it. If others are left out, the last notification says to open the app, so none is lost in silence.
+- **The widget does not plan.** It could: in the simulator, a widget extension can add to the app's notifications. But two
+  processes would then write one record, and that risks what must never happen: twice, or not at all.
+- **What only the next run can fix:** until the app runs again, a notification keeps the waking hours of the old time zone
+  after a flight, and does not know of a changed time. Its text says how long, not what time, so that stays right.
+- **Background refresh cannot run in the simulator** (`BGTaskScheduler` refuses it). A debug build has a button for it in
+  the settings, and one for a test notification. A release build has neither.
 
 ## Open
 

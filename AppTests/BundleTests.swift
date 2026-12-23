@@ -47,6 +47,12 @@ struct BundleTests {
         #expect(PublishedCalendar.bundled.isEmpty == false)
     }
 
+    /// iOS runs the refresh only if the Info.plist names it and the background mode is on.
+    @Test func backgroundRefreshIsDeclared() {
+        #expect(BackgroundRefresh.id == "\(appID).refresh")
+        #expect(Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String] == ["fetch"])
+    }
+
     @Test func testsNeverUseTheNetwork() {
         #expect(SeasonUpdater.live == nil)
     }
