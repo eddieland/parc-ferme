@@ -1,10 +1,10 @@
 # Art catalogue
 
-Pictures the app can use, all in the style of the app icon. The app uses none of them yet, and the uses named here are suggestions.
+Pictures the app can use, all in the style of the app icon. The app uses the sheet countdown. The uses named for the others are suggestions.
 
 - **These are originals.** Make smaller copies for the app from them, and leave them as they are.
 - **Use them for headings, empty screens and prompts.** Buttons, tab bars and Lock Screen widgets should use SF Symbols, which take on the system's tint and stay clear when small.
-- **They are drawn in Lime** on a transparent background. For another theme, recolour only the lime parts. The method is in [`recolor.py`](recolor.py), but it has not been tried on these files.
+- **They are drawn in Lime** on a transparent background. For another theme, recolour only the lime parts. The method is in [`recolor.py`](recolor.py), and in `CarImage.swift` in the package, which repaints the sheet countdown. It has not been tried on the other files.
 - They were made with an image model, so they may not be protected by copyright.
 
 ## Objects
@@ -21,13 +21,13 @@ On a dark background the tyre, steering wheel and start lights fade, and need a 
 
 ## Sheet countdown
 
-In [`countdown`](countdown): the sheet comes off as race day gets closer. The pictures share one frame, so crop and scale all five the same way and the car stays in place.
+In [`countdown`](countdown): the sheet comes off as race day gets closer. The package has smaller copies, made by [`recolor.py`](recolor.py), and `CoverStage` picks one by the date. The pictures share one frame, so they are cropped and scaled the same way and the car stays in place.
 
 |  |  |  |  |  |
 | :---: | :---: | :---: | :---: | :---: |
-| <img src="countdown/1-covered.png" width="150" alt="Covered"><br>**Covered**<br>Off-season<br>`1-covered` | <img src="countdown/2-nose.png" width="150" alt="Nose showing"><br>**Nose showing**<br>Two weeks to go<br>`2-nose` | <img src="countdown/3-halo.png" width="150" alt="Back to the halo"><br>**Back to the halo**<br>Race week<br>`3-halo` | <img src="countdown/4-nearly-off.png" width="150" alt="Nearly off"><br>**Nearly off**<br>Race weekend<br>`4-nearly-off` | <img src="countdown/5-uncovered.png" width="150" alt="Uncovered"><br>**Uncovered**<br>Race day<br>`5-uncovered` |
+| <img src="countdown/1-covered.png" width="150" alt="Covered"><br>**Covered**<br>More than 21 days to go<br>`1-covered` | <img src="countdown/2-nose.png" width="150" alt="Nose showing"><br>**Nose showing**<br>From 21 days before<br>`2-nose` | <img src="countdown/3-halo.png" width="150" alt="Back to the halo"><br>**Back to the halo**<br>From 7 days before<br>`3-halo` | <img src="countdown/4-nearly-off.png" width="150" alt="Nearly off"><br>**Nearly off**<br>Race weekend<br>`4-nearly-off` | <img src="countdown/5-uncovered.png" width="150" alt="Uncovered"><br>**Uncovered**<br>Race day<br>`5-uncovered` |
 
-The covered car's sheet is a slightly greyer white than the others, and in `4-nearly-off` the back of the car sits a little differently.
+The covered car's sheet is a slightly greyer white than the others, which `recolor.py` evens out in the copy. In `4-nearly-off` the back of the car sits a little differently.
 
 ## Race settings
 

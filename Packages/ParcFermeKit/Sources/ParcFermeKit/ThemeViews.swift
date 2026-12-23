@@ -1,4 +1,3 @@
-import ImageIO
 import SwiftUI
 import WidgetKit
 
@@ -45,31 +44,23 @@ public struct ThemeBackground: View {
     }
 }
 
-/// The car under its sheet, in the theme's colour.
+/// The car under its sheet, in the theme's colour. The car stays in the same place at every stage.
 public struct ThemeCar: View {
     let theme: Theme
+    let stage: CoverStage
 
-    public init(theme: Theme) {
+    public init(theme: Theme, stage: CoverStage = .halo) {
         self.theme = theme
+        self.stage = stage
     }
 
     public var body: some View {
-        if let image = theme.carImage {
+        if let image = theme.carImage(stage) {
             Image(decorative: image, scale: 1)
                 .resizable()
                 // Keeps the drawing's light and shade when the Home Screen is tinted or clear.
                 .widgetAccentedRenderingMode(.desaturated)
                 .scaledToFit()
         }
-    }
-}
-
-extension Theme {
-    /// Read as a file, because `Image(_:bundle:)` finds only pictures in an asset catalog, which `swift test` cannot build.
-    var carImage: CGImage? {
-        guard let url = Bundle.module.url(forResource: "car-\(id)", withExtension: "png"),
-            let source = CGImageSourceCreateWithURL(url as CFURL, nil)
-        else { return nil }
-        return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 }

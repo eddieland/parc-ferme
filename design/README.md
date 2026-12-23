@@ -22,13 +22,13 @@ Every draft is in [`drafts`](drafts/README.md).
 
 ## The files
 
-`lime.png` is the master, lossless. `recolor.py` makes everything else from it: each app icon in `App/Assets.xcassets`, and each cut-out car in the shared package. It needs [uv](https://docs.astral.sh/uv/), which fetches the two Python packages it uses:
+`lime.png` is the master, lossless. `recolor.py` makes each app icon in `App/Assets.xcassets` from it. It also makes the package's five cars, one for each stage of the sheet coming off, from [`countdown`](countdown). Those are only in Lime: the package repaints them in the theme's colour when it draws them, with the same method. It needs [uv](https://docs.astral.sh/uv/), which fetches the two Python packages it uses:
 
 ```sh
 uv run design/recolor.py
 ```
 
-To add a theme, add its colours to `recolor.py` and to `Theme.swift` in the package, then run the script and `make test`. Do not edit the made files by hand.
+To add a theme, add its colours to `Theme.swift` in the package, and its car and ground to `recolor.py` too, then run the script and `make test`. The two files must match. Do not edit the made files by hand.
 
 ## Where the picture came from
 

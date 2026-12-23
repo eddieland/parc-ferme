@@ -3,10 +3,12 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy", "pillow"]
 # ///
-"""Remakes every app icon and car cut-out from lime.png. Run it with `uv run design/recolor.py`.
+"""Remakes every app icon from lime.png, and the package's Lime cars from countdown/. Run `uv run design/recolor.py`.
 
 Each pixel is read as a mix of the car's lime, the ground's blue and the sheet's white. Swapping the first two
 recolours the picture and keeps its light and shade. The sheet, tyres and outline stay as they are.
+
+The cars are recoloured when drawn, by the same method: see CarImage.swift in the package.
 """
 
 import json
@@ -19,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ICONS = ROOT / "App/Assets.xcassets"
 CARS = ROOT / "Packages/ParcFermeKit/Sources/ParcFermeKit/Resources"
 
-# Theme ID: car, ground. The IDs and grounds must match Theme.swift.
+# Theme ID: car, ground. All three must match Theme.swift.
 THEMES = {
     "lime": (0x9EE00A, 0x33C6FB),
     "ice": (0x00CDB8, 0x66737B),
@@ -34,8 +36,16 @@ THEMES = {
     "loaded": (0x007F66, 0xCFE83A),
     "blackTie": (0x3A4048, 0xDCBC72),
 }
-OUTLINE = 0x10183A
-CAR_WIDTH = 480
+# CoverStage in the package: its picture in countdown/.
+STAGES = {
+    "covered": "1-covered",
+    "nose": "2-nose",
+    "halo": "3-halo",
+    "nearlyOff": "4-nearly-off",
+    "uncovered": "5-uncovered",
+}
+CAR_WIDTH = 720
+SHEET_LIFT = np.array([0.14, 0.24, 0.47])
 
 
 def rgb(value):
@@ -57,10 +67,13 @@ def to_image(pixels):
     return Image.fromarray(np.round(np.clip(pixels, 0, 1) * 255).astype(np.uint8))
 
 
-def save_car(pixels, path):
-    image = to_image(pixels)
-    image.thumbnail((CAR_WIDTH, CAR_WIDTH), Image.Resampling.LANCZOS)
-    image.save(path, optimize=True)
+def whiten_sheet(image):
+    """The covered car's sheet is greyer than the others: this lifts its shadows to match, and leaves the dark parts."""
+    pixels = np.asarray(image) / 255
+    color = pixels[..., :3]
+    sheet = smoothstep(0.3, 0.6, color.min(axis=-1, keepdims=True))
+    color = 1 - (1 - color) * (1 - sheet * SHEET_LIFT)
+    return to_image(np.concatenate([color, pixels[..., 3:]], axis=2))
 
 
 master = np.asarray(Image.open(ROOT / "design/lime.png").convert("RGB")) / 255
@@ -69,12 +82,8 @@ mix = master @ np.linalg.inv(np.array([lime, blue, np.ones(3)]))
 car = np.maximum(mix[..., :1], 0)
 # The sheet and tyres are faintly blue, so only strongly blue pixels count as ground.
 ground = np.maximum(mix[..., 1:2], 0) * smoothstep(0.22, 0.5, mix[..., 1:2])
-alpha = 1 - smoothstep(0.3, 0.5, mix[..., 1:2])
-rows, columns = (np.flatnonzero((alpha[..., 0] > 0.5).any(axis=axis)) for axis in (1, 0))
-crop = np.s_[rows[0] : rows[-1] + 1, columns[0] : columns[-1] + 1]
 
 write_json(ICONS, {})
-CARS.mkdir(parents=True, exist_ok=True)
 for theme, (car_color, ground_color) in THEMES.items():
     painted = master + car * (rgb(car_color) - lime)
 
@@ -84,6 +93,12 @@ for theme, (car_color, ground_color) in THEMES.items():
     write_json(icon, {"images": [image]})
     to_image(painted + ground * (rgb(ground_color) - blue)).save(icon / "icon.png", optimize=True)
 
-    # Every edge of the car and sheet is the navy outline, so no ground colour shows through it.
-    cutout = np.where(alpha < 1, rgb(OUTLINE), painted)
-    save_car(np.concatenate([cutout, alpha], axis=2)[crop], CARS / f"car-{theme}.png")
+stages = {stage: Image.open(ROOT / f"design/countdown/{name}.png") for stage, name in STAGES.items()}
+stages["covered"] = whiten_sheet(stages["covered"])
+# One crop for all, so that the car stays in its place from stage to stage.
+boxes = np.array([image.getbbox() for image in stages.values()])
+box = (*boxes[:, :2].min(axis=0).tolist(), *boxes[:, 2:].max(axis=0).tolist())
+size = (CAR_WIDTH, round(CAR_WIDTH * (box[3] - box[1]) / (box[2] - box[0])))
+CARS.mkdir(parents=True, exist_ok=True)
+for stage, image in stages.items():
+    image.resize(size, Image.Resampling.LANCZOS, box=box).save(CARS / f"car-{stage}.png", optimize=True)

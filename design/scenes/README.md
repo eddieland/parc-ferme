@@ -16,4 +16,4 @@ Six pictures of the car from the app icon, for screens with little to show and f
 - Known faults: the fully covered car looks more like a family car, the navy cable is hard to see on a dark background, and the umbrella seems to grow out of the cockpit.
 - Made with an image model from the icon, so they may not be protected by copyright.
 
-**An idea, not decided:** the sheet as a countdown. Covered in the off-season, pulled back to the halo in race week, off on race day. It needs only a few fixed pictures that change on known dates. The five stages are drawn, in [`countdown`](../countdown).
+**The sheet as a countdown** came from here. Its five stages are in [`countdown`](../countdown), and the package uses them.
