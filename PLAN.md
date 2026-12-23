@@ -79,7 +79,7 @@ From PR 1 and the themes step, 2026-12-23. Defaults, unless marked as asked for 
 
 ## Open
 
-- **Scenes.** [`design/scenes`](design/scenes/README.md) has six pictures of the car for empty screens and special days, and an idea for using the sheet as a countdown. Whether and where to use them is undecided.
+- **Artwork.** [`design/CATALOGUE.md`](design/CATALOGUE.md) shows the pictures ready to use: small objects, scenes, sample race settings, and five stages of the sheet coming off as a countdown. The countdown could suit the next-session widget in PR 3. Whether and where to use any of them is undecided.
 - **Final name.** Change it in `Config/App.xcconfig` only. A new bundle ID makes a new app, with an empty App Group, so settle that before the app holds anything worth keeping.
 - **App Store launch.** Undecided, and tied to the API's non-commercial terms above. It would also need a privacy manifest that declares `UserDefaults`, and a decision on the icon, which may not be protected by copyright ([design/README.md](design/README.md)).
 - **Nothing on GitHub makes a merge wait for `ci-passed`.** It is not a required check on `main`; making it one is a repository setting, and the owner's call.
