@@ -3,7 +3,9 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy", "pillow"]
 # ///
-"""Remakes every app icon from lime.png, and the package's Lime cars from countdown/. Run `uv run design/recolor.py`.
+"""Remakes every app icon from icon-car.png and icon-name.png, and the package's Lime cars from countdown/.
+
+Run it with `uv run design/recolor.py`.
 
 Each pixel is read as a mix of the car's lime, the ground's blue and the sheet's white. Swapping the first two
 recolours the picture and keeps its light and shade. The sheet, tyres and outline stay as they are.
@@ -36,6 +38,10 @@ THEMES = {
     "loaded": (0x007F66, 0xCFE83A),
     "blackTie": (0x3A4048, 0xDCBC72),
 }
+OUTLINE = 0x10183A
+# The name on the ground is white, or navy where the ground is too light for white.
+NAVY_NAMES = {"redHot", "blueberry", "workshop", "riptide", "loaded", "blackTie"}
+ICON_SIZE = (1024, 1024)
 # CoverStage in the package: its picture in countdown/.
 STAGES = {
     "covered": "1-covered",
@@ -76,7 +82,14 @@ def whiten_sheet(image):
     return to_image(np.concatenate([color, pixels[..., 3:]], axis=2))
 
 
-master = np.asarray(Image.open(ROOT / "design/lime.png").convert("RGB")) / 255
+def read_layer(name, mode):
+    image = Image.open(ROOT / f"design/{name}.png").convert(mode)
+    return np.asarray(image.resize(ICON_SIZE, Image.Resampling.LANCZOS)) / 255
+
+
+master = read_layer("icon-car", "RGB")
+# How much paint covers each pixel.
+letters = read_layer("icon-name", "L")[..., None]
 lime, blue = (rgb(value) for value in THEMES["lime"])
 mix = master @ np.linalg.inv(np.array([lime, blue, np.ones(3)]))
 car = np.maximum(mix[..., :1], 0)
@@ -91,7 +104,9 @@ for theme, (car_color, ground_color) in THEMES.items():
     icon = ICONS / f"{name}.appiconset"
     image = {"filename": "icon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}
     write_json(icon, {"images": [image]})
-    to_image(painted + ground * (rgb(ground_color) - blue)).save(icon / "icon.png", optimize=True)
+    picture = np.clip(painted + ground * (rgb(ground_color) - blue), 0, 1)
+    paint = rgb(OUTLINE) if theme in NAVY_NAMES else rgb(0xFFFFFF)
+    to_image(picture * (1 - letters) + paint * letters).save(icon / "icon.png", optimize=True)
 
 stages = {stage: Image.open(ROOT / f"design/countdown/{name}.png") for stage, name in STAGES.items()}
 stages["covered"] = whiten_sheet(stages["covered"])

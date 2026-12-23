@@ -72,6 +72,7 @@ From PR 1 and the themes step, 2026-12-23. Defaults, unless marked as asked for 
 - **CI builds and lints on `xcode-27`, and tests on `macos-26`** with Xcode 26.6 and iOS 26.5, so both the newest SDK and the oldest supported iOS are covered. A booted simulator overloads the `xcode-27` image ([runner-images#15553](https://github.com/actions/runner-images/issues/15553)). CI signs nothing with an identity: the device build is unsigned, and the simulator build is signed ad hoc, which the App Group needs.
 - **The next-session widget keeps the kind `NextSession`.** iOS matches widgets already on a Home Screen by it, so PR 3 should fill in the same widget.
 - **Asked for: an icon of a car under a white sheet, and colour themes that change it.** Twelve themes, named for their look, with one emoji among them. Lime is the default. [design/README.md](design/README.md) has the idea, what was dropped, and how to remake the files.
+- **Asked for: the app's name on the icon,** painted on the ground beside the car. It cannot be read at the smallest sizes, such as in Settings.
 - **A theme is one entry in `Theme.all`**, in the package. Its ID is saved on the device and is part of file names, so it never changes. An unknown ID gives Lime.
 - **The choice is saved in the App Group's `UserDefaults`**, through `ThemeStore`, and the app then reloads the widgets.
 - **The app icon follows the theme, with a switch to keep it Lime.** iOS shows an alert at each icon change, so the app sets an icon only when it differs from the current one.
@@ -99,7 +100,7 @@ From PR 2, 2026-12-23. Defaults, unless marked as asked for by the owner.
 ## Open
 
 - **Artwork.** [`design/CATALOGUE.md`](design/CATALOGUE.md) shows the pictures ready to use: small objects, scenes and sample race settings. The sheet countdown is in the package. Whether and where to use any of them is undecided.
-- **Final name.** Change it in `Config/App.xcconfig` only. A new bundle ID makes a new app, with an empty App Group, so settle that before the app holds anything worth keeping.
+- **Final name.** Change it in `Config/App.xcconfig`, and draw `design/icon-name.png` again, because the icon shows the name ([design/README.md](design/README.md)). A new bundle ID makes a new app, with an empty App Group, so settle that before the app holds anything worth keeping.
 - **App Store launch.** Undecided, and tied to the API's non-commercial terms above. It would also need a privacy manifest that declares `UserDefaults`, and a decision on the icon, which may not be protected by copyright ([design/README.md](design/README.md)).
 - **A run on a real iPhone.** Not done yet: it needs the owner's Apple developer account.
 
