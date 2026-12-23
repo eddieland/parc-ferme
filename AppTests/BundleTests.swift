@@ -2,6 +2,8 @@ import Foundation
 import ParcFermeKit
 import Testing
 
+@testable import ParcFerme
+
 /// Checks the built app and the widget extension inside it, where a mistake in the project files would show.
 struct BundleTests {
     let appID: String
@@ -33,5 +35,13 @@ struct BundleTests {
         #expect(icons["CFBundlePrimaryIcon"] != nil)
         let alternates = try #require(icons["CFBundleAlternateIcons"] as? [String: Any])
         #expect(Set(alternates.keys) == Set(Theme.all.compactMap(\.alternateIconName)))
+    }
+
+    @Test func bundledCalendarIsReadable() {
+        #expect(PublishedCalendar.bundled.isEmpty == false)
+    }
+
+    @Test func testsNeverUseTheNetwork() {
+        #expect(SeasonUpdater.live == nil)
     }
 }

@@ -4,7 +4,7 @@ An iPhone app for the Formula 1 season: the calendar, a live countdown to the ne
 
 **This app is unofficial. It is not associated with, endorsed by or sponsored by Formula 1, the FIA, or any team.** F1, FORMULA 1 and related marks belong to their owners.
 
-It is at an early stage: today it is a plain app screen, one placeholder widget and a choice of colour themes. [PLAN.md](PLAN.md) has what comes next.
+It is at an early stage: today it shows the season as a plain list, also offline, and has one placeholder widget and a choice of colour themes. [PLAN.md](PLAN.md) has what comes next.
 
 ## Build it
 
@@ -36,6 +36,11 @@ DEVELOPMENT_TEAM = <your team ID>
 
 Run `make project` again, choose your iPhone in Xcode, and run.
 
+## Data
+
+- **Race data** comes from [Jolpica F1](https://github.com/jolpica/jolpica-f1), for non-commercial use under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+- **The 2027 calendar in the app** has the dates and times that the FIA and Formula 1 published. The app uses it until the API has the season. [The file](Packages/ParcFermeKit/Sources/ParcFermeKit/Resources/season-2027.json) names its sources.
+
 ## License
 
-The code is under the [MIT License](LICENSE).
+The code is under the [MIT License](LICENSE), which does not cover the race data.
