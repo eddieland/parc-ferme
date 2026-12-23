@@ -79,6 +79,7 @@ From the look, 2026-12-23. Asked for by the owner:
 ## Open
 
 - **App icon.** There is none yet, so iOS shows a blank one. It must be original.
+- **Scenes.** [`design/scenes`](design/scenes/README.md) has six pictures of the car for empty screens and special days, and an idea for using the sheet as a countdown. Whether and where to use them is undecided.
 - **Final name.** Change it in `Config/App.xcconfig` only. A new bundle ID makes a new app, with an empty App Group, so settle that before the app holds anything worth keeping.
 - **App Store launch.** Undecided, and tied to the API's non-commercial terms above.
 - **Nothing on GitHub makes a merge wait for `ci-passed`.** It is not a required check on `main`; making it one is a repository setting, and the owner's call.
