@@ -1,0 +1,29 @@
+import Foundation
+import ParcFermeKit
+import Testing
+
+/// Checks the built app and the widget extension inside it, where a mistake in the project files would show.
+struct BundleTests {
+    let appID: String
+    let widgets: Bundle
+
+    init() throws {
+        appID = try #require(Bundle.main.bundleIdentifier)
+        let plugIns = try #require(Bundle.main.builtInPlugInsURL)
+        widgets = try #require(Bundle(url: plugIns.appending(path: "ParcFermeWidgets.appex")))
+    }
+
+    @Test func idsDeriveFromTheAppID() {
+        #expect(widgets.bundleIdentifier == "\(appID).widgets")
+        #expect(AppIdentity.current.appGroupID == "group.\(appID)")
+    }
+
+    @Test func widgetsShareTheAppsIdentity() throws {
+        let identity = try #require(AppIdentity(infoDictionary: widgets.infoDictionary ?? [:]))
+        #expect(identity == AppIdentity.current)
+    }
+
+    @Test func sharedContainerIsReachable() {
+        #expect(AppIdentity.current.sharedContainerURL != nil)
+    }
+}

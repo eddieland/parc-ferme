@@ -1,0 +1,26 @@
+# Generated from project.yml by XcodeGen
+*.xcodeproj
+*.xcworkspace
+
+# Builds
+build/
+.build/
+.swiftpm/
+DerivedData/
+*.xcresult
+*.ipa
+*.dSYM
+
+# Personal and signing files: this repository is public
+Config/Local.xcconfig
+*.mobileprovision
+*.provisionprofile
+*.p8
+*.p12
+*.cer
+*.certSigningRequest
+.env*
+xcuserdata/
+.claude/
+
+.DS_Store
