@@ -4,6 +4,7 @@ import SwiftUI
 /// The season as a plain list.
 struct HomeView: View {
     @Environment(ThemeModel.self) private var themes
+    @Environment(ReminderModel.self) private var reminders
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
     @State private var season = SeasonStore.shared.season(at: .now)
@@ -19,10 +20,19 @@ struct HomeView: View {
             }
             .navigationTitle(AppIdentity.current.displayName)
             .toolbar {
-                NavigationLink {
-                    ThemeView()
-                } label: {
-                    Label("Theme", systemImage: "paintpalette")
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        SettingsView()
+                    } label: {
+                        Label("Settings", systemImage: "gearshape")
+                    }
+                }
+                ToolbarItem {
+                    NavigationLink {
+                        ThemeView()
+                    } label: {
+                        Label("Theme", systemImage: "paintpalette")
+                    }
                 }
             }
         }
@@ -30,8 +40,12 @@ struct HomeView: View {
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             season = SeasonStore.shared.season(at: .now)
-            if await SeasonUpdater.live?.refresh() == true { season = SeasonStore.shared.season(at: .now) }
+            await reminders.sync()
+            guard await SeasonUpdater.live?.refresh() == true else { return }
+            season = SeasonStore.shared.season(at: .now)
+            await reminders.sync()
         }
+        .keepsReminders(reminders)
     }
 }
 
@@ -133,4 +147,5 @@ private struct SourceText: View {
 #Preview {
     HomeView()
         .environment(ThemeModel())
+        .environment(ReminderModel())
 }

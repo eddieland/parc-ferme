@@ -61,6 +61,29 @@ struct SeasonStoreTests {
         #expect(device.store.season(at: device.now)?.source == .bundled(Day("2029-12-01")!))
     }
 
+    /// As before the first unlock after a restart. The calendar in the app must not pass for what the API said.
+    @Test func tellsAnUnreadableFileFromNone() throws {
+        let device = Device("2030-01-10T12:00:00Z", published: published)
+        #expect(try device.store.readableSeason(at: device.now) == device.store.season(at: device.now))
+        try device.write("{}", to: "season-2030.json")
+        #expect(try device.store.readableSeason(at: device.now) != nil)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0], ofItemAtPath: device.folder.url.appending(path: "season-2030.json").path())
+        #expect(throws: CocoaError.self) { try device.store.readableSeason(at: device.now) }
+    }
+
+    @Test func callersAtTheSameTimeShareOneRequest() async {
+        let device = Device("2030-01-10T12:00:00Z", published: published)
+        device.server.reply { _ in
+            Thread.sleep(forTimeInterval: 0.2)  // So that the second one asks in the meantime.
+            return (200, [:], Answer.races(2030, [spring, summer, autumn]))
+        }
+        async let first = device.updater.refresh()
+        async let second = device.updater.refresh()
+        #expect(await [first, second] == [true, true])
+        #expect(device.server.requests.count == 1)
+    }
+
     @Test func theBundledCalendarAnswersToday() throws {
         let folder = TemporaryFolder()
         let next = try #require(SeasonStore(folder: folder.url).nextSession(after: date("2026-12-23T12:00:00Z")))

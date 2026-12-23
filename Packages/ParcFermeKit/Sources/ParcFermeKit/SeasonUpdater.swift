@@ -12,6 +12,7 @@ public actor SeasonUpdater {
     private let store: SeasonStore
     private let client: JolpicaClient
     private let now: @Sendable () -> Date
+    private var running: Task<Bool, Never>?
 
     /// `now` is the clock. Tests pass their own.
     public init(store: SeasonStore, client: JolpicaClient, now: @escaping @Sendable () -> Date = { Date() }) {
@@ -22,12 +23,17 @@ public actor SeasonUpdater {
 
     /// Asks the API if enough time has passed, and saves the answer. Returns whether an answer was saved.
     ///
-    /// Call it as often as you like. It does nothing until it is due, also across launches.
+    /// Call it as often as you like. It does nothing until it is due, also across launches. Callers at the same time
+    /// share one request and its result.
     ///
     /// A caller that is cancelled does not stop it: the request may be sent already, and its answer is worth keeping.
     @discardableResult
     public func refresh() async -> Bool {
-        await Task { await refreshIfDue() }.value
+        if let running { return await running.value }
+        let task = Task { await refreshIfDue() }
+        running = task
+        defer { running = nil }
+        return await task.value
     }
 
     private func refreshIfDue() async -> Bool {

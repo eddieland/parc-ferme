@@ -19,7 +19,8 @@ plan's, not GitHub's.
 | 3 | The next-session widget | Next |
 | 4 | Weekend schedule and season calendar widgets | |
 | 5 | The standings widget | |
-| 6 | Local notifications before sessions | |
+| 6, part 1 | Local notifications before sessions, and the settings screen | Done |
+| 6, part 2 | Alarms for sessions outside waking hours | Next |
 | Look, part 1 | Colour themes in the shared package | Done |
 | Look, part 2 | The app icon in each theme, the theme picker and a themed widget | Done |
 | Look, part 3 | The car's sheet comes off as race day gets closer: five stages in every theme | Done |
@@ -33,8 +34,8 @@ plan's, not GitHub's.
 
 **5. Standings widget.** Drivers and constructors.
 
-**6. Notifications.** Local notifications before sessions, with a toggle per session type, within the iOS limit on
-pending notifications.
+**6, part 2. Alarms.** For a session that someone follows and that starts outside their waking hours, the app offers a
+real alarm, and never sets one without a yes.
 
 ## Rules for all of them
 
@@ -177,6 +178,38 @@ mistakes that an agent could make here were planted, to see which tool finds whi
 - **Nothing checks** for dead code, for text that cannot be translated because it goes through a `String`, or for the
   privacy manifest that the App Store would ask for.
 
+From PR 6, 2026-12-23. Defaults, unless marked as asked for by the owner.
+
+- **Asked for:** a choice for each kind of session and of how long before, permission asked only when notifications are
+  turned on, one pure function that decides what is pending, and never more than the 64 that iOS keeps.
+- **Defaults:** race, Sprint and qualifying on, practice and Sprint Qualifying off, 15 minutes before. The choices are
+  60, 30, 15, 10 and 5 minutes before, or at the start.
+- **`ReminderPlan` decides, `ReminderSync` carries it out.** The plan is made from the season, the settings, the record
+  of what was pending and the clock. The sync changes only what differs, so it can run at any time.
+- **A notification always comes at its normal time, also at night** (asked for). The iPhone's Focus keeps it quiet. The
+  hours when someone is awake only decide when part 2 offers an alarm.
+- **If the chosen moment has passed, the next shorter choice counts,** so a race that moves forward is still announced.
+- **Never twice:** a session that was announced is not announced again, unless it has another start time.
+- **A race that is not confirmed is announced, and says so.** A cancelled one and one without a time are not.
+- **Refilling.** The usual choices need 58 for the whole 2027 season, so nothing is left out. With every session on it
+  is 120, and 64 last more than four months. The app plans again each time it opens and in a background refresh, about
+  twice a day if iOS allows it, also while the iPhone is locked. That refresh asks the API and reloads the widget too.
+  The last notification planned says that it is the last, at the end of the season too, because the next season may not
+  be known.
+- **What iOS holds counts, not only the app's own record.** They can differ if the app is ended at a bad moment or iOS
+  refuses a change. Before the first unlock after a restart no file can be read, and then nothing is changed.
+- **Damaged settings stop nothing.** What is pending stays until the person has read that the settings are reset.
+- **The widget does not plan.** It could: in the simulator, a widget extension can add to the app's notifications. But
+  two processes would then write one record, and that risks what must never happen: twice, or not at all.
+- **What only the next run can fix:** until the app runs again, a notification does not know of a changed time. A flight
+  or a clock change does not matter: each comes at a fixed moment, and says how long, not what time.
+- **Known limit:** a moment that passes while notifications are off in iOS Settings counts as announced, because the app
+  cannot tell it from one that came. Twice would be worse.
+- **A Focus or the scheduled summary can hold a notification back,** and that is wanted. So there are no Time Sensitive
+  notifications.
+- **Background refresh cannot run in the simulator** (`BGTaskScheduler` refuses it). A debug build has a button for it
+  in the settings, and one for a test notification. A release build has neither.
+
 ## Open
 
 - **Artwork.** [`design/CATALOGUE.md`](design/CATALOGUE.md) shows the pictures ready to use: small objects, scenes and
@@ -198,10 +231,11 @@ mistakes that an agent could make here were planted, to see which tool finds whi
   without a time, when its day ends at the venue.
 - **`race.status` can be `.notConfirmed`.** Say so in the widget rather than counting down as if it were certain. It is
   never `.cancelled`.
-- **Only the app fetches**, when it comes to the front (`SeasonUpdater.live` in `App/HomeView.swift`). When `refresh()`
-  returns true, the app should reload the widget's timelines: that call is not there yet. Keep it so: one
-  `SeasonUpdater` holds the limit, but two of them, in the app and the widget, could both ask at the same moment. If the
-  widget must fetch, first put a file lock around `last-attempt.json`.
+- **Only the app fetches** (`SeasonUpdater.live`), when it comes to the front and in the background refresh. When
+  `refresh()` returns true, the widget's timelines must be reloaded: `BackgroundRefresh` does that, but the call in
+  `App/HomeView.swift` is not there yet. Keep it so that only the app fetches: one `SeasonUpdater` holds the limit, but
+  two of them, in the app and the widget, could both ask at the same moment. If the widget must fetch, first put a file
+  lock around `last-attempt.json`.
 - **Tests must not use the network.** `SeasonUpdater.live` is nil when the app hosts tests. In package tests, use
   `FakeServer` and `TemporaryFolder` from `Samples.swift`.
 - **For the car,** use `ThemeCar(theme:stage:)` with `CoverStage(for: next, at: entry.date)`. The next timeline entry is
