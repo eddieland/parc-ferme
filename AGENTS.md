@@ -18,7 +18,7 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
 - `Config/App.xcconfig`: the display name and the bundle ID. The widget's ID and the App Group derive from it.
 - `project.yml`: targets and build settings. The `.xcodeproj` is generated: never edit or commit it.
 - `Packages/ParcFermeKit`: code shared by the app and the widgets, with its tests. It must also build for macOS, so that `make test-kit` works.
-- `Design`: original artwork at full quality, not built into the app. To skip downloading it, use a sparse or shallow clone.
+- `Design`: original artwork at full quality, not built into the app. To skip downloading it, clone with `--filter=blob:none --sparse`, then run `git sparse-checkout set --no-cone '/*' '!/Design/'`.
 - `App`, `Widgets`: the two targets. `AppTests`: checks of the built bundles only.
 
 ## Rules
