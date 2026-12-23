@@ -11,6 +11,7 @@ Six pictures of the car from the app icon, for screens with little to show and f
 | `rain-delay.png` | A delayed session. Nothing seen in the race data marks a delay, so there is no trigger for it yet |
 | `night-race.png` | A race after dark |
 
+- These are the originals, 1254 pixels square. Make smaller copies for the app from them, and keep them as they are.
 - They are drawn in Lime, on a transparent background. For another theme, recolour only the lime bodywork: the sheet, the tyres and the yellow props stay as they are.
 - Known faults: the fully covered car looks more like a family car, the navy cable is hard to see on a dark background, and the umbrella seems to grow out of the cockpit.
 - Made with an image model from the icon, so they may not be protected by copyright.
