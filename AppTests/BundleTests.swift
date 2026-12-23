@@ -26,4 +26,12 @@ struct BundleTests {
     @Test func sharedContainerIsReachable() {
         #expect(AppIdentity.current.sharedContainerURL != nil)
     }
+
+    /// iOS can only switch to an icon that is named in the app's Info.plist.
+    @Test func everyThemeHasItsAppIcon() throws {
+        let icons = try #require(Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any])
+        #expect(icons["CFBundlePrimaryIcon"] != nil)
+        let alternates = try #require(icons["CFBundleAlternateIcons"] as? [String: Any])
+        #expect(Set(alternates.keys) == Set(Theme.all.compactMap(\.alternateIconName)))
+    }
 }

@@ -4,7 +4,7 @@ An iPhone app for the Formula 1 season: the calendar, a live countdown to the ne
 
 **This app is unofficial. It is not associated with, endorsed by or sponsored by Formula 1, the FIA, or any team.** F1, FORMULA 1 and related marks belong to their owners.
 
-It is at an early stage: today it is a plain app screen and one placeholder widget. [PLAN.md](PLAN.md) has what comes next.
+It is at an early stage: today it is a plain app screen, one placeholder widget and a choice of colour themes. [PLAN.md](PLAN.md) has what comes next.
 
 ## Build it
 

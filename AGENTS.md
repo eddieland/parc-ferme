@@ -19,6 +19,7 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
 - `project.yml`: targets and build settings. The `.xcodeproj` is generated: never edit or commit it.
 - `Packages/ParcFermeKit`: code shared by the app and the widgets, with its tests. It must also build for macOS, so that `make test-kit` works.
 - `design`: original artwork at full quality, not built into the app. To skip downloading it, clone with `--filter=blob:none --sparse`, then run `git sparse-checkout set --no-cone '/*' '!/design/'`.
+- Themes: colours and names in `Theme.swift` in the package; the icons and cars are made by `design/recolor.py`, never by hand.
 - `App`, `Widgets`: the two targets. `AppTests`: checks of the built bundles only.
 
 ## Rules
@@ -26,6 +27,7 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
 - **This repository is public.** Keep out team IDs, signing files, secrets, and anything about a person's computer: its name, user, paths or setup. That covers files, commits, screenshots and pull request text.
 - Never write the app's name or an ID in code: read them from `AppIdentity`.
 - All design is original: no Formula 1 logos, fonts or artwork, and nothing copied from another app. Describe features on their own merits, never against another product.
+- Themes are named for their look. Describe them by their colours and pattern only.
 - No backend, no analytics, and no third-party runtime dependency without a strong reason, recorded in `PLAN.md`.
 - Store times in UTC and show them in the device's time zone. An unpublished time is "TBC", never a guess.
 - Countdowns use system-updating date text, not frequent timeline reloads.
