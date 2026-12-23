@@ -1,0 +1,233 @@
+import ParcFermeKit
+import SwiftUI
+
+/// A session with its alarm, or with the one it could have.
+struct AlarmItem: Identifiable {
+    enum State {
+        case open, set, failed
+    }
+
+    let session: SessionReference
+    let kind: SessionKind
+    let name: String
+    let isConfirmed: Bool
+    let start: Date
+    let ringsAt: Date
+    let state: State
+
+    var id: SessionReference { session }
+
+    init(_ alarm: SessionAlarm, state: State) {
+        session = alarm.session
+        kind = alarm.kind
+        name = alarm.name
+        isConfirmed = alarm.isConfirmed
+        start = alarm.start
+        ringsAt = alarm.fireDate
+        self.state = state
+    }
+
+    init(_ night: NightSession, in plan: ReminderPlan?) {
+        session = night.session
+        kind = night.kind
+        name = night.name
+        isConfirmed = night.isConfirmed
+        start = night.start
+        ringsAt = night.ringsAt
+        state =
+            if night.answer != .yes {
+                .open
+            } else if plan?.unset.contains(where: { $0.session == night.session }) == true {
+                .failed
+            } else {
+                .set
+            }
+    }
+}
+
+extension ReminderPlan {
+    var items: [AlarmItem] {
+        let wanted = (alarms.map { AlarmItem($0, state: .set) } + unset.map { AlarmItem($0, state: .failed) })
+        let others = nights.filter { $0.answer != .yes }.map { AlarmItem($0, in: self) }
+        return (wanted + others).sorted { $0.start < $1.start }
+    }
+}
+
+/// Which session it is, in which night, and when the alarm rings.
+struct AlarmRow: View {
+    let item: AlarmItem
+
+    @Environment(ReminderModel.self) private var reminders
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(item.name)
+                .font(.headline)
+            Text(item.start.nightText(in: reminders.timeZone))
+            if !item.isConfirmed {
+                Text("The race is not confirmed.")
+                    .foregroundStyle(.secondary)
+            }
+            switch item.state {
+            case .open: Text("The alarm would ring at \(ring).").foregroundStyle(.secondary)
+            case .set: Label("Rings at \(ring)", systemImage: "alarm").foregroundStyle(.tint)
+            case .failed: Label("The alarm could not be set", systemImage: "exclamationmark.triangle")
+            }
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var ring: String { item.ringsAt.ringText(before: item.start, in: reminders.timeZone) }
+}
+
+/// Says why an alarm that has a yes is not set.
+struct AlarmPermissionRow: View {
+    @Environment(ReminderModel.self) private var reminders
+
+    var body: some View {
+        if reminders.alarmPermission != .allowed {
+            PermissionRow(
+                text: reminders.permission == .allowed
+                    ? "Alarms are off for this app. You get a notification instead, which may not wake you."
+                    : "Alarms are off for this app, so none can ring.",
+                url: UIApplication.openSettingsURLString)
+        } else {
+            Text("iOS did not take every alarm. The app tries again each time you open it.")
+        }
+    }
+}
+
+/// The alarm part of the settings.
+struct AlarmSettingsSection: View {
+    @Environment(ReminderModel.self) private var reminders
+
+    var body: some View {
+        Section {
+            Toggle(
+                "Offer an alarm",
+                isOn: Binding(
+                    get: { reminders.settings.offersAlarms },
+                    set: { offers in reminders.change { $0.offersAlarms = offers } }))
+            if reminders.settings.offersAlarms {
+                Toggle(
+                    "Also ask on the evening before",
+                    isOn: Binding(
+                        get: { reminders.settings.offersInEvening }, set: { reminders.setOffersInEvening($0) }))
+                if reminders.settings.offersInEvening, reminders.permission == .refused {
+                    PermissionRow(
+                        text: "Notifications are off for this app, so it can only ask when you open it.",
+                        url: UIApplication.openNotificationSettingsURLString)
+                }
+            }
+            LeadPicker(
+                title: "Alarms ring",
+                lead: Binding(
+                    get: { reminders.settings.alarmLead }, set: { lead in reminders.change { $0.alarmLead = lead } }))
+            if reminders.plan?.unset.isEmpty == false { AlarmPermissionRow() }
+            NavigationLink {
+                AlarmList()
+            } label: {
+                LabeledContent("Alarms") {
+                    if let plan = reminders.plan { Text("\(plan.alarms.count) set") }
+                }
+            }
+        } header: {
+            Text("When you are asleep")
+        } footer: {
+            Text(
+                """
+                An alarm rings through silent mode and a Focus. The app offers one in the week before a session that \
+                you follow, and never sets one without a yes.
+                """)
+        }
+    }
+}
+
+/// Every alarm that is set, and the sessions that could have one.
+struct AlarmList: View {
+    @Environment(ReminderModel.self) private var reminders
+
+    var body: some View {
+        let items = reminders.plan?.items ?? []
+        List {
+            if !reminders.settings.rules.isEmpty {
+                Section("For the whole season") {
+                    ForEach(reminders.settings.rules.sorted { $0.id < $1.id }) { rule in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Every \(rule.group.inSentence) at night, \(String(rule.year))")
+                            Button("Stop", role: .destructive) { reminders.change { $0.remove(rule) } }
+                                .buttonStyle(.bordered)
+                                .accessibilityLabel("Stop alarms for every \(rule.group.inSentence)")
+                        }
+                    }
+                }
+            }
+            section("Alarms", items.filter { $0.state == .set })
+            section("Not set", items.filter { $0.state == .failed })
+            section("At night, without an alarm", items.filter { $0.state == .open })
+        }
+        .overlay {
+            if items.isEmpty, reminders.settings.rules.isEmpty {
+                ContentUnavailableView(
+                    "No alarms", systemImage: "alarm",
+                    description: Text("No session that you follow is at night."))
+            }
+        }
+        .navigationTitle("Alarms")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    @ViewBuilder
+    private func section(_ title: LocalizedStringKey, _ items: [AlarmItem]) -> some View {
+        if !items.isEmpty {
+            Section(title) {
+                ForEach(items) { item in
+                    NavigationLink {
+                        AlarmView(session: item.session)
+                    } label: {
+                        AlarmRow(item: item)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One session's alarm: set, change or remove it.
+struct AlarmView: View {
+    let session: SessionReference
+
+    @Environment(ReminderModel.self) private var reminders
+
+    var body: some View {
+        Form {
+            if let item = reminders.plan?.items.first(where: { $0.session == session }) {
+                Section {
+                    AlarmRow(item: item)
+                    if item.state == .failed { AlarmPermissionRow() }
+                    if item.state == .open {
+                        Button("Set alarm") { Task { await reminders.setAlarms(for: [session]) } }
+                    } else {
+                        LeadPicker(title: "Rings", lead: lead)
+                        Button("Remove alarm", role: .destructive) {
+                            Task { await reminders.removeAlarms(for: [session]) }
+                        }
+                    }
+                }
+            } else {
+                Text("This session has no alarm.")
+            }
+        }
+        .navigationTitle(session.kind.name)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var lead: Binding<Int> {
+        Binding {
+            reminders.settings.lead(for: session)
+        } set: { lead in
+            reminders.change { $0.answer(true, for: session, lead: lead) }
+        }
+    }
+}

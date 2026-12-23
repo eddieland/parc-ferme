@@ -1,0 +1,152 @@
+import Foundation
+
+/// A notification that should be pending.
+public struct PlannedNotification: Hashable, Codable, Sendable, Identifiable {
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+        case session
+        /// Asks about one alarm, or about several for the same night.
+        case offer, offers
+        /// Says what the app did to an alarm.
+        case change
+    }
+
+    /// What every ID begins with, so that the app's other notifications can be told apart.
+    public static let idPrefix = "plan, "
+
+    /// The same for as long as it is about the same thing, so that a new one replaces the old one.
+    public let id: String
+    public let kind: Kind
+    public internal(set) var fireDate: Date
+    public let title: String
+    public internal(set) var body: String
+    /// The sessions it is about.
+    let marks: [SessionMark]
+
+    /// The sessions it asks about.
+    public var offered: [SessionReference] { marks.map(\.session) }
+
+    static func id(of session: SessionReference) -> String { idPrefix + session.id }
+}
+
+extension PlannedNotification {
+    /// Asks whether to set an alarm for each of these sessions, which are in the same night.
+    public init(offer nights: [NightSession], id: String, at date: Date, in timeZone: TimeZone, locale: Locale) {
+        let title =
+            if let night = nights.first, nights.count == 1 {
+                "Set an alarm for \(night.kind.inSentence)?"
+            } else {
+                "Set \(nights.count) alarms for tonight?"
+            }
+        let lines = nights.map { night in
+            let ring = night.ringsAt.ringText(before: night.start, in: timeZone, locale: locale)
+            // The title names the session if there is only one.
+            let name = nights.count == 1 ? night.raceName : night.name
+            return "\(name)\(night.isConfirmed ? "" : " (not confirmed)"): "
+                + "\(night.start.nightText(in: timeZone, locale: locale)). The alarm would ring at \(ring)."
+        }
+        self.init(
+            id: id, kind: nights.count == 1 ? .offer : .offers, fireDate: date, title: title,
+            body: lines.joined(separator: "\n"),
+            marks: nights.map { SessionMark(session: $0.session, start: $0.start) })
+    }
+}
+
+/// What was pending after the last time the plan was applied, and what has been said since the beginning.
+public struct ReminderRecord: Equatable, Codable, Sendable {
+    public internal(set) var notifications: [PlannedNotification] = []
+    public internal(set) var alarms: [SessionAlarm] = []
+    /// The sessions that a notification has come for, with the start they had then.
+    var announced: Set<SessionMark> = []
+    /// The sessions that an alarm has rung for.
+    var rang: Set<SessionMark> = []
+    /// The sessions that an evening offer has asked about.
+    var offered: Set<SessionMark> = []
+    /// As in the plan.
+    var changes: [AlarmChange] = []
+    var suspended: Set<SessionReference> = []
+
+    public init() {
+        // Nothing is pending yet.
+    }
+
+    /// The record with the times that iOS really holds. They differ if the app was ended before it could save the
+    /// record. What iOS still holds for later has not come, whatever the record says.
+    func corrected(by pending: [String: Date]) -> Self {
+        var record = self
+        for index in notifications.indices {
+            // iOS keeps whole seconds.
+            if let date = pending[notifications[index].id],
+                abs(date.timeIntervalSince(notifications[index].fireDate)) >= 1
+            {
+                record.notifications[index].fireDate = date
+            }
+        }
+        return record
+    }
+
+    /// The record at a later moment: what was due by then has come.
+    func advanced(to now: Date) -> Self {
+        var record = self
+        for notification in notifications where notification.fireDate <= now {
+            switch notification.kind {
+            case .session: record.announced.formUnion(notification.marks)
+            case .offer, .offers: record.offered.formUnion(notification.marks)
+            case .change: break
+            }
+        }
+        record.notifications.removeAll { $0.fireDate <= now }
+        record.rang.formUnion(alarms.filter { $0.fireDate <= now }.map(\.mark))
+        record.alarms.removeAll { $0.fireDate <= now }
+        // A session is long over after a week, and its time will not change any more.
+        let old = now.addingTimeInterval(-7 * 24 * 3600)
+        record.announced = record.announced.filter { $0.start > old }
+        record.rang = record.rang.filter { $0.start > old }
+        record.offered = record.offered.filter { $0.start > old }
+        return record
+    }
+
+    /// The record with each race under the name it has now. A race that is gone keeps its old one.
+    func renamed(for season: Season) -> Self {
+        func current(_ marks: Set<SessionMark>) -> Set<SessionMark> {
+            Set(marks.map { SessionMark(session: season.current($0.session) ?? $0.session, start: $0.start) })
+        }
+        var record = self
+        record.announced = current(announced)
+        record.rang = current(rang)
+        record.offered = current(offered)
+        record.suspended = Set(suspended.map { season.current($0) ?? $0 })
+        record.alarms = alarms.map { alarm in
+            SessionAlarm(
+                session: season.current(alarm.session) ?? alarm.session, raceName: alarm.raceName, kind: alarm.kind,
+                isConfirmed: alarm.isConfirmed, start: alarm.start, fireDate: alarm.fireDate)
+        }
+        return record
+    }
+}
+
+extension PlannedNotification {
+    /// The first version of the app had only notifications for sessions, and did not save the kind.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(String.self, forKey: .id)
+        kind = try values.decodeIfPresent(Kind.self, forKey: .kind) ?? .session
+        fireDate = try values.decode(Date.self, forKey: .fireDate)
+        title = try values.decode(String.self, forKey: .title)
+        body = try values.decode(String.self, forKey: .body)
+        marks = try values.decode([SessionMark].self, forKey: .marks)
+    }
+}
+
+extension ReminderRecord {
+    /// Takes nothing for whatever an older version of the app did not save.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        notifications = try values.decode([PlannedNotification].self, forKey: .notifications)
+        announced = try values.decode(Set<SessionMark>.self, forKey: .announced)
+        alarms = try values.decodeIfPresent([SessionAlarm].self, forKey: .alarms) ?? []
+        rang = try values.decodeIfPresent(Set<SessionMark>.self, forKey: .rang) ?? []
+        offered = try values.decodeIfPresent(Set<SessionMark>.self, forKey: .offered) ?? []
+        changes = try values.decodeIfPresent([AlarmChange].self, forKey: .changes) ?? []
+        suspended = try values.decodeIfPresent(Set<SessionReference>.self, forKey: .suspended) ?? []
+    }
+}

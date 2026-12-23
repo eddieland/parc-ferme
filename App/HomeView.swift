@@ -92,6 +92,7 @@ private struct SeasonList: View {
 
     private var content: some View {
         List {
+            AlarmSection()
             Section {
                 ForEach(season.races) { race in
                     RaceRow(race: race, isOver: race.isOver(at: now))

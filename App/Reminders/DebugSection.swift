@@ -1,4 +1,5 @@
 #if DEBUG
+    import ParcFermeKit
     import SwiftUI
     import UserNotifications
 
@@ -9,6 +10,10 @@
         var body: some View {
             Section {
                 Button("Send a notification in 1 minute") { Task { await sendNotification() } }
+                Button("Ring an alarm in 1 minute") { Task { await setAlarm() } }
+                if let night = reminders.plan?.nights.first {
+                    Button("Offer the next alarm in 1 minute") { Task { await sendOffer(night) } }
+                }
                 Button("Run the background refresh now") { Task { await BackgroundRefresh.run(reminders) } }
             } header: {
                 Text("Debug build only")
@@ -26,6 +31,24 @@
                 UNNotificationRequest(
                     identifier: "debug", content: content,
                     trigger: UNTimeIntervalNotificationTrigger(timeInterval: 60, repeats: false)))
+        }
+
+        private func setAlarm() async {
+            let alarms = SystemAlarms()
+            await alarms.askPermission()
+            alarms.cancel(SystemAlarms.debugID)
+            try? await alarms.set(
+                id: SystemAlarms.debugID, title: "Race in 15 minutes: Test Grand Prix", at: .now.addingTimeInterval(60))
+            await reminders.sync()
+        }
+
+        /// The real offer for the next session at night, so that a yes sets its real alarm.
+        private func sendOffer(_ night: NightSession) async {
+            let system = SystemNotifications()
+            await system.askPermission()
+            try? await system.add(
+                PlannedNotification(offer: [night], id: "debug offer", at: .now, in: .current, locale: .current),
+                id: "debug offer", trigger: UNTimeIntervalNotificationTrigger(timeInterval: 60, repeats: false))
         }
     }
 #endif

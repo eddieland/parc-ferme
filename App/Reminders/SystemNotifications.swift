@@ -2,11 +2,27 @@ import ParcFermeKit
 import UIKit
 import UserNotifications
 
-/// The app's notifications, as iOS holds them.
-struct SystemNotifications: ReminderSystem {
-    private var center: UNUserNotificationCenter { .current() }
+/// The app's notifications and alarms together, for the plan.
+struct SystemReminders: ReminderSystem {
+    let notifications = SystemNotifications()
+    let alarms = SystemAlarms()
 
-    func canNotify() async -> Bool { await permission() == .allowed }
+    func canNotify() async -> Bool { await notifications.permission() == .allowed }
+    func pendingNotifications() async -> [String: Date] { await notifications.pending() }
+    func add(_ notification: PlannedNotification) async throws { try await notifications.add(notification) }
+    func removeNotifications(_ ids: Set<String>) { notifications.remove(ids) }
+
+    func canSetAlarms() -> Bool { alarms.permission() == .allowed }
+    func pendingAlarms() throws -> Set<UUID> { try alarms.pending() }
+    func setAlarm(_ alarm: SessionAlarm) async throws {
+        try await alarms.set(id: alarm.id, title: alarm.title, at: alarm.fireDate)
+    }
+    func cancelAlarm(_ id: UUID) { alarms.cancel(id) }
+}
+
+/// The app's notifications, as iOS holds them.
+struct SystemNotifications {
+    private var center: UNUserNotificationCenter { .current() }
 
     func permission() async -> ReminderPermission {
         switch await center.notificationSettings().authorizationStatus {
@@ -22,7 +38,7 @@ struct SystemNotifications: ReminderSystem {
         _ = try? await center.requestAuthorization(options: [.alert, .sound])
     }
 
-    func pendingNotifications() async -> [String: Date] {
+    func pending() async -> [String: Date] {
         var dates: [String: Date] = [:]
         for request in await center.pendingNotificationRequests()
         where request.identifier.hasPrefix(PlannedNotification.idPrefix) {
@@ -34,20 +50,28 @@ struct SystemNotifications: ReminderSystem {
     }
 
     func add(_ notification: PlannedNotification) async throws {
-        let content = UNMutableNotificationContent()
-        content.title = notification.title
-        content.body = notification.body
-        content.sound = .default
         // In UTC, so that it comes at the same moment wherever the iPhone is by then.
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         let time = calendar.dateComponents(
             [.calendar, .timeZone, .year, .month, .day, .hour, .minute, .second], from: notification.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
-        try await center.add(UNNotificationRequest(identifier: notification.id, content: content, trigger: trigger))
+        try await add(notification, id: notification.id, trigger: trigger)
     }
 
-    func removeNotifications(_ ids: Set<String>) {
+    func add(_ notification: PlannedNotification, id: String, trigger: UNNotificationTrigger) async throws {
+        let content = UNMutableNotificationContent()
+        content.title = notification.title
+        content.body = notification.body
+        content.sound = .default
+        content.categoryIdentifier = notification.kind.rawValue
+        if let sessions = try? JSONEncoder().encode(notification.offered) {
+            content.userInfo[NotificationHandler.sessionsKey] = sessions
+        }
+        try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+    }
+
+    func remove(_ ids: Set<String>) {
         center.removePendingNotificationRequests(withIdentifiers: Array(ids))
     }
 }
@@ -55,19 +79,4 @@ struct SystemNotifications: ReminderSystem {
 /// What iOS lets the app do, by the person's own answer.
 enum ReminderPermission {
     case notAsked, allowed, refused
-}
-
-/// Shows notifications while the app is open too. iOS would drop them.
-@MainActor
-final class NotificationHandler: NSObject, UNUserNotificationCenterDelegate {
-    static let shared = NotificationHandler()
-
-    func start() { UNUserNotificationCenter.current().delegate = self }
-
-    nonisolated func userNotificationCenter(
-        _: UNUserNotificationCenter, willPresent _: UNNotification,
-        withCompletionHandler show: @escaping (UNNotificationPresentationOptions) -> Void
-    ) {
-        show([.banner, .list, .sound])
-    }
 }

@@ -1,0 +1,170 @@
+import Foundation
+import Testing
+
+@testable import ParcFermeKit
+
+/// What happens to an alarm when the season, the place or the choices change.
+struct AlarmChangeTests: AlarmPlanning {
+    @Test func aMovedRaceMovesTheAlarmAndSaysSo() throws {
+        let before = race(atNight)
+        let choices = yes(before)
+        let old = plan(before, choices)
+        let result = plan(race("2030-03-10T03:00:00Z"), choices, record: applied(old))
+        #expect(result.alarms.map(\.fireDate) == [date("2030-03-10T02:45:00Z")])
+        // Another ID, so that the old alarm is cancelled.
+        #expect(result.alarms.map(\.id) != old.alarms.map(\.id))
+        let change = try #require(result.changes.first)
+        #expect(result.changes.count == 1)
+        #expect(change.title == "Alarm moved")
+        #expect(change.text.contains("Saturday night, at 3:00\u{202F}AM on Sunday, March 10"))
+        // The app is closed and it is noon: a notification tells it at once, and only once.
+        #expect(result.notifications.map(\.kind) == [.change])
+        let later = plan(
+            race("2030-03-10T03:00:00Z"), choices, record: applied(result), at: "2030-03-08T12:05:00Z")
+        #expect(later.notifications.isEmpty)
+        #expect(later.changes.count == 1)
+    }
+
+    @Test func anOpenAppShowsTheChangeItself() {
+        let before = race(atNight)
+        let old = plan(before, yes(before))
+        let result = plan(race("2030-03-10T03:00:00Z"), yes(before), record: applied(old), isOpen: true)
+        #expect(result.changes.count == 1)
+        #expect(result.notifications.isEmpty)
+    }
+
+    @Test func aChangeDoesNotWakeAnyone() {
+        let before = race(atNight)
+        let old = plan(before, yes(before))
+        let result = plan(
+            race("2030-03-11T03:00:00Z"), yes(before), record: applied(old), at: "2030-03-09T02:00:00Z")
+        #expect(result.notifications.map(\.fireDate) == [date("2030-03-09T08:00:00Z")])
+    }
+
+    @Test func aRaceMovedToTheDayHasANotificationInstead() {
+        let before = race(atNight)
+        let old = plan(before, yes(before))
+        let result = plan(race("2030-03-10T13:00:00Z"), yes(before), record: applied(old))
+        #expect(result.alarms.isEmpty)
+        #expect(result.notifications.map(\.kind) == [.change, .session])
+        #expect(result.changes.map(\.title) == ["Alarm removed"])
+        #expect(result.changes.first?.text.hasSuffix("so you get a notification instead.") == true)
+        // Without notifications the yes still counts.
+        let silent = yes(before) { $0.notifies = false }
+        #expect(
+            plan(race("2030-03-10T13:00:00Z"), silent, record: applied(old)).alarms.map(\.fireDate)
+                == [date("2030-03-10T12:45:00Z")])
+    }
+
+    @Test func aCancelledRaceHasNoAlarm() {
+        let before = race(atNight)
+        let old = plan(before, yes(before))
+        let result = plan(race(atNight, status: .cancelled), yes(before), record: applied(old))
+        #expect(result.alarms.isEmpty)
+        #expect(result.changes.map(\.text) == ["Race, Example Grand Prix: the race is cancelled."])
+        // It is back on after all.
+        let back = plan(before, yes(before), record: applied(result), at: "2030-03-08T13:00:00Z")
+        #expect(back.alarms.count == 1)
+        #expect(back.changes.map(\.title) == ["Alarm set again"])
+    }
+
+    @Test func aRaceThatIsGoneHasNoAlarm() {
+        let before = race(atNight)
+        let old = plan(before, yes(before))
+        let other = Season.sample(.sample("Other Grand Prix", circuit: "other", times: [.race: "2030-06-02T13:00:00Z"]))
+        let result = plan(other, yes(before), record: applied(old))
+        #expect(result.alarms.isEmpty)
+        #expect(result.changes.map(\.title) == ["Alarm removed"])
+    }
+
+    @Test func aRaceThatIsNotConfirmedKeepsItsAlarmAndSaysSo() {
+        let before = race(atNight)
+        let old = plan(before, yes(before))
+        let result = plan(race(atNight, status: .notConfirmed), yes(before), record: applied(old))
+        #expect(result.alarms.map(\.title) == ["Race in 15 minutes: Example Grand Prix (not confirmed)"])
+        #expect(result.alarms.map(\.fireDate) == old.alarms.map(\.fireDate))
+        #expect(result.changes.map(\.title) == ["Not confirmed"])
+        // The note goes when the race is confirmed again.
+        #expect(plan(before, yes(before), record: applied(result)).changes.isEmpty)
+    }
+
+    @Test func aSessionThatLosesItsTimeLosesItsAlarmUntilItHasOne() {
+        let before = race(atNight)
+        let old = plan(before, yes(before))
+        let result = plan(race("2030-03-10"), yes(before), record: applied(old))
+        #expect(result.alarms.isEmpty)
+        #expect(result.changes.first?.text.contains("its time is not known any more") == true)
+        let known = plan(race("2030-03-10T02:00:00Z"), yes(before), record: applied(result))
+        #expect(known.alarms.map(\.fireDate) == [date("2030-03-10T01:45:00Z")])
+        #expect(known.changes.map(\.title) == ["Alarm set again"])
+    }
+
+    @Test func aNewNameOrCircuitKeepsTheYes() {
+        let before = race(atNight)
+        let old = plan(before, yes(before))
+        for new in [
+            Season.sample(.sample("Example Grand Prix", circuit: "elsewhere", times: [.race: atNight])),
+            Season.sample(.sample("Town Grand Prix", circuit: "example", times: [.race: atNight])),
+        ] {
+            let result = plan(new, yes(before), record: applied(old))
+            #expect(result.alarms.map(\.fireDate) == old.alarms.map(\.fireDate))
+            #expect(result.changes.isEmpty)
+        }
+    }
+
+    @Test func travelTurnsNightIntoDayAndBack() {
+        // 1:00 AM in London is noon in Sydney.
+        let season = race(atNight)
+        let old = plan(season, yes(season))
+        let away = plan(season, yes(season), record: applied(old), in: sydney)
+        #expect(away.alarms.isEmpty)
+        #expect(away.notifications.filter { $0.kind == .session }.map(\.fireDate) == [date("2030-03-10T00:45:00Z")])
+        #expect(away.changes.map(\.title) == ["Alarm removed"])
+        let home = plan(season, yes(season), record: applied(away), at: "2030-03-08T20:00:00Z")
+        #expect(home.alarms.map(\.fireDate) == [date("2030-03-10T00:45:00Z")])
+        #expect(!home.notifications.contains { $0.kind == .session })
+        #expect(home.changes.map(\.title) == ["Alarm set again"])
+        // The same instant in another zone where it is night too is the same alarm, without a word.
+        let night = plan(season, yes(season), record: applied(old), in: zone("Europe/Paris"))
+        #expect(night.alarms == old.alarms)
+        #expect(night.changes.isEmpty)
+    }
+
+    @Test func theOwnChoicesNeedNoNotice() {
+        let season = race(atNight)
+        let old = applied(plan(season, yes(season)))
+        let removed = plan(season, settings { $0.answer(false, for: reference(season)) }, record: old)
+        #expect(removed.alarms.isEmpty)
+        #expect(removed.changes.isEmpty)
+        let shorter = plan(season, yes(season) { $0.alarmLead = 5 }, record: old)
+        #expect(shorter.alarms.map(\.fireDate) == [date("2030-03-10T00:55:00Z")])
+        #expect(shorter.changes.isEmpty)
+        // Removing the alarm also settles what was said about it before.
+        let moved = applied(plan(race("2030-03-10T03:00:00Z"), yes(season), record: old))
+        let settled = plan(
+            race("2030-03-10T03:00:00Z"), settings { $0.answer(false, for: reference(season)) }, record: moved)
+        #expect(settled.changes.isEmpty)
+    }
+
+    @Test func neverRingsTwiceForTheSameStart() {
+        let season = race(atNight)
+        let old = applied(plan(season, yes(season)))
+        // It rang at 0:45. A shorter choice after that changes nothing.
+        let after = plan(season, yes(season) { $0.alarmLead = 5 }, record: old, at: "2030-03-10T00:46:00Z")
+        #expect(after.alarms.isEmpty)
+        #expect(after.notifications.isEmpty)
+        #expect(after.nights.isEmpty)
+        // A delay is news.
+        let delayed = plan(race("2030-03-10T02:00:00Z"), yes(season), record: old, at: "2030-03-10T00:50:00Z")
+        #expect(delayed.alarms.map(\.fireDate) == [date("2030-03-10T01:45:00Z")])
+    }
+
+    @Test func aChangeIsForgottenADayAfterTheSession() {
+        let before = race(atNight)
+        let old = plan(before, yes(before))
+        let cancelled = race(atNight, status: .cancelled)
+        let record = applied(plan(cancelled, yes(before), record: applied(old)))
+        #expect(plan(cancelled, yes(before), record: record, at: "2030-03-10T12:00:00Z").changes.count == 1)
+        #expect(plan(cancelled, yes(before), record: record, at: "2030-03-12T12:00:00Z").changes.isEmpty)
+    }
+}
