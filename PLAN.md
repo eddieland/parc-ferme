@@ -11,8 +11,8 @@ Each step is one pull request, done in a fresh session that starts from this rep
 | PR | What it brings | Status |
 | --- | --- | --- |
 | 1 | The project: app screen, placeholder widget, tests, lint, CI, docs | Done |
-| 2 | Models, API client, disk cache and a bundled 2027 calendar | Next |
-| 3 | The next-session widget | |
+| 2 | Models, API client, disk cache and a bundled 2027 calendar | Done |
+| 3 | The next-session widget | Next |
 | 4 | Weekend schedule and season calendar widgets | |
 | 5 | The standings widget | |
 | 6 | Local notifications before sessions | |
@@ -20,8 +20,6 @@ Each step is one pull request, done in a fresh session that starts from this rep
 | Look, part 2 | The app icon in each theme, the theme picker and a themed widget | Done |
 
 ## The next pull requests
-
-**2. Data.** Models, API client, disk cache, and a 2027 calendar bundled with the app. Tested for sprint weekends, daylight saving changes, missing times, cancelled races, the off-season and offline use.
 
 **3. Next-session widget.** A live countdown, in small, medium and Lock Screen sizes, in the chosen theme.
 
@@ -52,9 +50,12 @@ As of 2026-12-23:
 - **User agent:** a custom one is required, with the app's name and version. ([docs](https://github.com/jolpica/jolpica-f1/blob/main/docs/README.md))
 - **Paths** end in `/` or `.json`. A page holds 30 results by default and 100 at most (`?limit=100`).
 - **Terms:** non-commercial use only, and the data is under CC BY-NC-SA 4.0, so the app must credit it, and the MIT license here does not cover it. A paid launch needs the API owners' permission or another source. ([TERMS.md](https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md))
-- **The 2027 season is still empty** (`2027/races/` returns no races). PR 2 therefore bundles the 2027 calendar from an official Formula 1 or FIA page, cites it, and prefers the API once it has the season.
+- **The 2027 season is still empty** (`2027/races/` returns no races), so the app has its own 2027 calendar until then. See the decisions from PR 2.
 - **Shape of `2026/races/?limit=100`:** 23 races. Each has `date` and `time` for the race, and an object with `date` and `time` for each other session. 17 have `FirstPractice`, `SecondPractice`, `ThirdPractice` and `Qualifying`; the 6 sprint weekends have `FirstPractice`, `SprintQualifying`, `Sprint` and `Qualifying`. Times look like `07:00:00Z`. Numbers such as `round` and `total` are strings.
-- **Cancelled races disappear.** The API drops the race's round number and renumbers the later rounds ([jolpica-f1#344](https://github.com/jolpica/jolpica-f1/pull/344)), and no field in `races/` marks a cancellation. So `round` is not a stable ID: do not use it alone to match the API against the bundled calendar or an older cache.
+- **Cancelled races disappear.** The API drops the race's round number and renumbers the later rounds ([jolpica-f1#344](https://github.com/jolpica/jolpica-f1/pull/344)), and no field in `races/` marks a cancellation. So `round` is not a stable ID.
+- **Another endpoint does mark them:** `https://api.jolpi.ca/f1/alpha/core/rounds/?year=2026&is_cancelled=true`. It is an alpha version and can change. For 2026 it lists only Saudi Arabia.
+- **A race can move and stay the same race.** In 2026 Bahrain went to Sepang in October, and `races/` calls it "Bahrain Grand Prix in Malaysia", with the circuit `sepang`.
+- **`date` and `time` are in UTC**, so the Las Vegas race has Sunday's date. What `date` means when `time` is missing is not documented.
 
 ## Decisions
 
@@ -77,6 +78,18 @@ From PR 1 and the themes step, 2026-12-23. Defaults, unless marked as asked for 
 - **Icons compile in through `ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS`**, so a new one needs no list. iOS derives their dark, clear and tinted looks.
 - **The cut-out cars are files in the package**, so the app and the widget extension each carry a copy: about 2 MB each. They are read with ImageIO, because SwiftUI's `Image(_:bundle:)` finds only pictures in an asset catalog.
 
+From PR 2, 2026-12-23. Defaults, unless marked as asked for by the owner.
+
+- **Asked for:** an official and cited 2027 calendar, the API first once it has the season, matching on something steadier than the round, "cancelled" only when it is certain, one function for the next session that needs no network, and at most a few requests a day.
+- **The bundled calendar has real start times.** The FIA published every session's time on 2026-12-09, after this plan was written. All 24 dates and 10 Sprints agree between [Formula 1](https://www.formula1.com/en/latest/article/formula-1-reveals-calendar-for-2027-season-with-10-sprint-events.5J8ePLyjRuMyWEIDNUKgY4) and [the FIA](https://www.fia.com/news/2027-fia-formula-one-world-championship-calendar-announced). All 120 [start times from the FIA](https://www.fia.com/events/fia-formula-one-world-championship/season-2027/2027-fia-formula-1-start-times), changed to UTC, agree with [Formula 1's race pages](https://www.formula1.com/en/racing/2027). Türkiye is "subject to FIA circuit homologation", and the list says so. The file was made once by hand: there is no script to run again.
+- **Races are matched by event name, then by circuit**, then by the nearest date if two fit. The event name is what comes before "Grand Prix". A race that changes both counts as another race.
+- **The API wins on everything it says.** The published calendar only adds the venue's time zone, a note, and a time that the API leaves out for the same date.
+- **Cancelled means that the API's own flag says so.** A race that is only missing from the list is shown as "Not confirmed". The app asks for the flag only while a race that is still to come is missing, as one more request.
+- **How often it asks:** once a day, or twice from four days before a session. After a failure it waits six hours, or longer if `Retry-After` says so. Being offline does not count. The time is on disk, so launches do not add requests.
+- **The cache keeps the API's answer as it came**, in the App Group, and the published calendar is added when it is read. A new version of the app can so correct its own calendar. A damaged file counts as no file.
+- **After the last race** the finished season stays on screen until the next one is known.
+- **Dates in the list are the viewer's**, except for a session without a time, which has the date at the venue.
+
 ## Open
 
 - **Scenes.** [`design/scenes`](design/scenes/README.md) has six pictures of the car for empty screens and special days, and an idea for using the sheet as a countdown. Whether and where to use them is undecided.
@@ -85,12 +98,15 @@ From PR 1 and the themes step, 2026-12-23. Defaults, unless marked as asked for 
 - **Nothing on GitHub makes a merge wait for `ci-passed`.** It is not a required check on `main`; making it one is a repository setting, and the owner's call.
 - **A run on a real iPhone.** Not done yet: it needs the owner's Apple developer account.
 
-## Notes for PR 2
+## Notes for PR 3
 
-- Put the models, client and cache in `Packages/ParcFermeKit`, with their tests beside them, and keep the disk cache in `AppIdentity.current.sharedContainerURL`. That is nil in a build without the App Group entitlement.
-- In `swift test` there is no app bundle, so `AppIdentity.current` stops the process. Pass the cache folder, the clock and the network in as parameters.
-- The home screen and the widget both say "No calendar yet". Replace that text when there is data to show; the widget itself is PR 3.
-- Files bundled with the package go in its `Resources` folder and are read through `Bundle.module`.
+- **Ask `SeasonStore.shared.nextSession(after:)`.** It reads files only, and works in the widget from the first launch. It gives the race, the session and `start`, which is nil when the time is TBC: show `session.time.day(in: .current)` then. It returns nil when the season is over and the next one is not known.
+- **For the timeline,** ask again with each `start` as the new date: a session stops being the next one at the moment it starts. A session without a time moves on when its day ends at the venue.
+- **`race.status` can be `.notConfirmed`.** Say so in the widget rather than counting down as if it were certain. It is never `.cancelled`.
+- **Only the app fetches**, when it comes to the front (`SeasonUpdater.live` in `App/HomeView.swift`). When `refresh()` returns true, the app should reload the widget's timelines: that call is not there yet. If the widget should fetch too, use a `SeasonUpdater` on the same store: both then share one limit.
+- **Tests must not use the network.** `SeasonUpdater.live` is nil when the app hosts tests. In package tests, use `FakeServer` and `TemporaryFolder` from `Samples.swift`.
+- `NextSessionCard` still says "No calendar yet", in the widget and on the theme screen. Replace it.
+- To see a state such as "Cancelled" in a simulator, write a `season-2027.json` in the App Group's `Library/Application Support/Season`. Start the app with `SIMCTL_CHILD_TZ=Europe/London` so that screenshots do not show your own time zone.
 
 ## Notes for PR 3 to 5
 

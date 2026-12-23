@@ -30,6 +30,7 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
 - Themes are named for their look. Describe them by their colours and pattern only.
 - No backend, no analytics, and no third-party runtime dependency without a strong reason, recorded in `PLAN.md`.
 - Store times in UTC and show them in the device's time zone. An unpublished time is "TBC", never a guess.
+- Tests never use the network: they pass in their own server, clock and folder.
 - Countdowns use system-updating date text, not frequent timeline reloads.
 - Pin GitHub Actions by commit, give each job only the permissions it needs, and add every new job to the `needs` of `ci-passed`.
 

@@ -1,17 +1,22 @@
 import ParcFermeKit
 import SwiftUI
 
+/// The season as a plain list.
 struct HomeView: View {
     @Environment(ThemeModel.self) private var themes
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
+    @State private var season = SeasonStore.shared.season(at: .now)
 
     var body: some View {
         NavigationStack {
-            ContentUnavailableView(
-                "No calendar yet",
-                systemImage: "calendar",
-                description: Text("The season calendar will appear here.")
-            )
+            Group {
+                if let season {
+                    SeasonList(season: season, now: .now)
+                } else {
+                    ContentUnavailableView("No calendar yet", systemImage: "calendar")
+                }
+            }
             .navigationTitle(AppIdentity.current.displayName)
             .toolbar {
                 NavigationLink {
@@ -20,15 +25,106 @@ struct HomeView: View {
                     Label("Theme", systemImage: "paintpalette")
                 }
             }
-            .safeAreaInset(edge: .bottom) {
-                Text("Unofficial. Not associated with Formula 1.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding()
-            }
         }
         .tint(themes.theme.tint(for: colorScheme))
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            season = SeasonStore.shared.season(at: .now)
+            if await SeasonUpdater.live?.refresh() == true { season = SeasonStore.shared.season(at: .now) }
+        }
+    }
+}
+
+extension SeasonUpdater {
+    /// Nil when the app is only running to host its tests, which must not use the network.
+    static let live: SeasonUpdater? = {
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return nil }
+        return SeasonUpdater(store: .shared, client: JolpicaClient(userAgent: AppIdentity.current.userAgent))
+    }()
+}
+
+private struct SeasonList: View {
+    let season: Season
+    let now: Date
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(season.races) { race in
+                    RaceRow(race: race, isOver: race.isOver(at: now))
+                }
+            } header: {
+                Text("\(String(season.year)) season")
+            } footer: {
+                VStack(alignment: .leading, spacing: 8) {
+                    if season.nextSession(after: now) == nil {
+                        Text("The season is over. The next one appears here when its calendar is out.")
+                    }
+                    SourceText(source: season.source)
+                    Text("Unofficial. Not associated with Formula 1.")
+                }
+                .padding(.top, 8)
+            }
+        }
+    }
+}
+
+private struct RaceRow: View {
+    let race: Race
+    let isOver: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(race.name)
+                    .font(.headline)
+                    .strikethrough(race.status == .cancelled)
+                Spacer(minLength: 8)
+                if race.isSprintWeekend {
+                    Text("Sprint")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Text("\(race.locality), \(race.country)")
+                .foregroundStyle(.secondary)
+            switch race.status {
+            case .scheduled:
+                Text("\(race.dateText()) · Race \(race.raceTimeText())")
+            case .notConfirmed:
+                Text("\(race.dateText()) · Not confirmed")
+            case .cancelled:
+                Text("\(race.dateText()) · Cancelled")
+            }
+            if let note = race.note, race.status != .cancelled, !isOver {
+                Text(note)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .font(.subheadline)
+        .foregroundStyle(isOver || race.status == .cancelled ? .secondary : .primary)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Where the calendar comes from. The API's license asks for the credit.
+private struct SourceText: View {
+    let source: Season.Source
+
+    var body: some View {
+        switch source {
+        case .bundled(let day):
+            Text(
+                "Calendar and times as published by the FIA on \(day.noon(in: .current), format: .dateTime.day().month().year())."
+            )
+        case .api(let date):
+            Text(
+                """
+                Race data adapted from [Jolpica F1](https://github.com/jolpica/jolpica-f1), \
+                [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). \
+                Updated \(date, format: .dateTime.day().month().hour().minute()).
+                """)
+        }
     }
 }
 
