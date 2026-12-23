@@ -18,6 +18,7 @@ Each step is one pull request, done in a fresh session that starts from this rep
 | 6 | Local notifications before sessions | |
 | Look, part 1 | Colour themes in the shared package | Done |
 | Look, part 2 | The app icon in each theme, the theme picker and a themed widget | Done |
+| Look, part 3 | The car's sheet comes off as race day gets closer: five stages in every theme | Done |
 
 ## The next pull requests
 
@@ -76,7 +77,12 @@ From PR 1 and the themes step, 2026-12-23. Defaults, unless marked as asked for 
 - **The app icon follows the theme, with a switch to keep it Lime.** iOS shows an alert at each icon change, so the app sets an icon only when it differs from the current one.
 - **Contrast is tested.** Text and accent on a theme's field, and its light and dark tints on the system backgrounds, are at least 4.5:1.
 - **Icons compile in through `ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS`**, so a new one needs no list. iOS derives their dark, clear and tinted looks.
-- **The cut-out cars are files in the package**, so the app and the widget extension each carry a copy: about 2 MB each. They are read with ImageIO, because SwiftUI's `Image(_:bundle:)` finds only pictures in an asset catalog.
+- **The cars are five Lime pictures in the package**, one for each stage of the sheet, repainted in the theme's colour when drawn. The app and the widget extension each carry a copy: about 1.6 MB each. They are read with ImageIO, because SwiftUI's `Image(_:bundle:)` finds only pictures in an asset catalog.
+
+From the sheet countdown (Look, part 3), 2026-12-23. Defaults.
+
+- **The stage follows the date where the viewer is:** nose from 21 days before race day, halo from 7, nearly off from the first day of the weekend, and uncovered on race day. When the race starts, the sheet goes back on for the next one.
+- **A repainted car takes about 5 ms**, measured on a Mac, and the last few are kept in memory: five in the widget, and one for each theme in the app, whose theme screen shows them all.
 
 From PR 2, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
@@ -92,7 +98,7 @@ From PR 2, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
 ## Open
 
-- **Artwork.** [`design/CATALOGUE.md`](design/CATALOGUE.md) shows the pictures ready to use: small objects, scenes, sample race settings, and five stages of the sheet coming off as a countdown. The countdown could suit the next-session widget in PR 3. Whether and where to use any of them is undecided.
+- **Artwork.** [`design/CATALOGUE.md`](design/CATALOGUE.md) shows the pictures ready to use: small objects, scenes and sample race settings. The sheet countdown is in the package. Whether and where to use any of them is undecided.
 - **Final name.** Change it in `Config/App.xcconfig` only. A new bundle ID makes a new app, with an empty App Group, so settle that before the app holds anything worth keeping.
 - **App Store launch.** Undecided, and tied to the API's non-commercial terms above. It would also need a privacy manifest that declares `UserDefaults`, and a decision on the icon, which may not be protected by copyright ([design/README.md](design/README.md)).
 - **A run on a real iPhone.** Not done yet: it needs the owner's Apple developer account.
@@ -104,6 +110,7 @@ From PR 2, 2026-12-23. Defaults, unless marked as asked for by the owner.
 - **`race.status` can be `.notConfirmed`.** Say so in the widget rather than counting down as if it were certain. It is never `.cancelled`.
 - **Only the app fetches**, when it comes to the front (`SeasonUpdater.live` in `App/HomeView.swift`). When `refresh()` returns true, the app should reload the widget's timelines: that call is not there yet. Keep it so: one `SeasonUpdater` holds the limit, but two of them, in the app and the widget, could both ask at the same moment. If the widget must fetch, first put a file lock around `last-attempt.json`.
 - **Tests must not use the network.** `SeasonUpdater.live` is nil when the app hosts tests. In package tests, use `FakeServer` and `TemporaryFolder` from `Samples.swift`.
+- **For the car,** use `ThemeCar(theme:stage:)` with `CoverStage(for: next, at: entry.date)`. The next timeline entry is due at `next.until` or at `CoverStage.nextChange(for: next, after: entry.date)`, a local midnight, whichever is first. Ask for `nextSession` again at that date: `nextChange` looks only at the race, so it also gives midnights after `next` has started.
 - `NextSessionCard` still says "No calendar yet", in the widget and on the theme screen. Replace it.
 - To see a state such as "Cancelled" in a simulator, write a `season-2027.json` in the App Group's `Library/Application Support/Season`. Start the app with `SIMCTL_CHILD_TZ=Europe/London` so that screenshots do not show your own time zone.
 

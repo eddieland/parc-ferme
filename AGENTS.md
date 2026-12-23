@@ -19,7 +19,7 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
 - `project.yml`: targets and build settings. The `.xcodeproj` is generated: never edit or commit it.
 - `Packages/ParcFermeKit`: code shared by the app and the widgets, with its tests. It must also build for macOS, so that `make test-kit` works.
 - `design`: original artwork at full quality, not built into the app. `design/CATALOGUE.md` shows what there is. To skip downloading it, clone with `--filter=blob:none --sparse`, then run `git sparse-checkout set --no-cone '/*' '!/design/'`.
-- Themes: colours and names in `Theme.swift` in the package; the icons and cars are made by `design/recolor.py`, never by hand.
+- Themes: colours and names in `Theme.swift` in the package; the icons and the Lime cars are made by `design/recolor.py`, never by hand. `CarImage.swift` repaints the cars for the other themes.
 - `App`, `Widgets`: the two targets. `AppTests`: checks of the built bundles only.
 
 ## Rules

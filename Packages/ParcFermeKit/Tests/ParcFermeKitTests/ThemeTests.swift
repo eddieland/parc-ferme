@@ -40,11 +40,6 @@ struct ThemeTests {
     }
 
     @Test(arguments: Theme.all)
-    func carImageIsBundled(theme: Theme) {
-        #expect(theme.carImage != nil)
-    }
-
-    @Test(arguments: Theme.all)
     func patternReachesBehindTheCar(theme: Theme) {
         guard let pattern = theme.pattern else { return }
         let bounds = pattern.path.boundingRect
