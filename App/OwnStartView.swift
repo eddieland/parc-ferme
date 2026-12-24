@@ -38,8 +38,8 @@ struct OwnStartView: View {
                 } footer: {
                     Text(
                         """
-                        The widgets, the notification and the alarm go by your time, until a different \
-                        official one is published.
+                        The widgets, the notification, the alarm and your watch go by your time, until a \
+                        different official one is published.
                         """)
                 }
             }

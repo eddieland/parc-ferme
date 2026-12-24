@@ -241,13 +241,15 @@ struct BigRaceStoreTests {
         let name = "BigRaceStoreTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
+        let folder = TemporaryFolder()
+        let phone = PhoneChoicesStore(defaults: defaults, seasons: SeasonStore(folder: folder.url))
         let store = BigRaceStore(defaults: defaults)
         #expect(store.isOn && store.races == BigRace.bundled)
         // As the message from the iPhone does it.
         let message = PhoneChoices(theme: .lime, favourites: [:], showsBigRaces: false).message
-        PhoneChoicesStore(defaults: defaults).choices = try #require(PhoneChoices(message: message))
+        phone.choices = try #require(PhoneChoices(message: message))
         #expect(!store.isOn && store.races.isEmpty)
-        #expect(!PhoneChoicesStore(defaults: defaults).choices.showsBigRaces)
+        #expect(!phone.choices.showsBigRaces)
         // An app on the iPhone that does not know of it says nothing.
         #expect(PhoneChoices(message: ["theme": "lime"])?.showsBigRaces == true)
     }

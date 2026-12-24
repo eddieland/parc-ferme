@@ -502,6 +502,10 @@ From the two PRs of step 7, 2026-12-23. Defaults, unless marked as asked for by 
   iPhone makes. Until the first fetch the calendar in the app shows.
 - **The iPhone sends the theme and the favourites,** as the application context of WatchConnectivity, which keeps only
   the latest. The theme goes when it changes, and both when the app opens and in its background refresh.
+- **It also sends the person's own starts, and when it last found a change in the calendar.** A watch whose calendar is
+  older asks the API again at once. A refusal or a failure still holds it back. So a new start reaches
+  the watch soon after the iPhone app knows of it. A change that only a widget on the iPhone has found is sent when the
+  app runs next.
 - **A favourite belongs to a widget,** and the app reads it from the installed ones. If they differ, the one that was
   sent last stays while a widget still has it.
 - **When it arrives,** as tried in the simulator: at once with the watch app open or closed. If the watch app was only

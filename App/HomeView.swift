@@ -96,6 +96,7 @@ struct HomeView: View {
             if await SeasonUpdater.live?.refresh(isOpening: true) == true {
                 season = SeasonStore.shared.season(at: .now)
                 WidgetCenter.shared.reloadAllTimelines()
+                await WatchLink.shared.send()
             }
             // After the calendar, which says whether there is a new result.
             if await SeasonUpdater.live?.refresh(.standings) == true {
@@ -142,6 +143,7 @@ struct HomeView: View {
         self.season = SeasonStore.shared.season(at: .now)
         WidgetCenter.shared.reloadAllTimelines()
         Task { await reminders.sync() }
+        Task { await WatchLink.shared.send() }
     }
 
     @ViewBuilder

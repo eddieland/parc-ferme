@@ -27,6 +27,8 @@ enum BackgroundRefresh {
         if await fetch(.calendar) {
             await reminders.sync()
             WidgetCenter.shared.reloadAllTimelines()
+            // At once, because the standings can use up the time that is left.
+            await WatchLink.shared.send()
         }
         schedule()  // Again, by the answer.
         if await fetch(.standings) { WidgetCenter.shared.reloadAllTimelines() }
