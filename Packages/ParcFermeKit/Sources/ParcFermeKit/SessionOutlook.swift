@@ -29,6 +29,10 @@ public struct SessionOutlook: Equatable, Sendable {
     public let now: Date
     public let timeZone: TimeZone
     public let content: Content
+    /// Where the calendar with this session comes from, and so when it was last checked.
+    var source: Season.Source?
+    /// For VoiceOver: see `spokenWhen`.
+    var hidesMove = false
 
     /// The session to show, whether it is still to come or under way.
     public var session: NextSession? {
@@ -83,6 +87,10 @@ public struct SessionOutlook: Equatable, Sendable {
         if isConfirmed || session.start != nil { changes.append(day.adding(days: -1).start(in: timeZone)) }
         // The day itself: "Today", and seconds.
         if session.start != nil { changes.append(day.start(in: timeZone)) }
+        // A start that has moved is no news any more.
+        changes += session.race.sessions.compactMap { session in
+            session.earlier.flatMap { $0.until < session.time.start ?? .distantFuture ? $0.until : nil }
+        }
         return changes.filter { $0 > now }.min()
     }
 
@@ -131,7 +139,11 @@ extension KnownSeasons {
             } else {
                 .seasonOver(waitingFor: season(at: now).map { max(year, $0.year + 1) } ?? year)
             }
-        return SessionOutlook(now: now, timeZone: timeZone, content: content)
+        var outlook = SessionOutlook(now: now, timeZone: timeZone, content: content)
+        outlook.source = outlook.session.flatMap { session in
+            seasons.first { $0.races.contains(session.race) }?.source
+        }
+        return outlook
     }
 }
 

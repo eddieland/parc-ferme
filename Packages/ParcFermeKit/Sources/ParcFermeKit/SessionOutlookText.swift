@@ -22,23 +22,89 @@ extension SessionOutlook {
         }
     }
 
-    /// When the session starts for the viewer, such as "Tomorrow, 12:30 PM".
+    /// When the session starts for the viewer, such as "Tomorrow, 12:30 PM". A start that has moved comes after the old
+    /// one, struck through.
     ///
     /// The time is formatted when it is drawn, so that it follows the device's 12 or 24 hour setting.
-    var when: Text? {
+    var when: Text? { when(isShort: false) }
+
+    /// Short is "Fri" for "Tomorrow" and for "Fri, Mar 12", but only beside an old time.
+    fileprivate func when(isShort: Bool) -> Text? {
         guard let session else { return nil }
+        let old = movedFrom.map { session.session.oldTimeText($0, in: timeZone) }
+        let date = Text(
+            session.session.time.day(in: timeZone).noon(in: timeZone),
+            format: isShort && movedFrom != nil
+                ? style.weekday(.abbreviated) : style.weekday(.abbreviated).month(.abbreviated).day())
         guard let start = session.start else {
-            let day = session.session.time.day(in: timeZone).noon(in: timeZone)
-            let date = Text(day, format: style.weekday(.abbreviated).month(.abbreviated).day())
             // Not twice, when "Time TBC" is the largest text.
-            return countdown == nil && session.race.status == .scheduled ? date : Text("\(date), time TBC")
+            let isInHeadline = countdown == nil && session.race.status == .scheduled
+            return whenUnknown(on: date, old: old, saysSo: !isInHeadline)
         }
-        let time = Text(start, format: style.hour().minute())
-        if case .underWay = content { return Text("Started \(time)") }
+        let new = Text(start, format: style.hour().minute())
+        let time = old.map { Text("\($0) \(new)") } ?? new
+        if case .underWay = content { return Text("Started \(new)") }
         return switch nearDay {
         case .today: Text("Today, \(time)")
-        case .tomorrow: Text("Tomorrow, \(time)")
+        case .tomorrow where !isShort || old == nil: Text("Tomorrow, \(time)")
+        case .tomorrow,
+            nil where old != nil:
+            Text("\(date), \(time)")
         case nil: Text(start, format: style.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
+        }
+    }
+
+    private func whenUnknown(on date: Text, old: Text?, saysSo: Bool) -> Text {
+        switch (old, saysSo) {
+        case (let old?, true): Text("\(date), \(old) time TBC")
+        case (let old?, false): Text("\(date), \(old)")
+        case (nil, true): Text("\(date), time TBC")
+        case (nil, false): date
+        }
+    }
+
+    /// The same for VoiceOver, which does not say that a text is struck through.
+    var spokenWhen: Text? {
+        guard let movedFrom, let session else { return when }
+        var outlook = self
+        outlook.hidesMove = true
+        return outlook.when.map { Text("\($0), moved from \(session.session.oldTime(movedFrom, in: timeZone))") }
+    }
+
+    fileprivate var movedFrom: Date? {
+        guard !hidesMove, case .next(let next) = content else { return nil }
+        return movedFrom(next.session)
+    }
+
+    /// When the calendar was last checked, on the day of the session: that is when a start moves at short notice.
+    var checkOfToday: Text? {
+        guard let session, session.session.time.day(in: timeZone) == Day(now, in: timeZone) else { return nil }
+        return lastCheck
+    }
+
+    /// The same with a tick for the word, for a line that has no room for it.
+    var briefCheckOfToday: Text? {
+        guard checkOfToday != nil else { return nil }
+        guard case .api(let date) = source, Day(date, in: timeZone) == Day(now, in: timeZone) else {
+            return checkOfToday
+        }
+        return Text("\(Image(systemName: "checkmark")) \(date, format: style.hour().minute())")
+    }
+
+    /// When the calendar was last checked, such as "Checked 9:10 AM". Nil if nobody knows.
+    public var lastCheck: Text? {
+        switch source {
+        case nil: return nil
+        case .bundled: return Text("Not checked yet")
+        case .api(let date):
+            let days = Day(now, in: timeZone).days(since: Day(date, in: timeZone))
+            let time = style.hour().minute()
+            // A weekday alone says enough for a week.
+            return switch days {
+            case 0: Text("Checked \(date, format: time)")
+            case 1..<7: Text("Checked \(date, format: time.weekday(.abbreviated))")
+            default: Text("Checked \(date, format: time.month(.abbreviated).day())")
+            }
         }
     }
 
@@ -78,6 +144,29 @@ extension SessionOutlook {
 
     private var style: Date.FormatStyle {
         Date.FormatStyle(timeZone: timeZone)
+    }
+}
+
+/// When the session starts, with what VoiceOver says instead if it has moved.
+struct WhenText: View {
+    let outlook: SessionOutlook
+    var isNarrow = false
+
+    var body: some View {
+        if let when = outlook.when, let spoken = outlook.spokenWhen {
+            if outlook.movedFrom != nil, let short = outlook.when(isShort: true) {
+                // Beside an old time, less of the day before the text gets too small.
+                ViewThatFits(in: .horizontal) {
+                    when
+                    short
+                    if isNarrow { short.font(.caption2) }
+                }
+                .accessibilityElement()
+                .accessibilityLabel(spoken)
+            } else {
+                when.accessibilityLabel(spoken)
+            }
+        }
     }
 }
 

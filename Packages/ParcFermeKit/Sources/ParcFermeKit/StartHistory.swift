@@ -58,6 +58,27 @@ struct StartMove: Hashable, Codable, Sendable {
     }
 }
 
+/// The start that a session had until it moved, to show beside the new one for a while.
+struct EarlierStart: Hashable, Sendable {
+    let start: Date
+    /// When the move is no news any more.
+    let until: Date
+}
+
+extension [StartMove] {
+    /// The last time that this session had and has no more.
+    func earlierStart(of session: Session, in race: Race, year: Int) -> EarlierStart? {
+        let move = last { move in
+            move.session.kind == session.kind && move.session.year == year && move.session.race == race.name
+                && move.session.circuitID == race.circuitID && move.from.date != nil
+                && move.from.date != session.time.start
+        }
+        return move.flatMap { move in
+            move.from.date.map { EarlierStart(start: $0, until: move.noticed + StartMove.newsTime) }
+        }
+    }
+}
+
 extension Season {
     /// What this season says about a session, or nil if it does not know the race.
     func startState(of session: SessionReference) -> StartState? {

@@ -40,8 +40,8 @@ The owner's picks, 2026-12-24, in this order:
 1. **The big ones.** In weeks without a Grand Prix, the widgets, the watch and the app count down to a few great races
    of other series, so that the winter and August are not empty. A Grand Prix always comes first.
 2. **The start has moved.** When a session gets another start time, the app says so. In parts: the history of the
-   starts, with more requests in a race week (done); the old time struck through; saying it once; the widget keeps the
-   alarms right; a start of one's own.
+   starts, with more requests in a race week (done); the old time struck through (done); saying it once; the widget
+   keeps the alarms right; a start of one's own.
 3. **The result under the sheet.**
 4. **Then nothing new** until after the fourth race of the season, on 11 April 2027.
 
@@ -319,6 +319,18 @@ From the start that has moved, 2026-12-24. Defaults, unless marked as asked for 
   cancelled is one more request: when a race goes missing, each time while a near one is not confirmed, and otherwise
   twice a day.
 - **The API is asked for the next season** from a day after the last session, which can be late too.
+- **Asked for: the old time is struck through beside the new one for a while.** That is a week from the moment this
+  device noticed, at most until the session starts. It has its day too if that was another one. After two moves it is
+  the latest time that no longer holds. VoiceOver says "moved from". It is in the Home Screen widgets, the wide Lock
+  Screen shape and complication, the watch app and the app's race screen. The round, corner and one-line shapes have no
+  room for it.
+- **The new time is never cut off.** Where both do not fit, the day gets shorter first: "Fri" for "Tomorrow" or for
+  "Fri, Mar 12". Then the text gets smaller. A test draws the longest case in every card, on the smallest iPhone and
+  watch.
+- **Asked for: when the time was last checked, on the day of the session.** It has a line of its own in the widgets and
+  in the watch app. In the medium widget it takes the place of the town, and in the small one too if there is no room
+  for the line, at the narrowest with a tick for the word "Checked". The app's race screen always has it. The Lock
+  Screen shapes and the complications have no room.
 
 From the checks step, 2026-12-23. Asked for: strict and consistent checks, chosen by trying them on this code. Thirteen
 mistakes that an agent could make here were planted, to see which tool finds which.

@@ -61,7 +61,11 @@ public struct WatchNextSession: View {
                     .lineLimit(textSize.mostLines)
                     .accessibilityLabel(race.spokenName(withPlace: true))
             }
-            outlook.when?.font(.footnote).lineLimit(textSize.mostLines).minimumScaleFactor(textSize.smallestFootnote)
+            WhenText(outlook: outlook)
+                .font(.footnote)
+                .lineLimit(textSize.mostLines)
+                .minimumScaleFactor(textSize.smallestFootnote)
+            outlook.checkOfToday?.font(.caption2)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.75)
@@ -109,7 +113,7 @@ public struct WatchSessionRow: View {
             let layout =
                 textSize > .xLarge ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(spacing: 6))
             layout {
-                item.session.timeText(in: timeZone)
+                item.timeText(in: timeZone)
                     .monospacedDigit()
                 if let stateText {
                     Text(stateText)
