@@ -69,6 +69,47 @@ struct SessionOutlookTests {
         #expect(outlooks.last?.nextChange == nil)
     }
 
+    /// For a complication whose text says "3 days" and cannot count by itself.
+    @Test func aDailyTimelineAlsoChangesAtEachMidnight() {
+        let store = store([weekend])
+        let usual = store.outlooks(from: date("2030-04-29T09:00:00Z"), in: .gmt)
+        let daily = store.dailyOutlooks(from: date("2030-04-29T09:00:00Z"), in: .gmt)
+        #expect(
+            daily.prefix(3).map(\.now) == [
+                date("2030-04-29T09:00:00Z"), date("2030-04-30T00:00:00Z"), date("2030-05-01T00:00:00Z"),
+            ])
+        // Nothing else is different, also where a session ends, and it stops with the season.
+        #expect(Set(usual.map(\.now)).isSubset(of: daily.map(\.now)))
+        #expect(daily.allSatisfy { $0 == store.outlook(at: $0.now, in: .gmt) })
+        #expect(daily.last == usual.last)
+    }
+
+    /// The days are plain text in such a timeline, so there must be an entry whenever the number changes.
+    @Test(arguments: ["Europe/London", "America/New_York", "Pacific/Auckland", "America/Santiago"])
+    func aDailyTimelineCountsEachDayOnceWhereTheClocksChange(zoneID: String) {
+        let store = SeasonStore(folder: folder.url)
+        let zone = zone(zoneID)
+        // Over the days in March and April 2027 when the clocks change.
+        let daily = store.dailyOutlooks(from: date("2027-02-20T12:00:00Z"), in: zone, limit: 120)
+        for (outlook, next) in zip(daily, daily.dropFirst()) {
+            guard case .days = outlook.countdown, let countdown = outlook.countdown else { continue }
+            #expect(
+                countdown.shortText(at: outlook.now, in: zone) == countdown.shortText(at: next.now - 1, in: zone),
+                "\(outlook.now)")
+        }
+        #expect(daily.last.map { $0.now > date("2027-04-10T00:00:00Z") } == true)
+    }
+
+    /// The entries of one timeline must last until iOS makes the next one, also if that is some days late.
+    @Test func aDailyTimelineCoversEveryWeekOf2027() throws {
+        let store = SeasonStore(folder: folder.url)
+        for race in try #require(PublishedCalendar.bundled.first).races {
+            let start = try #require(race.sessions.compactMap(\.time.start).min())
+            let last = try #require(store.dailyOutlooks(from: start - 7 * 86400, limit: 30).last)
+            #expect(last.now >= start + 2 * 86400, "\(race.name)")
+        }
+    }
+
     @Test func stopsAtTheLimit() {
         let outlooks = store([weekend]).outlooks(from: date("2030-04-01T09:00:00Z"), in: .gmt, limit: 3)
         #expect(outlooks.count == 3)

@@ -42,4 +42,10 @@ public struct AppIdentity: Equatable, Sendable {
     public var sharedContainerURL: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)
     }
+
+    /// The settings they share, or the bundle's own in such a build.
+    var sharedDefaults: UserDefaults {
+        guard sharedContainerURL != nil else { return .standard }
+        return UserDefaults(suiteName: appGroupID) ?? .standard
+    }
 }

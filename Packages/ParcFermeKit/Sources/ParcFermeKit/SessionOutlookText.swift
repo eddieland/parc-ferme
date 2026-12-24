@@ -48,6 +48,30 @@ extension SessionOutlook {
         return Text(start, format: style.hour().minute())
     }
 
+    /// The headline in one unit, such as "26h", for the round complication.
+    var briefHeadline: Text {
+        briefCountdown?.text(in: timeZone, short: true) ?? headline(short: true)
+    }
+
+    /// The countdown without seconds, also on the day.
+    var briefCountdown: Countdown? {
+        if case .clock(let start) = countdown { .hoursAndMinutes(to: start) } else { countdown }
+    }
+
+    /// The headline where a watch bends the text: in the corner's label and in a line around the dial. A
+    /// `Text(.currentDate, format:)` is not drawn there.
+    ///
+    /// It takes a timer, which the system moves. The days are plain text, right until midnight: see
+    /// `SeasonStore.dailyOutlooks(from:in:limit:)`.
+    var curvedHeadline: Text {
+        switch countdown {
+        case .days(let day): Text(verbatim: Self.Countdown.days(to: day).shortText(at: now, in: timeZone))
+        case .hoursAndMinutes(let start), .clock(let start):
+            Text(timerInterval: min(now, start)...start, countsDown: true)
+        case nil: headline(short: true)
+        }
+    }
+
     var isUnderWay: Bool {
         if case .underWay = content { true } else { false }
     }

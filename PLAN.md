@@ -22,7 +22,8 @@ plan's, not GitHub's.
 | 5 | The standings widget, and a standings screen in the app | Done |
 | 6, part 1 | Local notifications before sessions, and the settings screen | Done |
 | 6, part 2 | Alarms for sessions outside waking hours | Done |
-| 7 | Apple Watch: complications and a small app | |
+| 7, part 1 | Apple Watch: the complications | Done |
+| 7, part 2 | Apple Watch: a small app | |
 | Look, part 1 | Colour themes in the shared package | Done |
 | Look, part 2 | The app icon in each theme, the theme picker and a themed widget | Done |
 | Look, part 3 | The car's sheet comes off as race day gets closer: five stages in every theme | Done |
@@ -32,10 +33,8 @@ plan's, not GitHub's.
 
 ## The next pull requests
 
-**7. Apple Watch.** Asked for by the owner, after everything else. Complications for the next session and its
-countdown: circular, rectangular, inline and corner. A small watch app with the next session, the weekend and the
-standings. The watch cannot read the phone's App Group, so it needs its own copy of the data: its own fetch within the
-same limits, or a copy sent by the phone.
+**7, part 2. The watch app.** Asked for by the owner. Three short screens: the next session with its countdown and the
+car, the weekend with all sessions in local time, and the standings. No settings, alarms or notifications of its own.
 
 ## Rules for all of them
 
@@ -223,7 +222,7 @@ From PR 3, 2026-12-23. Defaults, unless marked as asked for by the owner.
 - **On a square widget the pattern fades higher up,** so that the date line stays readable over it.
 - **How to add the widget** is one line above the list, shown only while no widget is installed.
 - **Asked for: an Apple Watch app at the end.** The Lock Screen views use only what watchOS also has, the shared package
-  builds for watchOS, and CI checks that with `make build-watch`. It takes about 10 seconds.
+  builds for watchOS, and CI checked that until the iPhone app carried a watch app.
 
 From PR 5, 2026-12-24. Defaults, unless marked as asked for by the owner.
 
@@ -388,7 +387,35 @@ What AlarmKit does, from Apple's documentation unless marked as tried:
 - The simulator rings on the Home Screen, where the Dynamic Island cuts the title off. So "Race in 15 minutes" comes
   first. It can also set an alarm from a notification while the app is closed.
 
-### For a later Apple Watch app
+### The Apple Watch
+
+From PR 7, part 1, 2026-12-23. Defaults, unless marked as asked for by the owner.
+
+- **Asked for:** the next session as circular, corner, rectangular and inline, the standings as rectangular, a countdown
+  that runs by itself, and a watch that works without the iPhone after the first sync. No settings on the watch, nothing
+  that arrives twice, and no flags.
+- **The watch fetches for itself,** with the same client, cache, schedule and limits, in the watch's own App Group. That
+  is the simplest way, because there is no second code path, and the most reliable: a copy from the iPhone would be as
+  old as the iPhone app's last run, and the system decides when it arrives. The price is a few more requests a day.
+  Until the first fetch the calendar in the app shows.
+- **The iPhone sends the theme and the favourites,** as the application context of WatchConnectivity, which keeps only
+  the latest. The theme goes when it changes, and both when the app opens and in its background refresh.
+- **A favourite belongs to a widget,** and the app reads it from the installed ones. If they differ, the one that was
+  sent last stays while a widget still has it.
+- **When it arrives,** as tried in the simulator: at once with the watch app open or closed. If the watch app was only
+  suspended, it is there at that app's next run.
+- **Two standings complications,** drivers and constructors, because there is no setting to choose with.
+- **The watch app needs no iPhone to run** (`WKRunsIndependentlyOfCompanionApp`), and an iPhone without a watch never
+  notices it.
+- **The icon** is the Lime one, the same file for both platforms. It does not follow the theme: watchOS has no other
+  icons for an app.
+- **The minimum is watchOS 26,** as in the package and as iOS has it, so that CI's Xcode 26.6 can build the iPhone app
+  that carries it. No work is spent on it.
+- **`make build` covers the watch too,** so `make build-watch` is gone.
+- **Not seen yet on a real watch:** the largest size, whose measures are taken from Apple's guidelines, how promptly the
+  system reloads, and the Smart Stack.
+
+For the reminders:
 
 - **The alarms are already on the watch.** An iPhone alarm also rings on a paired Apple Watch
   ([WWDC25, session 230](https://developer.apple.com/videos/play/wwdc2025/230/)), and iOS mirrors notifications. A watch
@@ -413,10 +440,13 @@ What AlarmKit does, from Apple's documentation unless marked as tried:
 - **The minimum is still iOS 26,** which no longer matters (asked for, 2026-12-24). Raising it to iOS 27 is a step of
   its own, because CI runs the tests on iOS 26.5.
 
-## Notes for PR 7
+## Notes for the watch app
 
-- **`StandingsRectangular` uses only what watchOS has.** The model, the client, the schedule and the store build for it
-  too.
+- **`Watch/NextSessionScreen.swift` is a stand-in.** It already fetches, keeps the theme and reloads the complications.
+- **A tap on a complication** opens the app with `race.link` or `Championship.link`, which nothing on the watch reads
+  yet.
+- **The views are there:** `ThemeCar` and `CarOnDisc` build for the watch, and `SeasonOutlook` has the weekend's days.
+- **To see a state,** write a `season-<year>.json` as below in the watch app's App Group, and install the app again.
 
 ## Notes for the app's screens
 

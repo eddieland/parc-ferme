@@ -4,6 +4,8 @@ APP_BUNDLE_ID = land.eddie.parcferme
 
 // Derived from the ID above. Do not edit.
 WIDGET_BUNDLE_ID = $(APP_BUNDLE_ID).widgets
+WATCH_BUNDLE_ID = $(APP_BUNDLE_ID).watchkitapp
+WATCH_WIDGET_BUNDLE_ID = $(WATCH_BUNDLE_ID).widgets
 APP_GROUP_ID = group.$(APP_BUNDLE_ID)
 
 MARKETING_VERSION = 0.1.0

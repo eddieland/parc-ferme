@@ -102,8 +102,10 @@ for theme, (car_color, ground_color) in THEMES.items():
 
     name = "AppIcon" if theme == "lime" else f"AppIcon-{theme}"
     icon = ICONS / f"{name}.appiconset"
-    image = {"filename": "icon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}
-    write_json(icon, {"images": [image]})
+    # The watch app has only the main icon, with the same picture.
+    platforms = ["ios", "watchos"] if theme == "lime" else ["ios"]
+    image = {"filename": "icon.png", "idiom": "universal", "platform": "", "size": "1024x1024"}
+    write_json(icon, {"images": [image | {"platform": platform} for platform in platforms]})
     picture = np.clip(painted + ground * (rgb(ground_color) - blue), 0, 1)
     paint = rgb(OUTLINE) if theme in NAVY_NAMES else rgb(0xFFFFFF)
     to_image(picture * (1 - letters) + paint * letters).save(icon / "icon.png", optimize=True)

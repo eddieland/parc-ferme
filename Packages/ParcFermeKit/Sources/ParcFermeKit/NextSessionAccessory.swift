@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-// The Lock Screen shapes. They use only what watchOS also has, for the complications of a watch app.
+// The Lock Screen shapes. A watch has the wide one too: see `NextSessionComplication`.
 
 /// A round one: the session, the countdown and its unit.
 public struct NextSessionCircular: View {
@@ -49,23 +49,34 @@ public struct NextSessionCircular: View {
 /// for text styles such as `title3`.
 public struct NextSessionRectangular: View {
     let outlook: SessionOutlook
+    var accent: Color?
+    /// Above 1 on a large watch.
+    var scale = 1.0
 
     public init(outlook: SessionOutlook) {
         self.outlook = outlook
     }
 
+    init(outlook: SessionOutlook, accent: Color?, scale: Double) {
+        self.outlook = outlook
+        self.accent = accent
+        self.scale = scale
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             firstLine
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 15 * scale, weight: .semibold))
             outlook.headline
-                .font(.system(size: 23, weight: .bold))
+                .font(.system(size: 23 * scale, weight: .bold))
                 .monospacedDigit()
                 .textVariant(.sizeDependent)
-                .minimumScaleFactor(0.85)
+                // A countdown gets shorter instead, and "No 2028 dates yet" cannot.
+                .minimumScaleFactor(outlook.countdown == nil ? 0.6 : 0.85)
+                .accented(accent)
                 .widgetAccentable()
             outlook.when
-                .font(.system(size: 14))
+                .font(.system(size: 14 * scale))
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
