@@ -170,4 +170,14 @@ extension Season {
     public func grandPrix(inTheWeekOf bigRace: BigRace) -> Race? {
         races.first { $0.status != .cancelled && $0.day?.monday == bigRace.day.monday }
     }
+
+    /// The one of these races that is run in the week of a Grand Prix, from that Monday until it is over. The Grand
+    /// Prix leads then, so nothing counts down to the race.
+    public func sharedRace(at now: Date, of bigRaces: [BigRace], in timeZone: TimeZone) -> BigRaceOutlook? {
+        let race = bigRaces.first { race in
+            !race.isCancelled && !race.isOver(at: now) && race.day.monday.start(in: timeZone) <= now
+                && grandPrix(inTheWeekOf: race) != nil
+        }
+        return race.map { BigRaceOutlook(race: $0, now: now, timeZone: timeZone) }
+    }
 }

@@ -62,6 +62,9 @@ extension ReminderPlan {
         return notifications.first { $0.id == id }?.fireDate
     }
 
+    /// Whether the notification for this race waits, because iOS has no room for it beside those of the Grands Prix.
+    public func isWaiting(_ race: BigRace) -> Bool { waiting.contains(race.reference) }
+
     /// Whether iOS did not take the alarm for this race.
     public func isUnset(_ race: BigRace) -> Bool { unset.contains { $0.session == race.reference } }
 }
