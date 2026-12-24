@@ -84,6 +84,22 @@ struct SessionOutlookTests {
         #expect(daily.last == usual.last)
     }
 
+    /// The days are plain text in such a timeline, so there must be an entry whenever the number changes.
+    @Test(arguments: ["Europe/London", "America/New_York", "Pacific/Auckland", "America/Santiago"])
+    func aDailyTimelineCountsEachDayOnceWhereTheClocksChange(zoneID: String) {
+        let store = SeasonStore(folder: folder.url)
+        let zone = zone(zoneID)
+        // Over the days in March and April 2027 when the clocks change.
+        let daily = store.dailyOutlooks(from: date("2027-02-20T12:00:00Z"), in: zone, limit: 120)
+        for (outlook, next) in zip(daily, daily.dropFirst()) {
+            guard case .days = outlook.countdown, let countdown = outlook.countdown else { continue }
+            #expect(
+                countdown.shortText(at: outlook.now, in: zone) == countdown.shortText(at: next.now - 1, in: zone),
+                "\(outlook.now)")
+        }
+        #expect(daily.last.map { $0.now > date("2027-04-10T00:00:00Z") } == true)
+    }
+
     /// The entries of one timeline must last until iOS makes the next one, also if that is some days late.
     @Test func aDailyTimelineCoversEveryWeekOf2027() throws {
         let store = SeasonStore(folder: folder.url)

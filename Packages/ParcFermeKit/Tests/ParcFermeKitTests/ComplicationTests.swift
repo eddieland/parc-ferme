@@ -32,7 +32,7 @@ struct ComplicationTests {
         // The system counts from the real time, so this does too.
         let now = Date.now
         // In the time zone of a day that has just begun, 22 hours from now is still today.
-        let zone = state == .onTheDay ? Self.zone(where: now) : .gmt
+        let zone = [.onTheDay, .lastMinutes].contains(state) ? Self.zone(where: now) : .gmt
         var race = Race.sample(name, times: [:])
         let session = Session(kind: kind, time: time(state, now: now))
         race.sessions = [session]
@@ -68,10 +68,11 @@ struct ComplicationTests {
 
     @Test(arguments: State.allCases, sizes)
     func nothingIsCutOff(state: State, size: Size) throws {
-        for kind in [SessionKind.sprintQualifying, .qualifying, .practice1] {
+        for kind in [SessionKind.sprintQualifying, .sprint, .qualifying, .practice1] {
             let outlook = outlook(state, kind)
             // As on a watch that is awake, and always on.
             for isDimmed in [false, true] {
+                // The colours change no measure. A tinted face draws it without them.
                 let view = NextSessionComplication(outlook: outlook, shape: size.shape, colors: nil)
                     .environment(\.isLuminanceReduced, isDimmed)
                 #expect(try !isTruncated(view, in: size.area), "\(kind), always on: \(isDimmed)")
@@ -80,17 +81,16 @@ struct ComplicationTests {
         }
     }
 
-    /// The round shape shows one unit, which leaves room for it at the size of a number on a watch.
-    @Test func countsInOneUnitWhereThereIsLittleRoom() {
-        let start = Date.now + 5 * 3600
-        let next = outlook(.onTheDay, .race)
-        #expect(next.countdown != nil)
-        guard case .clock = next.countdown else {
-            Issue.record("The day itself counts with seconds, and not as \(String(describing: next.countdown))")
-            return
-        }
-        let unit = SessionOutlook.Countdown.hoursAndMinutes(to: start).shortText(at: start - 4 * 3600, in: .gmt)
-        #expect(unit.contains("4") && !unit.contains(":"))
+    /// The round shape has room for one unit, and a curved line draws only a timer or plain text.
+    @Test func countsAsEachShapeCan() throws {
+        let day = outlook(.onTheDay, .race)
+        let start = try #require(day.session?.start)
+        #expect(day.countdown == .clock(to: start))
+        #expect(day.briefCountdown == .hoursAndMinutes(to: start))
+        #expect(day.curvedHeadline == Text(timerInterval: day.now...start, countsDown: true))
+        #expect(outlook(.daysAway, .race).curvedHeadline == Text(verbatim: "88 days"))
+        #expect(outlook(.timeToBeConfirmed, .race).curvedHeadline == Text("TBC"))
+        #expect(outlook(.underWay, .race).curvedHeadline == Text("Now"))
     }
 
     @Test(arguments: Championship.allCases, sizes.filter { $0.shape == .rectangular })

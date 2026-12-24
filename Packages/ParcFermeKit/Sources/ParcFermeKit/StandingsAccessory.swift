@@ -9,6 +9,9 @@ public struct StandingsRectangular: View {
     var accent: Color?
     /// Above 1 on a large watch.
     var scale = 1.0
+    /// How far a team's name can shrink. The smallest watch is the one place where "Aston Martin" needs it below 11
+    /// points, beside a number with four digits.
+    var smallestName = 0.7
 
     public init(outlook: StandingsOutlook) {
         self.outlook = outlook
@@ -18,6 +21,7 @@ public struct StandingsRectangular: View {
         self.outlook = outlook
         self.accent = accent
         self.scale = scale
+        smallestName = 0.6
     }
 
     public var body: some View {
@@ -56,7 +60,7 @@ public struct StandingsRectangular: View {
             row.positionText
                 .gridColumnAlignment(.trailing)
             Text(outlook.championship == .drivers ? row.code : row.name)
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(smallestName)
                 .frame(maxWidth: .infinity, alignment: .leading)
             row.pointsText
                 .gridColumnAlignment(.trailing)

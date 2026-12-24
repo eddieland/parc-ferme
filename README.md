@@ -24,8 +24,9 @@ It is at an early stage. Today it has:
 
 ## Build it
 
-You need a Mac with Xcode 26.6 or later, an iOS 26 or later simulator, and
-[uv](https://docs.astral.sh/uv/) (`brew install uv`), which runs some of the lint. The other tools install themselves.
+You need a Mac with Xcode 26.6 or later, its iOS and watchOS platforms (Xcode → Settings → Components), an iOS 26 or
+later simulator, and [uv](https://docs.astral.sh/uv/) (`brew install uv`), which runs some of the lint. The other tools
+install themselves.
 
 ```sh
 make project

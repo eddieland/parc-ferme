@@ -42,6 +42,7 @@ extension PhoneLink: WCSessionDelegate {
 
     nonisolated private func pass(_ message: [String: Any]) {
         guard let choices = PhoneChoices(message: message) else { return }
-        Task { await receive(choices) }
+        // Not a `Task`: two of them can swap, and then the older message would stay.
+        DispatchQueue.main.async { self.receive(choices) }
     }
 }

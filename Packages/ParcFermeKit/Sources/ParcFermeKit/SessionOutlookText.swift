@@ -48,10 +48,14 @@ extension SessionOutlook {
         return Text(start, format: style.hour().minute())
     }
 
-    /// The headline in one unit, such as "26h", for the round and the corner complication. No seconds, also on the day.
+    /// The headline in one unit, such as "26h", for the round complication.
     var briefHeadline: Text {
-        guard case .clock(let start) = countdown else { return headline(short: true) }
-        return Self.Countdown.hoursAndMinutes(to: start).text(in: timeZone, short: true)
+        briefCountdown?.text(in: timeZone, short: true) ?? headline(short: true)
+    }
+
+    /// The countdown without seconds, also on the day.
+    var briefCountdown: Countdown? {
+        if case .clock(let start) = countdown { .hoursAndMinutes(to: start) } else { countdown }
     }
 
     /// The headline where a watch bends the text: in the corner's label and in a line around the dial. A
