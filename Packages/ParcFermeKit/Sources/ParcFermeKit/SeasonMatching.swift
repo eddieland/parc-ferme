@@ -80,6 +80,22 @@ struct SeasonRecord: Codable, Equatable {
     var dropped: [Race] = []
     /// The races that the API says are cancelled.
     var cancelled: [CancelledRace] = []
+    /// What the API has changed about the sessions' starts in the last days, oldest first.
+    var moves: [StartMove] = []
+}
+
+extension SeasonRecord {
+    /// Takes nothing for the moves if an older version of the app has saved it: the calendar itself still holds.
+    init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        version = try values.decode(Int.self, forKey: .version)
+        year = try values.decode(Int.self, forKey: .year)
+        fetchedAt = try values.decode(Date.self, forKey: .fetchedAt)
+        races = try values.decode([Race].self, forKey: .races)
+        dropped = try values.decode([Race].self, forKey: .dropped)
+        cancelled = try values.decode([CancelledRace].self, forKey: .cancelled)
+        moves = try values.decodeIfPresent([StartMove].self, forKey: .moves) ?? []
+    }
 }
 
 struct CancelledRace: Codable, Equatable {
@@ -119,6 +135,6 @@ extension SeasonRecord {
             }
             result[index].status = isCancelled ? .cancelled : .notConfirmed
         }
-        return Season(year: year, races: result, source: .api(fetchedAt))
+        return Season(year: year, races: result, source: .api(fetchedAt), moves: moves)
     }
 }

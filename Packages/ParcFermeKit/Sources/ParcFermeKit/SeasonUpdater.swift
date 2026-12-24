@@ -1,13 +1,15 @@
 import Foundation
 
-/// Fetches the season from the API, at most a few times a day, and the standings after a race or a Sprint.
+/// Fetches the season from the API, more often in a race week, and the standings after a race or a Sprint.
 ///
 /// The app and the widget extension each have one. They share the limit through the store.
 public actor SeasonUpdater {
-    /// How long to leave the API alone after an answer, near a race weekend, and after a failure.
-    static let usualWait: TimeInterval = 24 * 3600
-    static let raceWeekWait: TimeInterval = 12 * 3600
+    /// How long to leave the API alone after a failure to get the standings. For the calendar see `CheckSchedule`.
     static let failureWait: TimeInterval = 6 * 3600
+    /// After a refusal that does not say how long to wait.
+    static let refusalWait: TimeInterval = 3600
+    /// When someone opens the app within a day of a session, an answer older than this is asked for again.
+    static let openingWait: TimeInterval = 10 * 60
     /// While the result of a race or a Sprint is not there yet: on the first day, and after that.
     static let resultsWait: TimeInterval = 3 * 3600
     static let lateResultsWait: TimeInterval = 12 * 3600
@@ -34,22 +36,28 @@ public actor SeasonUpdater {
     /// share one request and its result.
     ///
     /// A caller that is cancelled does not stop it: the request may be sent already, and its answer is worth keeping.
+    ///
+    /// `isOpening` says that someone has just opened the app: within a day of a session, it then asks sooner.
     @discardableResult
-    public func refresh(_ subject: SeasonStore.Subject = .calendar) async -> Bool {
+    public func refresh(_ subject: SeasonStore.Subject = .calendar, isOpening: Bool = false) async -> Bool {
         if let task = running[subject] { return await task.value }
-        let task = Task { await refreshIfDue(subject) }
+        let task = Task { await refreshIfDue(subject, isOpening: isOpening) }
         running[subject] = task
         defer { running[subject] = nil }
         return await task.value
     }
 
-    private func refreshIfDue(_ subject: SeasonStore.Subject) async -> Bool {
+    private func refreshIfDue(_ subject: SeasonStore.Subject, isOpening: Bool) async -> Bool {
         let start = now()
         if subject == .standings, !store.standingsAreDue(at: start) { return false }
+        let schedule = store.checkSchedule(around: start)
+        let failureWait = subject == .calendar ? schedule.failureWait(at: start) : Self.failureWait
         // Noted before asking, so that a crash or a second caller cannot cause more requests.
-        guard store.startAttempt(SeasonStore.Attempt(date: start, wait: Self.failureWait), for: subject) else {
-            return false
-        }
+        guard
+            store.startAttempt(
+                SeasonStore.Attempt(date: start, wait: failureWait), for: subject,
+                soonest: isOpening && schedule.isNear(at: start) ? Self.openingWait : .infinity)
+        else { return false }
 
         let (hasNews, wait) =
             switch subject {
@@ -61,12 +69,13 @@ public actor SeasonUpdater {
     }
 
     /// How long to leave the API alone after this error. If the server says how long, that is noted for every subject.
-    private func wait(after error: any Error, at now: Date) -> TimeInterval {
+    private func wait(after error: any Error, at now: Date, usually usual: TimeInterval) -> TimeInterval {
         if let error = error as? URLError {
             return Self.neverLeftTheDevice.contains(error.code) ? 0 : Self.noAnswerWait
         }
         if error.retryAfter > 0 { store.noteRefusal(SeasonStore.Attempt(date: now, wait: error.retryAfter)) }
-        return max(Self.failureWait, error.retryAfter)
+        if case .refused(429, nil) = error as? JolpicaClient.Failure { return max(usual, Self.refusalWait) }
+        return max(usual, error.retryAfter)
     }
 
     /// Returns whether there is news, and how long to leave the API alone now.
@@ -83,7 +92,7 @@ public actor SeasonUpdater {
             }
             return (hasNews, now < last.end + 86400 ? Self.resultsWait : Self.lateResultsWait)
         } catch {
-            return (false, wait(after: error, at: now))
+            return (false, wait(after: error, at: now, usually: Self.failureWait))
         }
     }
 
@@ -110,27 +119,34 @@ public actor SeasonUpdater {
     /// Returns whether an answer was saved, and how long to leave the API alone now.
     private func fetchCalendar(at now: Date) async -> (hasNews: Bool, wait: TimeInterval) {
         let year = store.yearToFetch(at: now)
+        let failureWait = store.checkSchedule(around: now).failureWait(at: now)
+        // To find out what the answer changes.
+        let old = store.record(year: year)
+        let before = store.season(year: year)
         var record: SeasonRecord?
         do {
             let races = try await client.races(year: year, now: now)
             if !races.isEmpty {
-                let new = SeasonRecord.updated(store.record(year: year), year: year, races: races, at: now)
-                guard store.save(new, from: now) else { return (false, Self.failureWait) }
+                var new = SeasonRecord.updated(old, year: year, races: races, at: now)
+                new.noteMoves(since: before, old, published: store.publishedRaces(year: year))
+                guard store.save(new, from: now) else { return (false, failureWait) }
                 record = new
             }
         } catch {
-            return (false, wait(after: error, at: now))
+            return (false, wait(after: error, at: now, usually: failureWait))
         }
 
-        var wait = Self.usualWait
-        if let next = store.nextSession(after: now), next.isWithin(days: 4, of: now) { wait = Self.raceWeekWait }
+        // By the new times.
+        let schedule = store.checkSchedule(around: now)
+        var wait = schedule.wait(at: now)
         if var record, isMissingAnUpcomingRace(year: year, at: now) {
             // Without this answer the race is only "not confirmed", which can wait until the next time.
             do {
                 record.cancelled = try await client.cancelledRaces(year: year, now: now)
+                record.noteMoves(since: before, old, published: store.publishedRaces(year: year))
                 _ = store.save(record, from: now)
             } catch {
-                if error.retryAfter > 0 { wait = max(wait, self.wait(after: error, at: now)) }
+                if error.retryAfter > 0 { wait = max(wait, self.wait(after: error, at: now, usually: failureWait)) }
             }
         }
         return (record != nil, wait)
@@ -154,12 +170,5 @@ extension Error {
         } else {
             0
         }
-    }
-}
-
-extension NextSession {
-    fileprivate func isWithin(days: Double, of now: Date) -> Bool {
-        let date = start ?? session.time.day(in: .gmt).start(in: .gmt)
-        return date.timeIntervalSince(now) < days * 24 * 3600
     }
 }

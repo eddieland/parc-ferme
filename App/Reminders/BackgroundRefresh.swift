@@ -12,13 +12,10 @@ enum BackgroundRefresh {
         return id
     }()
 
-    /// The calendar changes rarely, and `SeasonUpdater` asks the API once or twice a day at most.
-    private static let wait: TimeInterval = 12 * 3600
-
-    /// Asks for the next one. It takes the place of an earlier request.
+    /// Asks for the next one, for when the calendar is due again. It takes the place of an earlier request.
     static func schedule() {
         let request = BGAppRefreshTaskRequest(identifier: id)
-        request.earliestBeginDate = .now.addingTimeInterval(wait)
+        request.earliestBeginDate = SeasonStore.shared.nextFetch(after: .now)
         // It fails in the simulator, and where Background App Refresh is off: the settings screen says that.
         try? BGTaskScheduler.shared.submit(request)
     }
@@ -31,6 +28,7 @@ enum BackgroundRefresh {
             await reminders.sync()
             WidgetCenter.shared.reloadAllTimelines()
         }
+        schedule()  // Again, by the answer.
         if await fetch(.standings) { WidgetCenter.shared.reloadAllTimelines() }
         await WatchLink.shared.send()
     }

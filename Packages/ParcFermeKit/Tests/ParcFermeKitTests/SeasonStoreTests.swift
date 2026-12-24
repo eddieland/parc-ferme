@@ -243,18 +243,6 @@ struct SeasonUpdaterTests {
         #expect(store.nextFetch(after: now) == now + 6 * 3600)
     }
 
-    @Test func asksTwiceADayNearARace() async {
-        let device = Device("2030-03-08T00:00:00Z", published: published)
-        device.serve(2030, [spring, summer, autumn])
-        await device.updater.refresh()
-        device.now += 12 * hour - 1
-        await device.updater.refresh()
-        #expect(device.server.requests.count == 1)
-        device.now += 1
-        await device.updater.refresh()
-        #expect(device.server.requests.count == 2)
-    }
-
     @Test(
         arguments: [(nil, 6 * hour), ("60", 6 * hour), ("90000", 25 * hour), ("99999999999", 7 * 24 * hour)]
             as [(String?, TimeInterval)])

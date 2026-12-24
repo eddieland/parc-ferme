@@ -70,10 +70,14 @@ public struct SeasonStore: Sendable {
     }
 
     func season(year: Int) -> Season? {
-        let calendar = published.last { $0.year == year }
-        if let record = record(year: year) { return record.season(published: calendar?.races ?? []) }
-        return calendar.map { Season(year: year, races: $0.races, source: .bundled($0.published)) }
+        if let record = record(year: year) { return record.season(published: publishedRaces(year: year)) }
+        return published.last { $0.year == year }.map { calendar in
+            Season(year: year, races: calendar.races, source: .bundled(calendar.published))
+        }
     }
+
+    /// The races of the calendar in the app, or none if it has another year.
+    func publishedRaces(year: Int) -> [Race] { published.last { $0.year == year }?.races ?? [] }
 
     // MARK: Files
 
@@ -147,11 +151,20 @@ public struct SeasonStore: Sendable {
 
     /// Notes this attempt if enough time has passed since the last one. Returns whether the API may be asked now.
     ///
+    /// After an answer, `soonest` can shorten the wait: that is for someone who looks at the app. It never does after a
+    /// failure, or when the server said how long to wait.
+    ///
     /// The app and the widget extension both ask, so the check and the note happen under a file lock. The lock is held
     /// only for that and never during a request: iOS ends an app that is suspended with a lock in the App Group.
-    func startAttempt(_ attempt: Attempt, for subject: Subject = .calendar) -> Bool {
+    func startAttempt(
+        _ attempt: Attempt, for subject: Subject = .calendar, soonest: TimeInterval = .infinity
+    ) -> Bool {
         withLock {
-            let notes = [lastAttempt(for: subject), lastRefusal].compactMap(\.self)
+            var last = lastAttempt(for: subject)
+            if subject == .calendar, let note = last, note.date == record(year: yearToFetch(at: note.date))?.fetchedAt {
+                last = Attempt(date: note.date, wait: min(note.wait, soonest))
+            }
+            let notes = [last, lastRefusal].compactMap(\.self)
             guard notes.allSatisfy({ $0.allowsAnother(at: attempt.date) }) else { return false }
             // If it cannot be noted, nothing would limit the requests, so there are none.
             return (try? write(attempt, subject.note)) != nil
@@ -180,9 +193,10 @@ public struct SeasonStore: Sendable {
         return flock(file, LOCK_EX) == 0 && work()
     }
 
-    /// When a widget should next try to fetch: once that is allowed again, but not before a few hours have passed.
+    /// When a widget, or the app in the background, should next try to fetch: once that is allowed again, but not all
+    /// the time while the device is offline.
     public func nextFetch(after now: Date) -> Date {
-        let soonest = now + SeasonUpdater.failureWait
+        let soonest = now + checkSchedule(around: now).failureWait(at: now)
         return lastAttempt.map { max($0.date + $0.wait, soonest) } ?? soonest
     }
 

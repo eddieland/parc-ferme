@@ -43,7 +43,7 @@ struct WatchHome: View {
         .task(id: Trigger(phase: scenePhase, choices: choices)) {
             guard scenePhase == .active else { return }
             read()
-            if await SeasonUpdater.live.refresh() {
+            if await SeasonUpdater.live.refresh(isOpening: true) {
                 read()
                 WidgetCenter.shared.reloadAllTimelines()
                 WidgetCenter.shared.invalidateRelevance(ofKind: SessionOutlook.widgetKind)

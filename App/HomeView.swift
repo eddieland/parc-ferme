@@ -93,7 +93,7 @@ struct HomeView: View {
             guard scenePhase == .active else { return }
             isFetching = true
             defer { isFetching = false }
-            if await SeasonUpdater.live?.refresh() == true {
+            if await SeasonUpdater.live?.refresh(isOpening: true) == true {
                 season = SeasonStore.shared.season(at: .now)
                 WidgetCenter.shared.reloadAllTimelines()
             }
