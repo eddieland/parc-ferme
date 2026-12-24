@@ -415,6 +415,13 @@ What AlarmKit does, from Apple's documentation unless marked as tried:
 
 ## Notes for PR 7
 
+- **Read `.claude/skills/native-watch` first.** It has Apple's guidance for watchOS 27, the sizes and budgets, a
+  checklist, and what in the accessory views is not ready for the watch yet. It was written before there was a watch
+  app: correct it with what you find.
+- **Where the data comes from, a proposal:** the watch fetches for itself, and the iPhone sends the theme and the
+  planned alarms. Apple says that WatchConnectivity must not be the only way.
+- **To ask the owner:** the watch cuts the icon to a circle, where the car and the painted name only just fit. The car
+  alone would be clearer.
 - **`StandingsRectangular` uses only what watchOS has.** The model, the client, the schedule and the store build for it
   too.
 

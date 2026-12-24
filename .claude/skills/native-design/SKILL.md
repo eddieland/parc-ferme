@@ -9,7 +9,8 @@ description: >-
 # Native design
 
 The rules come from Apple's guidelines, linked below, and from what the owner asked for. The theme brings the colour and
-the drawn car. Everything else should feel like part of iOS.
+the drawn car. Everything else should feel like part of iOS. For Apple Watch, read
+[native-watch](../native-watch/SKILL.md) as well.
 
 ## Widgets
 
