@@ -43,7 +43,7 @@ struct HomeView: View {
                 }
             }
             .toolbar {
-                // On the theme's field. The settings and the standings have the system's background, and the other tint.
+                // On the theme's field. The settings and the standings have the system's background and the other tint.
                 let accent = themes.theme.onScreen(in: colorScheme).accent
                 ToolbarItem(placement: .topBarLeading) {
                     NavigationLink(value: Screen.settings) {
