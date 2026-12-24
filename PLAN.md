@@ -184,7 +184,8 @@ From the team marks (Look, part 7), 2026-12-24. Defaults, unless marked as asked
 - **Left grey on purpose:** the sources do not agree on Brabham-Repco and BRM. Tobacco sponsors gave most of the colours
   of Team Lotus from 1970, McLaren from 1974 to 2005, Williams in the 1990s and others. A team keeps its pattern in the
   seasons without a colour.
-- **Asked for: Cooper-Climax is grey too,** though both sources say green for the works team. A line would change that.
+- **Cooper-Climax is still grey,** though both sources say green for the works team: the owner has not decided on it
+  yet. One line would change that.
 - **Asked for:** Alpine stays pink and Mercedes teal, though they are sponsors' colours too.
 - **The sources name a colour in words,** and the shade is ours. Both are lists in Wikipedia that ask for more
   citations.
