@@ -118,7 +118,9 @@ public struct NextSessionInline: View {
         } else if outlook.countdown != nil {
             Text("\(outlook.title) in \(outlook.headline(short: true))")
         } else {
-            Text("\(outlook.title): \(outlook.headline)")
+            // "Sprint Qualifying: Under way" is cut off at its end, so "Now". Short for "Not confirmed" is "TBC", which
+            // says less.
+            Text("\(outlook.title): \(outlook.headline(short: outlook.isUnderWay))")
         }
     }
 }

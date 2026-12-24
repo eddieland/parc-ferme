@@ -171,6 +171,7 @@ From the flags (Look, part 5), 2026-12-23.
 From PR 4, part 2, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
 - **Asked for:** the banner stands for the next race on top of the list, so there is no second countdown.
+- **While a session is on, the banner's small line says so,** in the widgets' words. The large line is the theme's.
 - **The list starts with the race that is next.** Races that are over have a section of their own below, the latest
   first, with only a name and dates. So the list opens at now without scrolling by itself.
 - **One rule for the night:** `nightName` gives "Saturday night" for a time before 5 AM. `nightText` uses it, and so do

@@ -203,7 +203,7 @@ private struct SeasonList: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             if showsWidgetHint {
-                Text("To add the widget, touch and hold the Home Screen, then tap Edit.")
+                Text("To add the widget, touch and hold the Home Screen, then tap the brush and Add Widget.")
                     .font(.footnote)
                     .fontWeight(.regular)
             }

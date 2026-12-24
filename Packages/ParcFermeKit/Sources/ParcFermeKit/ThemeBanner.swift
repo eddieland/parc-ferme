@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The theme's line, when the next race is, and the car, for the top of the app's home screen.
+/// The theme's line, the session that is on or else when the next race is, and the car: the top of the app's home
+/// screen.
 public struct ThemeBanner: View {
     let theme: Theme
     let season: Season
@@ -17,7 +18,7 @@ public struct ThemeBanner: View {
             // Whichever is later: `now` is newer when the app comes back to the front.
             let date = max(now, timeline.date)
             let outlook = Self.outlook(of: season, at: date)
-            BannerCard(theme: theme, stage: outlook.stage, detail: Self.countdown(to: outlook.session, at: date))
+            BannerCard(theme: theme, stage: outlook.stage, detail: Self.detail(of: outlook, at: date))
         }
     }
 
@@ -26,6 +27,14 @@ public struct ThemeBanner: View {
         of season: Season, at now: Date, in timeZone: TimeZone = .current
     ) -> SessionOutlook {
         KnownSeasons(seasons: [season]).outlook(at: now, in: timeZone)
+    }
+
+    /// The session that is on, as in the widgets, or else when the race is.
+    nonisolated static func detail(
+        of outlook: SessionOutlook, at now: Date, in timeZone: TimeZone = .current
+    ) -> String {
+        if outlook.isUnderWay { return String(localized: "\(String(localized: outlook.title)) under way") }
+        return countdown(to: outlook.session, at: now, in: timeZone)
     }
 
     /// When the race is, in calendar days where the viewer is.
