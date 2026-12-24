@@ -95,7 +95,7 @@ struct WeekendCard: View {
             } else if item.state == .next {
                 // The next one, while another is under way.
                 AccentFill.shape
-                    .strokeBorder(hasBackground ? theme.accent : .primary, lineWidth: 1.5)
+                    .strokeBorder(hasBackground ? theme.accent : .primary.opacity(0.5), lineWidth: 1.5)
                     .widgetAccentable()
             }
         }
@@ -119,7 +119,7 @@ struct AccentFill: View {
     var body: some View {
         // Where the system colours the widget, the text keeps its own colour, so the fill must stay pale behind it.
         Self.shape
-            .fill(hasBackground ? theme.accent : Color.primary.opacity(0.22))
+            .fill(hasBackground ? theme.accent : Color.primary.opacity(0.3))
             .widgetAccentable()
     }
 }

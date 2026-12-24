@@ -20,8 +20,7 @@ private struct CalendarView: View {
     let entry: OutlookEntry<SeasonOutlook>
 
     @Environment(\.widgetFamily) private var family
-    // As in the next-session widget.
-    @Environment(\.showsWidgetContainerBackground) private var hasBackground
+    @HasBackground private var hasBackground
 
     var body: some View {
         CalendarCard(

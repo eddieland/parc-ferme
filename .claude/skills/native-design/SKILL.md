@@ -38,8 +38,8 @@ the drawn car. Everything else should feel like part of iOS.
 The system takes the background away and puts glass or a tint there. That is where a widget gets Liquid Glass: do not
 draw it yourself.
 
-- Put the background in `containerBackground(for: .widget)`, and read `showsWidgetContainerBackground`. Without it, use
-  `.primary` and no theme colours, shadows or patterns.
+- Put the background in `containerBackground(for: .widget)`. Where `@HasBackground` is false, use `.primary`, and no
+  theme colours, shadows or patterns. A drawn preview cannot show this: look at a real Home Screen.
 - Mark the one or two things that matter most with `widgetAccentable()`.
 - A filled shape turns into one flat colour, so its fill must be pale or its text disappears.
 - Pictures need `widgetAccentedRenderingMode`.

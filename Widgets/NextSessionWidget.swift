@@ -22,8 +22,7 @@ struct NextSessionView: View {
     let entry: OutlookEntry<SessionOutlook>
 
     @Environment(\.widgetFamily) private var family
-    // Tinted and clear Home Screens and StandBy remove the background.
-    @Environment(\.showsWidgetContainerBackground) private var hasBackground
+    @HasBackground private var hasBackground
 
     var body: some View {
         content

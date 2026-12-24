@@ -377,6 +377,7 @@ What AlarmKit does, from Apple's documentation unless marked as tried:
 - Read the theme with `ThemeStore.shared.theme` when making a timeline entry, as `OutlookProvider` does.
 - Use `ThemeBackground` in `containerBackground`, and `ThemeCar` where there is room. On a square widget the pattern is
   at the bottom, so keep text at the top; on a wide one it is on the right, so keep text on the left.
-- Put `theme.text` and `theme.accent` only on `theme.field`. Where `showsWidgetContainerBackground` is false (tinted and
-  clear Home Screens, StandBy), use `.primary`: some themes have dark text.
+- Put `theme.text` and `theme.accent` only on `theme.field`. Without a background (`@HasBackground` in the widgets:
+  tinted and clear Home Screens, StandBy), use `.primary`. `showsWidgetContainerBackground` alone is not enough: it can
+  be true on a clear Home Screen, where a filled shape then hides its text.
 - The app's theme screen previews the widget with `NextSessionCard`, the same view the widget uses. Keep it that way.

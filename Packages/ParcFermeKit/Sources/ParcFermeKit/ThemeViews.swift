@@ -25,8 +25,9 @@ public struct ThemeBackground: View {
             guard let pattern = theme.pattern, !textSize.isAccessibilitySize else { return }
             var area = size
             if isForWeekend {
-                // As in a wide card of the same width.
-                area.height = size.width * ThemePattern.size.height / ThemePattern.size.width
+                // As in a wide card, but a little smaller, so that it starts to the right of the text.
+                area.width = size.width * 0.88
+                area.height = area.width * ThemePattern.size.height / ThemePattern.size.width
                 fade(&context, size: size, from: (.black, Self.headerHeight * 0.8), to: (.clear, Self.headerHeight))
             } else if size.width < size.height * 1.5 {
                 fade(&context, size: size, from: (.clear, size.height * 0.6), to: (.black, size.height * 0.95))
@@ -34,7 +35,7 @@ public struct ThemeBackground: View {
             // Fill the space, keeping the right edge and the middle of the pattern in view.
             let scale = max(area.width / ThemePattern.size.width, area.height / ThemePattern.size.height)
             context.translateBy(
-                x: area.width - ThemePattern.size.width * scale,
+                x: size.width - ThemePattern.size.width * scale,
                 y: (area.height - ThemePattern.size.height * scale) / 2)
             context.scaleBy(x: scale, y: scale)
             context.opacity = pattern.opacity
