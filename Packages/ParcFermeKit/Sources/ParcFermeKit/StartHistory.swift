@@ -66,16 +66,20 @@ struct EarlierStart: Hashable, Sendable {
 }
 
 extension [StartMove] {
+    /// The moves of each session whose latest one is still news. The earlier ones say where it came from.
+    func news(at now: Date) -> [StartMove] {
+        let sessions = Set(filter { $0.isNews(at: now) }.map(\.session))
+        return filter { sessions.contains($0.session) }
+    }
+
     /// The last time that this session had and has no more.
     func earlierStart(of session: Session, in race: Race, year: Int) -> EarlierStart? {
-        let move = last { move in
-            move.session.kind == session.kind && move.session.year == year && move.session.race == race.name
-                && move.session.circuitID == race.circuitID && move.from.date != nil
-                && move.from.date != session.time.start
-        }
-        return move.flatMap { move in
-            move.from.date.map { EarlierStart(start: $0, until: move.noticed + StartMove.newsTime) }
-        }
+        let reference = SessionReference(year: year, race: race, kind: session.kind)
+        let moves = filter { $0.session == reference }
+        guard let start = moves.compactMap(\.from.date).last(where: { $0 != session.time.start }),
+            let latest = moves.last
+        else { return nil }
+        return EarlierStart(start: start, until: latest.noticed + StartMove.newsTime)
     }
 }
 
@@ -132,7 +136,7 @@ extension SeasonRecord {
     ///   - published: the calendar in the app for this year.
     mutating func noteMoves(since before: Season?, _ old: SeasonRecord?, published: [Race]) {
         let season = season(published: published)
-        let known = (old?.moves ?? []).filter { $0.isNews(at: fetchedAt) }.map { move in
+        let known = (old?.moves ?? []).news(at: fetchedAt).map { move in
             var move = move
             move.session = season.current(move.session) ?? move.session
             return move

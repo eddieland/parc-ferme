@@ -48,15 +48,17 @@ public struct ThemeBanner: View {
         }
     }
 
-    /// Now, then each local midnight and each start or usual end of a session, until the season is over.
+    /// Now, then each local midnight, each start or usual end of a session, and the end of the news about a start that
+    /// has moved, until the season is over.
     ///
     /// Not isolated, because SwiftUI does not promise to read a schedule on the main actor.
     nonisolated static func changes(
         in season: Season, from now: Date, in timeZone: TimeZone = .current
     ) -> UnfoldFirstSequence<Date> {
         sequence(first: now) { date in
-            outlook(of: season, at: date, in: timeZone).session.map { session in
-                min(session.until, Day(date, in: timeZone).end(in: timeZone))
+            let outlook = outlook(of: season, at: date, in: timeZone)
+            return outlook.session.map { session in
+                min(session.until, Day(date, in: timeZone).end(in: timeZone), outlook.nextChange ?? .distantFuture)
             }
         }
     }

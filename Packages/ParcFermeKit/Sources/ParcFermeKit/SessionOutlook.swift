@@ -31,8 +31,6 @@ public struct SessionOutlook: Equatable, Sendable {
     public let content: Content
     /// Where the calendar with this session comes from, and so when it was last checked.
     var source: Season.Source?
-    /// For VoiceOver: see `spokenWhen`.
-    var hidesMove = false
 
     /// The session to show, whether it is still to come or under way.
     public var session: NextSession? {
@@ -85,11 +83,11 @@ public struct SessionOutlook: Equatable, Sendable {
         }
         // The day before: "Tomorrow", and another way of counting, or none without a time.
         if isConfirmed || session.start != nil { changes.append(day.adding(days: -1).start(in: timeZone)) }
-        // The day itself: "Today", and seconds.
-        if session.start != nil { changes.append(day.start(in: timeZone)) }
+        // The day itself: "Today", seconds, and when the calendar was last checked. Then the end of that day.
+        changes += [day.start(in: timeZone), day.end(in: timeZone)]
         // A start that has moved is no news any more.
         changes += session.race.sessions.compactMap { session in
-            session.earlier.flatMap { $0.until < session.time.start ?? .distantFuture ? $0.until : nil }
+            session.earlier.map { min($0.until, session.time.start ?? $0.until) }
         }
         return changes.filter { $0 > now }.min()
     }

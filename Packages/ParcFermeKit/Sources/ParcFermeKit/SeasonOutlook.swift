@@ -92,7 +92,7 @@ extension SessionOutlook {
 
     /// The start that this session had before, while that is news.
     func movedFrom(_ session: Session) -> Date? {
-        session.earlier.flatMap { now < $0.until ? $0.start : nil }
+        session.earlier.flatMap { now < min($0.until, session.time.start ?? $0.until) ? $0.start : nil }
     }
 
     /// Every session of this race, in order.

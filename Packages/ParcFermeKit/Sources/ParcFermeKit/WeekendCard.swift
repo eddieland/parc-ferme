@@ -106,7 +106,7 @@ struct WeekendCard: View {
             Text(item.session.kind.name)
                 .fontWeight(isCurrent ? .semibold : .regular)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            item.timeText(in: outlook.timeZone, oldFont: .footnote)
+            item.timeText(in: outlook.timeZone, isCompact: true, oldFont: .footnote)
                 .fontWeight(.semibold)
                 .monospacedDigit()
                 // With the old time it is long, and the name leaves room.

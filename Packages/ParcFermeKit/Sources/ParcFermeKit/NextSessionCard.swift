@@ -145,9 +145,9 @@ public struct NextSessionCard: View {
                 if let brief = outlook.briefCheckOfToday, check != nil {
                     let event = Text(race.name.replacing(" Grand Prix", with: "")).fontWeight(.semibold)
                     Text("\(event) \(brief)").font(.caption2)
-                } else {
-                    name.font(.subheadline)
                 }
+                // The longest names leave no room for the check.
+                name.font(.subheadline)
             }
         } else {
             name.font(.subheadline)

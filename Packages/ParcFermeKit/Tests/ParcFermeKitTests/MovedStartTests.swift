@@ -49,9 +49,16 @@ struct MovedStartTests {
         #expect(try Self.race(in: season.outlook(at: end, in: .gmt)).movedFrom == nil)
     }
 
-    @Test func aStartThatIsBackHasNoOldOne() throws {
-        let season = Self.season(Self.old)
-        #expect(try Self.race(in: season.outlook(at: date("2030-05-04T09:00:00Z"), in: .gmt)).movedFrom == nil)
+    /// It moved, and moved back: what does not hold any more is the time in between.
+    @Test func aStartThatIsBackShowsTheOneInBetween() throws {
+        let first = Self.season(Self.old)
+        let second = StartMove(
+            session: first.moves[0].session, from: .at(date("2030-05-05T11:00:00Z")),
+            noticed: date("2030-05-04T08:30:00Z"))
+        let season = Season(year: 2030, races: first.races, source: first.source, moves: first.moves + [second])
+        #expect(
+            try Self.race(in: season.outlook(at: date("2030-05-04T09:00:00Z"), in: .gmt)).movedFrom
+                == date("2030-05-05T11:00:00Z"))
     }
 
     @Test func theLatestOldStartCounts() throws {
@@ -92,10 +99,14 @@ struct MovedStartTests {
         #expect(outlook.checkOfToday == Text("Not checked yet"))
     }
 
-    /// On the smallest iPhone, with the longest name, and also from another day, which makes the longest text.
-    @Test(arguments: [ComplicationTests.State.daysAway, .dayBefore, .onTheDay, .timeToBeConfirmed], [2.0, 30])
-    func nothingIsCutOff(state: ComplicationTests.State, hours: Double) throws {
-        let outlook = try Self.moved(ComplicationTests.outlook(state, .sprintQualifying), hours: hours)
+    /// On the smallest iPhone and watch, with the longest name. The old start was on the same day, on another one, or a
+    /// week before, and the calendar was checked today, on another day, or never.
+    @Test(
+        arguments: [ComplicationTests.State.daysAway, .dayBefore, .onTheDay, .notConfirmed, .timeToBeConfirmed],
+        [(hours: 2.0, checked: 0.0), (30, 24), (-168, 240), (-0.5, .infinity)])
+    func nothingIsCutOff(state: ComplicationTests.State, old: (hours: Double, checked: Double)) throws {
+        let outlook = try Self.moved(
+            ComplicationTests.outlook(state, .sprintQualifying), hours: old.hours, checked: old.checked)
         let cards: [(size: NextSessionCard.Size, area: CGSize)] = [
             (.small, CGSize(width: 116, height: 116)), (.medium, CGSize(width: 289, height: 116)),
             (.large, CGSize(width: 289, height: 292)),
@@ -104,24 +115,67 @@ struct MovedStartTests {
             let view = NextSessionCard(outlook: outlook, theme: .lime, size: card.size)
             #expect(try !isTruncated(view, in: card.area), "\(card.size)")
         }
-        // The smallest watch.
         #expect(
             try !isTruncated(WatchNextSession(outlook: outlook, theme: .lime), in: CGSize(width: 142, height: 150)))
         #expect(try !isTruncated(NextSessionRectangular(outlook: outlook), in: CGSize(width: 150, height: 57)))
     }
 
-    /// The same, with a session that started so many hours later until it moved.
-    static func moved(_ outlook: SessionOutlook, hours: Double) throws -> SessionOutlook {
+    /// Each place shows the old start and the last check, and the strike-through is there.
+    @Test func everyPlaceSaysIt() throws {
+        let plain = ComplicationTests.outlook(.onTheDay, .race)
+        let moved = try Self.moved(plain, hours: 2, checked: nil)
+        let checked = try Self.moved(plain, hours: nil, checked: 0)
+        func differ(_ view: (SessionOutlook) -> some View, _ other: SessionOutlook, _ area: CGSize) throws -> Bool {
+            func draw(_ outlook: SessionOutlook) throws -> [Pixel] {
+                // The countdown runs on between two drawings.
+                try pixels(of: view(outlook).frame(width: area.width, height: area.height))
+            }
+            for _ in 0..<3 {
+                let before = try draw(plain)
+                let changed = try draw(other)
+                let after = try draw(plain)
+                if before == after { return before != changed }
+            }
+            return false
+        }
+        for size in [NextSessionCard.Size.small, .medium, .large] {
+            let area = CGSize(width: size == .small ? 138 : 306, height: size == .large ? 322 : 138)
+            func card(_ outlook: SessionOutlook) -> some View {
+                NextSessionCard(outlook: outlook, theme: .lime, size: size)
+            }
+            #expect(try differ(card, moved, area), "\(size)")
+            #expect(try differ(card, checked, area), "\(size)")
+        }
+        func watch(_ outlook: SessionOutlook) -> some View { WatchNextSession(outlook: outlook, theme: .lime) }
+        #expect(try differ(watch, moved, CGSize(width: 162, height: 170)))
+        #expect(try differ(watch, checked, CGSize(width: 162, height: 170)))
+        #expect(
+            try differ({ NextSessionRectangular(outlook: $0) }, moved, CGSize(width: 170, height: 60)))
+
+        let session = Session(kind: .race, time: .at(date(Self.old)))
+        let old = session.oldTimeText(date("2030-05-05T14:00:00Z"), in: .gmt)
+        let same = Text(date("2030-05-05T14:00:00Z"), format: Date.FormatStyle(timeZone: .gmt).hour().minute())
+        #expect(try pixels(of: old) != pixels(of: same.fontWeight(.regular)))
+        #expect(try pixels(of: old) == pixels(of: same.fontWeight(.regular).strikethrough()))
+    }
+
+    /// The same, with a session that started so many hours later until it moved, and a calendar that was checked so
+    /// many hours ago. An infinite number is a calendar that was never checked.
+    static func moved(_ outlook: SessionOutlook, hours: Double?, checked: Double? = 0) throws -> SessionOutlook {
         let next = try #require(outlook.session)
         var session = next.session
-        let start = session.time.start ?? outlook.now
-        session.earlier = EarlierStart(start: start + hours * 3600, until: outlook.now + 86400)
+        session.earlier = hours.map { hours in
+            EarlierStart(
+                start: (session.time.start ?? outlook.now) + hours * 3600, until: outlook.now + 86400)
+        }
         var race = next.race
-        race.sessions = [session]
+        race.sessions = race.sessions.map { $0.kind == session.kind ? session : $0 }
         var moved = SessionOutlook(
             now: outlook.now, timeZone: outlook.timeZone,
             content: .next(NextSession(race: race, session: session, until: next.until)))
-        moved.source = .api(outlook.now)
+        moved.source = checked.map { checked in
+            checked.isFinite ? .api(outlook.now - checked * 3600) : .bundled(Day("2029-12-01")!)
+        }
         return moved
     }
 }

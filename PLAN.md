@@ -320,17 +320,20 @@ From the start that has moved, 2026-12-24. Defaults, unless marked as asked for 
   twice a day.
 - **The API is asked for the next season** from a day after the last session, which can be late too.
 - **Asked for: the old time is struck through beside the new one for a while.** That is a week from the moment this
-  device noticed, at most until the session starts. It has its day too if that was another one. After two moves it is
-  the latest time that no longer holds. VoiceOver says "moved from". It is in the Home Screen widgets, the wide Lock
-  Screen shape and complication, the watch app and the app's race screen. The round, corner and one-line shapes have no
-  room for it.
-- **The new time is never cut off.** Where both do not fit, the day gets shorter first: "Fri" for "Tomorrow" or for
-  "Fri, Mar 12". Then the text gets smaller. A test draws the longest case in every card, on the smallest iPhone and
-  watch.
+  device noticed the latest move, at most until the session starts. It has its day too if that was another one, and its
+  date if that was a week or more away, because the weekday could be the same. After two moves it is the latest time
+  that no longer holds. VoiceOver says "moved from". It is in the Home Screen widgets, the wide Lock Screen shape and
+  complication, the watch app and the app's race screen. The round, corner and one-line shapes have no room for it.
+- **The new time always has its place,** and no text gets smaller than 11 points on the iPhone for the old one. Without
+  room the day gets shorter first: "Fri" for "Tomorrow". Then only what is different stays of the old start, its time or
+  its day, and then nothing. A weekday alone stands only where the days are counted or for one of the next six days. A
+  test draws the longest cases in every card, on the smallest iPhone and watch.
 - **Asked for: when the time was last checked, on the day of the session.** It has a line of its own in the widgets and
   in the watch app. In the medium widget it takes the place of the town, and in the small one too if there is no room
-  for the line, at the narrowest with a tick for the word "Checked". The app's race screen always has it. The Lock
-  Screen shapes and the complications have no room.
+  for the line, with a tick for the word "Checked" if need be. On the smallest iPhone the longest race names leave no
+  room for it. The app's race screen always has it. The Lock Screen shapes and the complications have no room.
+- **Known limit:** "Checked" is about the calendar as a whole. If the API has only the date of a session and its time
+  comes from the calendar in the app, that time was not confirmed by the check.
 
 From the checks step, 2026-12-23. Asked for: strict and consistent checks, chosen by trying them on this code. Thirteen
 mistakes that an agent could make here were planted, to see which tool finds which.

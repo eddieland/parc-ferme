@@ -214,6 +214,8 @@ struct SessionOutlookTests {
                 "2030-05-03T15:00 race, hours, Tomorrow, nearlyOff",
                 "2030-05-04T04:00 race, clock, Today, uncovered",
                 "2030-05-05T03:00 race under way, -, -, uncovered",
+                // Midnight in New York, when the last check is no longer today's.
+                "2030-05-05T04:00 race under way, -, -, uncovered",
                 "2030-05-05T05:00 waiting for 2031, -, -, covered",
             ])
     }
@@ -231,14 +233,17 @@ struct SessionOutlookTests {
         }
     }
 
-    /// Its car stays covered and it is never counted down to, so only the race itself brings a change.
+    /// Its car stays covered and it is never counted down to, so only its own day brings a change: the cards then say
+    /// when the calendar was last checked.
     @Test func anUnconfirmedRaceHasNoIdleEntries() {
         var race = weekend
         race.status = .notConfirmed
         race.sessions = [Session(kind: .race, time: .toBeConfirmed(Day("2030-05-05")!))]
         let next = NextSession(race: race, session: race.sessions[0], until: date("2030-05-06T00:00:00Z"))
         let outlook = SessionOutlook(now: date("2030-04-01T09:00:00Z"), timeZone: .gmt, content: .next(next))
-        #expect(outlook.nextChange == next.until)
+        #expect(outlook.nextChange == date("2030-05-05T00:00:00Z"))
+        let onTheDay = SessionOutlook(now: date("2030-05-05T00:00:00Z"), timeZone: .gmt, content: .next(next))
+        #expect(onTheDay.nextChange == next.until)
     }
 
     // MARK: Sessions under way and the end of the season

@@ -113,7 +113,7 @@ public struct WatchSessionRow: View {
             let layout =
                 textSize > .xLarge ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(spacing: 6))
             layout {
-                item.timeText(in: timeZone)
+                item.timeText(in: timeZone, isCompact: true)
                     .monospacedDigit()
                 if let stateText {
                     Text(stateText)
