@@ -70,7 +70,7 @@ struct CheckScheduleTests {
         #expect(device.server.requests.count == 1)
     }
 
-    /// The race is put off to Monday, first without a time. In UTC, Monday begins and ends elsewhere at other hours.
+    /// The race is put off to Monday, first without a time.
     @Test func asksAllDayOnTheDayOfASessionWithoutATime() async {
         let device = Device("2030-03-10T23:30:00Z", published: [])
         let unknown = Race.sample("Spring Grand Prix", circuit: "spring", times: [.race: "2030-03-11"])
@@ -102,7 +102,71 @@ struct CheckScheduleTests {
             await device.updater.refresh()
             device.now += hour
         }
-        #expect(device.server.requests.count { $0.url?.path().contains("alpha") == true } == 2)
+        #expect(cancellationRequests(device) == 2)
+    }
+
+    /// The endpoint for them is an alpha version and can go.
+    @Test func aMissingEndpointDoesNotDoubleThemEither() async {
+        let device = Device("2030-03-10T00:00:00Z", published: published)
+        device.server.reply { url in
+            url.path().contains("alpha") ? (404, [:], Data()) : (200, [:], Answer.races(2030, [spring, summer]))
+        }
+        for _ in 0..<24 {
+            await device.updater.refresh()
+            device.now += hour
+        }
+        #expect(cancellationRequests(device) == 2)
+    }
+
+    @Test func asksAtOnceWhenAnotherRaceGoesMissing() async {
+        let device = Device("2030-03-10T00:00:00Z", published: published)
+        device.serve(2030, [spring, summer], cancelled: [autumn])
+        await device.updater.refresh()
+        device.now += hour
+        device.serve(2030, [spring], cancelled: [autumn])
+        await device.updater.refresh()
+        #expect(cancellationRequests(device) == 2)
+    }
+
+    @Test func asksEachTimeWhileANearRaceIsNotConfirmed() async {
+        let device = Device("2030-03-10T00:00:00Z", published: published)
+        device.serve(2030, [summer, autumn])
+        for _ in 0..<3 {
+            await device.updater.refresh()
+            device.now += hour
+        }
+        #expect(cancellationRequests(device) == 3)
+    }
+
+    @Test func aClockThatWasAheadDoesNotStopTheQuestion() async {
+        let device = Device("2030-05-01T00:00:00Z", published: published)
+        device.serve(2030, [spring, summer])
+        await device.updater.refresh()
+        device.now = date("2030-03-20T00:00:00Z")
+        device.serve(2030, [spring, summer], cancelled: [autumn])
+        await device.updater.refresh()
+        #expect(device.store.season(year: 2030)?.races.last?.status == .cancelled)
+    }
+
+    private func cancellationRequests(_ device: Device) -> Int {
+        device.server.requests.count { $0.url?.path().contains("alpha") == true }
+    }
+
+    @Test func openingTheAppTheDayAfterAsksSooner() async {
+        let device = Device("2030-03-11T10:00:00Z", published: published)
+        device.serve(2030, [spring, summer, autumn])
+        await device.updater.refresh()
+        device.now += 10 * 60
+        #expect(await device.updater.refresh(isOpening: true))
+    }
+
+    /// Monday in Honolulu goes on until 10:00 UTC on Tuesday, and a day after that still counts.
+    @Test(arguments: [("2030-03-13T08:30:00Z", 1.0), ("2030-03-13T10:30:00Z", 24)])
+    func theDayOfASessionIsTheVenues(now: String, hours: Double) {
+        let race = Race.sample(
+            "Spring Grand Prix", circuit: "spring", zone: "Pacific/Honolulu", times: [.race: "2030-03-11"])
+        let schedule = CheckSchedule(starts: race.starts)
+        #expect(schedule.wait(at: date(now)) == hours * hour)
     }
 
     @Test func aRefusalOfTheSecondRequestCountsToo() async {

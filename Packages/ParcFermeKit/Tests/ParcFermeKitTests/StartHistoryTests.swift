@@ -200,6 +200,10 @@ struct StartHistoryTests {
         await serve([autumn], on: device, after: 12 * hour)
         await serve([autumn], cancelled: [spring()], on: device, after: 6 * hour)
         #expect(moves(device) == first)
+        // Held after all, also if the flag goes first.
+        await serve([autumn], on: device, after: 12 * hour)
+        await serve([spring(), autumn], on: device, after: hour)
+        #expect(moves(device).dropFirst(2).map(\.from) == [.cancelled, .cancelled])
     }
 
     @Test func withoutANetworkNothingIsNoted() async {

@@ -141,10 +141,10 @@ extension SeasonRecord {
         var result = known
         for (publishedIndex, index) in found {
             let race = known[index]
-            let timed = SessionKind.allCases.filter { kind in
+            let kinds = SessionKind.allCases.filter { kind in
                 timed.contains(SessionReference(year: year, race: race, kind: kind))
             }
-            result[index] = race.filled(from: published[publishedIndex], timed: Set(timed))
+            result[index] = race.filled(from: published[publishedIndex], timed: Set(kinds))
         }
         result += published.indices.filter { found[$0] == nil }.map { published[$0] }
         for index in result.indices.dropFirst(races.count) {

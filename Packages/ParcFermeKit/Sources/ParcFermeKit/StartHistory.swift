@@ -74,9 +74,11 @@ extension Season {
                 (old.sessions + race.sessions).contains { $0.kind == kind }
             }
             return kinds.compactMap { kind in
-                let from = StartState(of: kind, in: old)
                 let session = new.reference(to: kind, of: race)
                 let last = known.last { $0.session == session }
+                var from = StartState(of: kind, in: old)
+                // It was cancelled, and only the flag is gone since: the race was not back in the list.
+                if old.status == .notConfirmed, last?.from == from { from = .cancelled }
                 return Self.isMove(from, to: StartState(of: kind, in: race), in: race, after: last)
                     ? StartMove(session: session, from: from, noticed: now) : nil
             }
@@ -88,7 +90,6 @@ extension Season {
         return switch (old, new) {
         // Held after all, but only if it is in the list again: the flag alone can come and go.
         case (.cancelled, _): race.status == .scheduled
-        case (_, .cancelled): last?.from != old
         // The first time that is published is not a move, unless it is on another day or there was one before.
         case (.timeUnknown(let day), .at(let date)):
             last != nil || ![race.timeZone ?? .gmt, .gmt].contains { Day(date, in: $0) == day }

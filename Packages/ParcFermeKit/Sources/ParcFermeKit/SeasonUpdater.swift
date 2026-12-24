@@ -148,6 +148,11 @@ public actor SeasonUpdater {
                 record.noteMoves(since: before, old, published: store.publishedRaces(year: year))
                 _ = store.save(record, from: now)
             } catch {
+                // An endpoint that is gone is not asked every time either. No answer at all does not count.
+                if !(error is URLError) {
+                    record.askedForCancellations = now
+                    _ = store.save(record, from: now)
+                }
                 if error.refusalWait > 0 { wait = max(wait, self.wait(after: error, at: now, usually: 0)) }
             }
         }
@@ -166,7 +171,8 @@ public actor SeasonUpdater {
         }
         let races = missing(store.season(year: record.year))
         guard !races.isEmpty else { return false }
-        guard let last = record.askedForCancellations, now.timeIntervalSince(last) < Self.cancellationsWait else {
+        // Nor does a moment in the future count, which a wrong clock has left there.
+        guard let last = record.askedForCancellations, last <= now, now < last + Self.cancellationsWait else {
             return true
         }
         let isNew = !Set(races.map(\.id)).isSubset(of: missing(before).map(\.id))
