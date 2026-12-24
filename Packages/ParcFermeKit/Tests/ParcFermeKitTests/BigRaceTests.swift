@@ -96,4 +96,28 @@ struct BigRaceTests {
             #expect((outlook.bigRace?.progress != nil) == race.hasKnownStart, "\(race.id)")
         }
     }
+
+    // MARK: For the app
+
+    @Test func aLinkOpensItsRace() {
+        for race in BigRace.bundled {
+            #expect(BigRace.id(in: race.link) == race.id)
+            // Neither passes for the other.
+            #expect(Race.id(in: race.link) == nil && Championship(link: race.link) == nil)
+        }
+        #expect(BigRace.id(in: Race.sample("Bahrain Grand Prix", times: [:]).link) == nil)
+    }
+
+    @Test func saysTheTimeAtTheTrack() throws {
+        let english = Locale(identifier: "en_GB")
+        func text(_ race: BigRace, _ zone: String) throws -> String? {
+            race.trackTimeText(in: try #require(TimeZone(identifier: zone)), locale: english)
+                .map { String(localized: $0) }
+        }
+        let leMans = try #require(BigRace.bundled.first { $0.shortName == "Le Mans" })
+        #expect(try text(leMans, "America/New_York") == "16:00 at the track")
+        #expect(try text(leMans, "Europe/Berlin") == nil)
+        let bathurst = try #require(BigRace.bundled.first { $0.shortName == "Bathurst" })
+        #expect(try text(bathurst, "America/New_York") == nil && bathurst.isMissingTime)
+    }
 }

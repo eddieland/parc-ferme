@@ -31,6 +31,7 @@ plan's, not GitHub's.
 | Look, part 5 | Drawn country flags beside the race's name | Done |
 | The big ones, part 1 | The list of great races of other series, and the rule for who comes first | Done |
 | The big ones, part 2 | They show in the next-session widget and on the watch, with a switch in the settings | Done |
+| The big ones, part 3 | A row in the app, a screen for each big race with the organiser's page, and the whole list | Done |
 | Checks | A strict compiler, SwiftLint, and one `make lint` for every file | Done |
 
 ## The next pull requests
@@ -481,6 +482,15 @@ From the big ones, part 2, 2026-12-24. Defaults, unless marked as asked for by t
   Screen and the complications have no room for that.
 - **Asked for: one switch, on at first.** `BigRaceStore` keeps it in the App Group, and the iPhone sends it to the watch
   with the theme. An older app on the iPhone sends nothing, which means on.
+
+From the big ones, part 3, 2026-12-24. Defaults.
+
+- **One row on the home screen, only while a big race leads.** It is below the banner and has the widget's words. The
+  season's list stays Grands Prix only.
+- **A screen for each race has the date, the start there and here, and the organiser's page,** with the day it was
+  read, so that anybody can check a date.
+- **The whole list is behind the switch in the settings,** also while it is off.
+- **A widget opens what it shows.** The link is `big-race:?id=`, and the watch app opens its first page.
 
 ## Open
 

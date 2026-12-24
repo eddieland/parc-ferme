@@ -32,7 +32,7 @@ private struct NextSessionWatchView: View {
         UpNextComplication(upNext: entry.outlook, shape: shape, colors: colors)
             // Only the Smart Stack shows it.
             .containerBackground(entry.theme.field, for: .widget)
-            .widgetURL(entry.outlook.session.session?.race.link)
+            .widgetURL(entry.outlook.link)
     }
 
     private var shape: ComplicationShape {

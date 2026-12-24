@@ -78,6 +78,7 @@ private struct BigRaceSection: View {
     var body: some View {
         Section {
             Toggle("Great races of other series", isOn: $isOn)
+            NavigationLink("Which races", value: HomeView.Screen.bigRaces)
         } header: {
             Text("Weeks without a Grand Prix")
         } footer: {

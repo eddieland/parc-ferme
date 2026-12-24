@@ -9,6 +9,8 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
     @State private var season = SeasonStore.shared.season(at: .now)
+    /// Only for the big race. The season above has everything else.
+    @State private var upNext = SeasonStore.shared.upNext(at: .now)
     @State private var standings = Self.readStandings()
     @State private var championship = Championship.drivers
     /// The moment that the screens show. Stored, and not read while drawing: each new moment gives the banner a new
@@ -21,8 +23,9 @@ struct HomeView: View {
 
     /// What the path can hold. A tap on a widget empties it, so every link of this screen belongs here.
     enum Screen: Hashable {
-        case settings, theme, standings
+        case settings, theme, standings, bigRaces
         case race(Race.ID)
+        case bigRace(BigRace.ID)
         case alarm(SessionReference)
     }
 
@@ -31,7 +34,7 @@ struct HomeView: View {
             Group {
                 if let season {
                     SeasonList(
-                        season: season, now: now, showsWidgetHint: !hasWidget,
+                        season: season, now: now, bigRace: upNext.bigRace, showsWidgetHint: !hasWidget,
                         standings: standings[championship]?.label)
                 } else {
                     ContentUnavailableView("No calendar yet", systemImage: "calendar")
@@ -55,6 +58,8 @@ struct HomeView: View {
                 case .settings: SettingsView()
                 case .theme: ThemeView()
                 case .race(let id): raceView(id)
+                case .bigRaces: BigRaceList(now: upNext.now)
+                case .bigRace(let id): bigRaceView(id)
                 case .alarm(let session): AlarmView(session: session)
                 case .standings: StandingsView(championship: $championship, outlooks: standings)
                 }
@@ -67,6 +72,8 @@ struct HomeView: View {
             if let championship = Championship(link: link) {
                 self.championship = championship
                 path = [.standings]
+            } else if let id = BigRace.id(in: link) {
+                path = BigRace.bundled.contains { $0.id == id } ? [.bigRace(id)] : []
             } else {
                 // The widget can have a newer calendar than this screen.
                 season = SeasonStore.shared.season(at: .now)
@@ -103,6 +110,15 @@ struct HomeView: View {
             // The season is over: the next one follows, if it is known.
             self.season = SeasonStore.shared.season(at: now)
         }
+        // Also after the settings, which can turn the big races off.
+        .task(id: BigRaceMoment(phase: scenePhase, season: season, timeZone: timeZone, path: path)) {
+            guard scenePhase == .active else { return }
+            upNext = SeasonStore.shared.upNext(at: .now, in: timeZone)
+            while let change = upNext.nextChange {
+                guard (try? await Task.sleep(for: .seconds(change.timeIntervalSinceNow))) != nil else { return }
+                upNext = SeasonStore.shared.upNext(at: max(change, .now), in: timeZone)
+            }
+        }
         .keepsReminders(reminders)
     }
 
@@ -116,6 +132,20 @@ struct HomeView: View {
         let phase: ScenePhase
         let season: Season?
         let timeZone: TimeZone
+    }
+
+    private struct BigRaceMoment: Equatable {
+        let phase: ScenePhase
+        let season: Season?
+        let timeZone: TimeZone
+        let path: [Screen]
+    }
+
+    @ViewBuilder
+    private func bigRaceView(_ id: BigRace.ID) -> some View {
+        if let race = BigRace.bundled.first(where: { $0.id == id }) {
+            BigRaceView(outlook: BigRaceOutlook(race: race, now: upNext.now, timeZone: timeZone))
+        }
     }
 
     @ViewBuilder
@@ -141,6 +171,7 @@ private struct SeasonList: View {
     @Environment(ThemeModel.self) private var themes
     let season: Season
     let now: Date
+    let bigRace: BigRaceOutlook?
     let showsWidgetHint: Bool
     let standings: StandingsOutlook.Label?
 
@@ -153,6 +184,11 @@ private struct SeasonList: View {
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             AlarmSection()
+            if let bigRace {
+                Section {
+                    NavigationLink(value: HomeView.Screen.bigRace(bigRace.race.id)) { BigRaceRow(outlook: bigRace) }
+                }
+            }
             Section {
                 NavigationLink(value: HomeView.Screen.standings) {
                     LabeledContent("Standings") {
