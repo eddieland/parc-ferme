@@ -477,7 +477,8 @@ From the two PRs of step 7, 2026-12-23. Defaults, unless marked as asked for by 
   time. Only sessions with a published time count.
 - **`make build` covers the watch too,** so `make build-watch` is gone.
 - **Not seen yet on a real watch:** the largest size, whose measures are taken from Apple's guidelines, how promptly the
-  system reloads, the Smart Stack, and how bright Always On is.
+  system reloads, the Smart Stack, and how bright Always On is. Not in a simulator either: the icon, and the Grand Prix
+  along the dial of Infograph.
 
 For the reminders:
 

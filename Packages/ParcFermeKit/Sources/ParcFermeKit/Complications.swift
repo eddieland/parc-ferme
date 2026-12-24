@@ -1,7 +1,8 @@
 import SwiftUI
 import WidgetKit
 
-// The complications of the watch app. The tests draw them on the Mac too, all but the label of the corner.
+// The complications of the watch app. The tests draw them on the Mac too, all but the labels along the dial and the
+// corner.
 
 /// The shapes of a watch complication. `WidgetFamily` has the corner only on watchOS.
 public enum ComplicationShape: CaseIterable, Sendable {
