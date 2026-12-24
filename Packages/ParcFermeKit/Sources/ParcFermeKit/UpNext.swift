@@ -103,7 +103,7 @@ extension KnownSeasons {
         }
 
         let race = leader(at: now)
-        let handover = (weeks.flatMap { [$0.start, $0.end] } + bigRaces.map(\.span.end))
+        let handover = (weeks.flatMap { [$0.start, $0.end] } + bigRaces.flatMap { [$0.span.start, $0.span.end] })
             .filter { $0 > now }
             .sorted()
             .first { leader(at: $0) != race }

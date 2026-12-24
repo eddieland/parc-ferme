@@ -130,13 +130,15 @@ struct UpNextTests {
     /// Also when the other one has only a day, which began before.
     @Test func oneThatIsSurelyRunningComesFirst() {
         let quiet = BigRace.sample("Quiet", start: "2030-05-11", length: .about(hours: 4))
-        let seasons = seasons(Self.spring)
         #expect(
-            seasons.upNext(at: date("2030-05-11T13:59:00Z"), bigRaces: [quiet, Self.long], in: .gmt).bigRace?.race
-                == quiet)
-        #expect(
-            seasons.upNext(at: date("2030-05-11T14:00:00Z"), bigRaces: [quiet, Self.long], in: .gmt).bigRace?.race
-                == Self.long)
+            lines(seasons(Self.spring), [quiet, Self.long], from: "2030-05-11T13:00:00Z") == [
+                "2030-05-11T13:00 Quiet, -",
+                "2030-05-11T14:00 Long, hour 1 of 3",
+                "2030-05-11T15:00 Long, hour 2 of 3",
+                "2030-05-11T16:00 Long, hour 3 of 3",
+                "2030-05-11T17:00 Quiet, -",
+                "2030-05-12T00:00 Grand Prix",
+            ])
     }
 
     /// Sunday evening at the venue is Monday morning in Auckland, and the week before it is still that of the race.
