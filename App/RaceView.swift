@@ -85,7 +85,7 @@ private struct SessionRow: View {
                 if let trackTime {
                     Text(trackTime)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.secondary)
                 }
             }
         }

@@ -163,7 +163,6 @@ public struct CalendarCard: View {
         .padding(.bottom, -6)
     }
 
-    @ViewBuilder
     private func line(_ race: Race, date: Text?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             name(race).minimumScaleFactor(0.8)
@@ -173,6 +172,7 @@ public struct CalendarCard: View {
         }
     }
 
+    @ViewBuilder
     private func row(_ race: Race) -> some View {
         let date = Text(race.dateText(in: outlook.next.timeZone)).monospacedDigit()
         if isLargeText {
@@ -190,7 +190,7 @@ public struct CalendarCard: View {
             ViewThatFits(in: .horizontal) {
                 line(race, date: date)
                 if race.statusText != nil {
-                    line(race, date: date).font(size == .large ? .subheadline : .footnote)
+                    line(race, date: date).font(.footnote)
                     line(race, date: nil)
                 }
             }

@@ -165,7 +165,7 @@ private struct SeasonList: View {
                         NavigationLink(value: HomeView.Screen.race(race.id)) { PastRaceRow(race: race) }
                     }
                 } header: {
-                    if coming.isEmpty { header } else { Text("Past Races") }
+                    if coming.isEmpty { header } else { Text("Past races") }
                 } footer: {
                     footer
                 }
@@ -208,11 +208,11 @@ private struct RaceRow: View {
                 Spacer(minLength: 8)
                 if race.isSprintWeekend {
                     Text("Sprint")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.secondary)
                 }
             }
             Text("\(race.locality), \(race.country)")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.secondary)
             switch race.status {
             case .scheduled:
                 Text("\(race.dateText()) · Race \(race.raceTimeText())")
@@ -226,7 +226,7 @@ private struct RaceRow: View {
             }
             if let note = race.note, race.status != .cancelled {
                 Text(note)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.secondary)
             }
         }
         .font(.subheadline)

@@ -152,6 +152,18 @@ From the banner (Look, part 4), 2026-12-23.
 - **Its text is at least 4.5:1 against the pixels behind it,** which a test checks on the drawn banner. The faint words
   are cleared behind the small line. At accessibility text sizes they and the car are left out.
 
+From PR 4, part 2, 2026-12-23. Defaults, unless marked as asked for by the owner.
+
+- **Asked for:** the banner stands for the next race on top of the list, so there is no second countdown.
+- **The list starts with the race that is next.** Races that are over have a section of their own below, the latest
+  first, with only a name and dates. So the list opens at now without scrolling by itself.
+- **One rule for the night:** `nightName` gives "Saturday night" for a time before 5 AM. `nightText` uses it, and so do
+  the list and the race's screen, which show the time already.
+- **The track's own time** has the weekday only when it is another day there. It is left out when the clocks there show
+  the same time, and when the venue's time zone is not known.
+- **A race's sessions stand under their local days.** What is under way or next says so in words, in the theme's tint.
+- **A tap on a widget opens the race's own screen.** It used to highlight the race in the list.
+
 From PR 4, part 1, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
 - **Asked for: the weekend is the large size of the next-session widget,** not a widget of its own. A larger size adds
