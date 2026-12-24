@@ -29,7 +29,7 @@ plan's, not GitHub's.
 | Look, part 3 | The car's sheet comes off as race day gets closer: five stages in every theme | Done |
 | Look, part 4 | A banner for each theme on the app's home screen | Done |
 | Look, part 5 | Drawn country flags beside the race's name | Done |
-| Look, part 6 | The app as a poster: its first screen, then a race, the big races and themes, and the rest | Part 1 of 4 |
+| Look, part 6 | The app as a poster: its first screen, then a race, the big races and themes, and the rest | Part 2 of 4 |
 | Look, part 7 | A mark for every team, from one rule and a list | Done |
 | The big ones, part 1 | The list of great races of other series, and the rule for who comes first | Done |
 | The big ones, part 2 | They show in the next-session widget and on the watch, with a switch in the settings | Done |
@@ -184,6 +184,10 @@ From the poster (Look, part 6), 2026-12-24. It took the place of the banner of p
 - **Each theme's line is the screen's title,** and its faint words are at the foot of the list. All of them are in
   `PosterWords.all`: a new theme needs an entry there.
 - **At accessibility text sizes** the car, the disc and the tall figures of the days are left out.
+- **On a race's screen one row is filled with the accent:** the session that is on, or else the next one. Its text is in
+  the field's colour, at full strength. The days have tall figures, like the season's rows.
+- **The car on a race's screen follows the widgets only for the race that is next.** Before that it is covered, and
+  after it has no sheet.
 - **A new screen that is not a poster yet** gets the system's look and the theme's tint, in `HomeView.destination`.
 
 From the flags (Look, part 5), 2026-12-23.
