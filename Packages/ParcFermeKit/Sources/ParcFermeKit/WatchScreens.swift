@@ -61,11 +61,12 @@ public struct WatchNextSession: View {
                     .lineLimit(textSize.mostLines)
                     .accessibilityLabel(race.spokenName(withPlace: true))
             }
-            WhenText(outlook: outlook)
-                .font(.footnote)
-                .lineLimit(textSize.mostLines)
-                .minimumScaleFactor(textSize.smallestFootnote)
-            outlook.checkOfToday?.font(.caption2)
+            Group {
+                WhenText(outlook: outlook).font(.footnote)
+                outlook.checkOfToday?.font(.caption2)
+            }
+            .lineLimit(textSize.mostLines)
+            .minimumScaleFactor(textSize.smallestFootnote)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.75)

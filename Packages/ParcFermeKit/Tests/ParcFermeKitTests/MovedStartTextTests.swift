@@ -125,7 +125,7 @@ struct MovedStartTextTests {
 
     @Test(arguments: [
         ("2030-05-05T07:10:00Z", "Checked 7:10 AM", "7:10 AM"), ("2030-05-04T21:10:00Z", "Checked Sat 9:10 PM", "Sat"),
-        ("2030-04-27T21:10:00Z", "Checked Apr 27 at 9:10 PM", "Apr 27"),
+        ("2030-04-27T21:10:00Z", "Checked Apr 27", "Apr 27"),
     ])
     func saysWhenItWasChecked(checked: String, text: String, brief: String) throws {
         let outlook = season(from: "2030-05-05T15:00:00Z", checked: checked)

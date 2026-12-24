@@ -35,6 +35,18 @@ struct WatchScreenTests {
         }
     }
 
+    /// A start that has moved, and the last check. The longest ones: another day, and more than a week ago.
+    @Test(arguments: [2, 24, 8 * 24] as [Double], areas)
+    func aMovedSessionFits(hours: Double, area: CGSize) throws {
+        for state in [ComplicationTests.State.onTheDay, .dayBefore] {
+            let outlook = try MovedStartTests.moved(
+                ComplicationTests.outlook(state, .sprintQualifying), hours: hours, checked: hours)
+            let view = WatchNextSession(outlook: outlook, theme: .lime).dynamicTypeSize(Self.usualSize)
+            #expect(try !isTruncated(view, in: area), "\(state)")
+            try expectLegible(view, in: area)
+        }
+    }
+
     /// `ThemeTests` checks that the tint is readable on black.
     @Test(arguments: Theme.all)
     func alwaysOnIsLightTextOnBlack(theme: Theme) throws {

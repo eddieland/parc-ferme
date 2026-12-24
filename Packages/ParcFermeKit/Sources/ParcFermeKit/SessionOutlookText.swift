@@ -136,11 +136,11 @@ extension SessionOutlook {
         case .api(let date):
             let days = Day(now, in: timeZone).days(since: Day(date, in: timeZone))
             let time = style.hour().minute()
-            // A weekday alone says enough for a week.
+            // A weekday says enough for a week. After that the time of day says nothing any more.
             return switch days {
             case 0: Text("Checked \(date, format: time)")
             case 1..<7: Text("Checked \(date, format: time.weekday(.abbreviated))")
-            default: Text("Checked \(date, format: time.month(.abbreviated).day())")
+            default: Text("Checked \(date, format: style.month(.abbreviated).day())")
             }
         }
     }
