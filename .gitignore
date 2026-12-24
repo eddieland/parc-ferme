@@ -24,6 +24,7 @@ Config/Local.xcconfig
 *.certSigningRequest
 .env*
 xcuserdata/
-.claude/
+.claude/*
+!.claude/skills/
 
 .DS_Store

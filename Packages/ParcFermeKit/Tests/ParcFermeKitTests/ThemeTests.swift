@@ -47,6 +47,12 @@ struct ThemeTests {
         #expect(bounds.maxX >= ThemePattern.size.width * 0.7)
     }
 
+    @Test(arguments: Theme.all)
+    func quietTextIsReadable(theme: Theme) {
+        let quiet = theme.field.mix(with: theme.text, by: Theme.quietOpacity, in: .device)
+        #expect(contrast(quiet, theme.field) >= 4.5)
+    }
+
     private func contrast(_ one: Color, _ other: Color) -> Float {
         let values = [one, other].map { color in
             let color = color.resolve(in: EnvironmentValues())

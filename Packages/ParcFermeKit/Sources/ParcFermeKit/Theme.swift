@@ -22,6 +22,14 @@ public struct Theme: Identifiable, Equatable, Sendable {
     let lightTint: Color
     let darkTint: Color
 
+    /// The field moved away from the text's colour, for a shadow behind the text.
+    var lift: Color {
+        text == .white ? field.mix(with: .black, by: 0.6) : field.mix(with: .white, by: 0.55)
+    }
+
+    /// For text that steps back, such as a session that is over. It is as pale as every theme can still be read.
+    static let quietOpacity = 0.82
+
     public var title: String { [emoji, name].compactMap(\.self).joined(separator: " ") }
 
     /// Nil for the default theme, whose icon is the app's main one.

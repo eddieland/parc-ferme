@@ -31,6 +31,8 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
 - Notifications and alarms: `Reminders` in the package decides what is pending, and `App/Reminders` passes it to iOS.
   Change the rules only in `ReminderPlan`.
 - `App`, `Widgets`: the two targets. `AppTests`: checks of the built bundles only.
+- `.claude/skills/native-design`: what a widget or a screen must look like, from Apple's published guidelines. Read it
+  before you change one, and go through its checklist after.
 
 ## Checks
 
