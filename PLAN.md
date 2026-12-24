@@ -433,7 +433,7 @@ From the two PRs of step 7, 2026-12-23. Defaults, unless marked as asked for by 
   time. Only sessions with a published time count.
 - **`make build` covers the watch too,** so `make build-watch` is gone.
 - **Not seen yet on a real watch:** the largest size, whose measures are taken from Apple's guidelines, how promptly the
-  system reloads, and the Smart Stack.
+  system reloads, the Smart Stack, and how bright Always On is.
 
 For the reminders:
 
@@ -500,8 +500,26 @@ From the big ones, part 2, 2026-12-24. Defaults, unless marked as asked for by t
   ([design/README.md](design/README.md)).
 - **What only a phone can show.** The owner has run the app on an iPhone. Still to be seen there: StandBy, travel to
   another time zone, how promptly iOS reloads the widgets, and whether they stay within its limits on memory and time.
+  So are notifications and alarms, because the iOS 27.2 simulator never answered about them: the question for
+  permission, a notification and an alarm that arrive, the first tap on "Set alarm" (it showed nothing there), and
+  whether "Turn on in iOS Settings" opens the right page. The countdown's colour and movement are in the notes for a new
+  widget, and what a watch has to show is under "The Apple Watch".
 - **The minimum is still iOS 26,** which no longer matters (asked for, 2026-12-24). Raising it to iOS 27 is a step of
   its own, because CI runs the tests on iOS 26.5.
+
+## Seen by a new user
+
+Someone who did not know the app used it for a race week in the simulator (2026-12-24). What got in the way most is
+fixed. Still open, the most bothersome first:
+
+- A tap on the banner does nothing, though it is about a race.
+- VoiceOver reads the pickers for the waking hours as "From" and "To", without saying of what.
+- In a far time zone the app says "Sunday night" for a session after midnight, and the widgets do not.
+- With notifications off, nothing says that the switches for the sessions still choose which ones can have an alarm.
+- A session that is on is "Now" in one place and "Under way" in another.
+- The wide standings shape, on the Lock Screen and the watch, drops the words "Drivers" and "Constructors" where they do
+  not fit.
+- In the largest text the large standings widget has no room for every team, and does not say that there are more.
 
 ## Notes for the watch app
 

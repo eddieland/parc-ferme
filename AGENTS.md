@@ -4,8 +4,9 @@ An iPhone app with an Apple Watch app (SwiftUI, WidgetKit, iOS and watchOS 26+) 
 [PLAN.md](PLAN.md) first: it has the scope, the decisions, and what your pull request should contain.
 
 Build for iOS 27 and watchOS 27, and spend no time on supporting 26: no workarounds, fallbacks, designs or extra checks
-for it. The minimum version and CI stay as they are for now, and an iOS 26.5 simulator is fine where the 27 one is
-broken. If CI fails only because of 26, take the simplest way out and say so.
+for it. The minimum version and CI stay as they are for now. Use no iOS 26 or watchOS 26 simulator, also not to
+compare. What those of 27 cannot show goes on the list for the owner's phone, in PLAN.md under "Open". If CI fails only
+because of 26, take the simplest way out and say so.
 
 ## Commands
 
@@ -13,7 +14,7 @@ broken. If CI fails only because of 26, take the simplest way out and say so.
 make tools      # installs the pinned XcodeGen and SwiftLint into .tools/; the others below do it when needed
 make project    # writes ParcFerme.xcodeproj; again after adding or removing a file, or editing project.yml
 make test-kit   # the shared package's tests, on the Mac: seconds
-make test       # every test, in a simulator; SIMULATOR='iPhone 17,OS=26.5' picks one
+make test       # every test, in a simulator; SIMULATOR='iPhone 17,OS=27.2' picks one
 make build      # Release build for a device, unsigned, with the watch app inside
 make lint       # what CI checks, in about 2 seconds
 make format     # fixes the layout and the simple lint findings; build again after it
