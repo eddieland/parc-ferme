@@ -20,7 +20,10 @@ struct WatchHome: View {
             TabView(selection: $page) {
                 WatchUpNext(upNext: upNext, theme: choices.theme)
                     .padding(.horizontal)
-                    .containerBackground(for: .tabView) { ThemeBackground(theme: choices.theme, hasCar: true) }
+                    .containerBackground(for: .tabView) {
+                        ThemeBackground(
+                            theme: choices.theme, hasCar: true, largestText: WatchNextSession.largestTextOnPattern)
+                    }
                     // The clock is white by itself, which cannot be read on a light field.
                     .toolbarColorScheme(choices.theme.isLight ? .light : .dark, for: .navigationBar)
                     .tag(Page.next)

@@ -9,6 +9,7 @@ public struct ThemeBackground: View {
     let theme: Theme
     let isForWeekend: Bool
     let hasCar: Bool
+    let largestText: DynamicTypeSize
 
     /// Where the rows of the weekend start, from the top of the widget.
     private static let headerHeight = 114.0
@@ -19,16 +20,20 @@ public struct ThemeBackground: View {
     ///   - theme: the theme to show.
     ///   - isForWeekend: true under the large next-session widget.
     ///   - hasCar: true under a `NextSessionCard`, which draws a disc itself, behind its car.
-    public init(theme: Theme, isForWeekend: Bool = false, hasCar: Bool = false) {
+    ///   - largestText: the largest text that leaves room for the pattern.
+    public init(
+        theme: Theme, isForWeekend: Bool = false, hasCar: Bool = false, largestText: DynamicTypeSize = .xxxLarge
+    ) {
         self.theme = theme
         self.isForWeekend = isForWeekend
         self.hasCar = hasCar
+        self.largestText = largestText
     }
 
     public var body: some View {
         Canvas { context, size in
-            // Very large text covers the whole card, and would not be readable on a pattern.
-            guard let pattern = theme.pattern, !textSize.isAccessibilitySize, !(hasCar && pattern == .sun) else {
+            // Larger text covers the whole card, and would not be readable on a pattern.
+            guard let pattern = theme.pattern, textSize <= largestText, !(hasCar && pattern == .sun) else {
                 return
             }
             var area = size

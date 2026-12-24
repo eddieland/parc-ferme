@@ -4,6 +4,9 @@ import SwiftUI
 
 /// The next session, its countdown and the car, as in the small widget on the iPhone.
 public struct WatchNextSession: View {
+    /// The usual size on a large watch. Above it, the text needs the whole screen.
+    public static let largestTextOnPattern = DynamicTypeSize.xLarge
+
     let outlook: SessionOutlook
     let theme: Theme
 
@@ -39,21 +42,24 @@ public struct WatchNextSession: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(outlook.title)
                 .font(.headline)
+                .lineLimit(textSize.mostLines)
             outlook.headline
                 .font(outlook.countdown == nil ? .title3.bold() : .title.bold())
                 .monospacedDigit()
                 // "23h 47m" where "23 hr, 47 min" does not fit, before the text gets smaller.
                 .textVariant(.sizeDependent)
+                .lineLimit(outlook.countdown == nil ? textSize.mostLines : 1)
                 .foregroundStyle(theme.accent)
             if let race = outlook.session?.race {
                 Text(race.shortName)
                     .font(.subheadline.weight(.semibold))
+                    .lineLimit(textSize.mostLines)
                     .accessibilityLabel(race.spokenName(withPlace: true))
             }
-            outlook.when?.font(.footnote)
+            outlook.when?.font(.footnote).lineLimit(textSize.mostLines).minimumScaleFactor(textSize.smallestFootnote)
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.6)
+        .minimumScaleFactor(0.75)
         .liftedOffPattern(of: theme)
         .accessibilityElement(children: .combine)
     }
@@ -64,6 +70,8 @@ public struct WatchSessionRow: View {
     let item: ScheduledSession
     let timeZone: TimeZone
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     public init(item: ScheduledSession, timeZone: TimeZone) {
         self.item = item
         self.timeZone = timeZone
@@ -73,7 +81,10 @@ public struct WatchSessionRow: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(item.session.kind.name)
                 .font(.headline)
-            HStack(spacing: 6) {
+            // Next to each other as long as there is room, also in the usual size of a large watch.
+            let layout =
+                textSize > .xLarge ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(spacing: 6))
+            layout {
                 item.session.timeText(in: timeZone)
                     .monospacedDigit()
                 if let stateText {
@@ -86,11 +97,12 @@ public struct WatchSessionRow: View {
             if let night {
                 Text(night)
                     .font(.footnote)
+                    .minimumScaleFactor(textSize.smallestFootnote)
                     .foregroundStyle(.secondary)
             }
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
+        .lineLimit(textSize.mostLines)
+        .minimumScaleFactor(0.75)
         .foregroundStyle(item.state == .over ? .secondary : .primary)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
@@ -123,15 +135,20 @@ public struct WatchStandingsRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             row.positionText
                 .frame(minWidth: 20, alignment: .trailing)
-            Text(row.name)
-                .fontWeight(.semibold)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            ViewThatFits(in: .horizontal) {
+                Text(row.name)
+                Text(row.name).font(.footnote)
+                // "AMR" in large text, instead of a long name in small text.
+                Text(row.code)
+            }
+            .fontWeight(.semibold)
+            .frame(maxWidth: .infinity, alignment: .leading)
             row.pointsText
                 .layoutPriority(1)
         }
         .monospacedDigit()
         .lineLimit(1)
-        .minimumScaleFactor(0.6)
+        .minimumScaleFactor(0.75)
         .foregroundStyle(row.isFavourite ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(row.description(championship))
@@ -141,4 +158,13 @@ public struct WatchStandingsRow: View {
 extension SessionOutlook {
     /// What the weekend screen says when there is no race to show, such as "No 2028 dates yet".
     public var emptyText: Text { headline }
+}
+
+extension DynamicTypeSize {
+    /// In large text a line takes a second row, because it may not shrink enough to fit in one.
+    fileprivate var mostLines: Int { self > .xLarge ? 2 : 1 }
+
+    /// How far a footnote shrinks to reach 12 points, the smallest type on a watch: from 13 in the usual size of a
+    /// small one, and from 14 in that of a large one.
+    fileprivate var smallestFootnote: Double { self > .large ? 0.86 : 0.93 }
 }

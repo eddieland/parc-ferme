@@ -108,16 +108,18 @@ private struct CircularComplication: View {
                 VStack(spacing: -2 * scale) {
                     if let session = outlook.session {
                         Text(session.session.kind.shortName)
-                            .font(.system(size: 11 * scale, weight: .semibold))
-                            .padding(.horizontal, 5 * scale)
+                            .font(.system(size: 12 * scale, weight: .semibold))
+                            .minimumScaleFactor(1)
                             .accessibilityLabel(outlook.title)
                         outlook.briefHeadline
                             .font(.system(size: 17 * scale, weight: .bold))
                             .monospacedDigit()
                             .textVariant(.sizeDependent)
+                            // Live text fills the width, so "3d" would start at the edge of the circle.
+                            .multilineTextAlignment(.center)
                             .accented(accent)
                             .widgetAccentable()
-                            .padding(.horizontal, 2 * scale)
+                            .padding(.horizontal, 3 * scale)
                     } else {
                         SeasonOverSymbol(outlook: outlook, accent: accent)
                             .font(.system(size: 18 * scale))

@@ -30,6 +30,7 @@ struct WatchScreenTests {
                     .environment(\.isLuminanceReduced, isDimmed)
                     .dynamicTypeSize(Self.usualSize)
                 #expect(try !isTruncated(view, in: area), "\(kind), always on: \(isDimmed)")
+                try expectLegible(view, in: area)
             }
         }
     }
@@ -62,7 +63,7 @@ struct WatchScreenTests {
     /// With a countdown, whose lines reach lowest, and in the largest text that still has a pattern behind it.
     @Test(arguments: Theme.all, areas)
     func textIsReadableOnThePattern(theme: Theme, area: CGSize) throws {
-        for size in [DynamicTypeSize.large, .xxxLarge] { try expectReadable(theme, area, size) }
+        for size in [DynamicTypeSize.large, .xLarge, .xxxLarge] { try expectReadable(theme, area, size) }
     }
 
     private func expectReadable(_ theme: Theme, _ area: CGSize, _ size: DynamicTypeSize) throws {
@@ -73,7 +74,10 @@ struct WatchScreenTests {
                 of: WatchNextSession(outlook: outlook, theme: drawn)
                     .frame(width: area.width, height: area.height)
                     .padding(.init(top: 35, leading: 10, bottom: 12, trailing: 10))
-                    .background { ThemeBackground(theme: theme, hasCar: true) }
+                    .background {
+                        ThemeBackground(
+                            theme: theme, hasCar: true, largestText: WatchNextSession.largestTextOnPattern)
+                    }
                     .dynamicTypeSize(size))
         }
         let front = try draw(theme)
@@ -97,6 +101,7 @@ struct WatchScreenTests {
                 item: ScheduledSession(session: race.sessions[0], state: state), timeZone: .gmt
             ).dynamicTypeSize(Self.usualSize)
             #expect(try !isTruncated(row, in: CGSize(width: 142, height: 64)), "\(state)")
+            try expectLegible(row, in: CGSize(width: 142, height: 64))
         }
     }
 
@@ -108,6 +113,36 @@ struct WatchScreenTests {
                 isFavourite: true)
             let view = WatchStandingsRow(row: row, championship: .drivers).dynamicTypeSize(Self.usualSize)
             #expect(try !isTruncated(view, in: CGSize(width: 142, height: 30)), "\(name)")
+            try expectLegible(view, in: CGSize(width: 142, height: 30))
         }
+    }
+
+    #if os(watchOS)
+        /// Large text is for people who cannot read small text, so a time that ends in "…" is no use to them.
+        /// Only on a watch, whose large text is smaller than that of an iPhone.
+        @Test(arguments: [DynamicTypeSize.xLarge, .xxxLarge, .accessibility1, .accessibility3])
+        func nothingIsCutOffInLargeText(size: DynamicTypeSize) throws {
+            for state in ComplicationTests.State.allCases {
+                let view = WatchNextSession(outlook: ComplicationTests.outlook(state, .sprintQualifying), theme: .lime)
+                #expect(try !isTruncated(view.dynamicTypeSize(size), in: Self.areas[0]), "\(state)")
+            }
+            let race = Race.sample(times: [.sprintQualifying: "2030-05-04T03:00:00Z"])
+            let session = ScheduledSession(session: race.sessions[0], state: .underWay)
+            let sessionRow = WatchSessionRow(item: session, timeZone: .gmt).dynamicTypeSize(size)
+            #expect(try !isTruncated(sessionRow, in: CGSize(width: 142, height: 200)))
+            let row = StandingsOutlook.Row(
+                id: "", position: 22, name: "Aston Martin", fullName: "", code: "WWW", teams: [], points: 1034, gap: 0,
+                isFavourite: true)
+            let standing = WatchStandingsRow(row: row, championship: .constructors).dynamicTypeSize(size)
+            #expect(try !isTruncated(standing, in: CGSize(width: 142, height: 60)))
+        }
+    #endif
+
+    /// 12 points is Apple's minimum on the watch. Other devices have smaller text styles.
+    private func expectLegible(_ view: some View, in area: CGSize) throws {
+        #if os(watchOS)
+            let lowest = try #require(try lowestLine(of: view, in: area))
+            #expect(try lowest >= lineHeight(of: 12))
+        #endif
     }
 }

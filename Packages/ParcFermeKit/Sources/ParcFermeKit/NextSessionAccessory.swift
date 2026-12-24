@@ -79,7 +79,8 @@ public struct NextSessionRectangular: View {
                 .font(.system(size: 14 * scale))
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.6)
+        // To 12 points, the smallest type on a watch.
+        .minimumScaleFactor(0.86)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
@@ -88,7 +89,12 @@ public struct NextSessionRectangular: View {
         if let session = outlook.session {
             ViewThatFits(in: .horizontal) {
                 Text("\(outlook.title) · \(session.race.shortName)")
-                Text("\(session.session.kind.shortName) · \(session.race.shortName)")
+                let short = Text("\(session.session.kind.shortName) · \(session.race.shortName)")
+                short
+                short.font(.system(size: 13 * scale, weight: .semibold))
+                // The name of the longest races, which shrinks the least without "GP".
+                Text("\(session.session.kind.shortName) · \(session.race.nameAlone)")
+                    .font(.system(size: 13 * scale, weight: .semibold))
             }
             .accessibilityElement()
             .accessibilityLabel("\(outlook.title), \(session.race.name)")

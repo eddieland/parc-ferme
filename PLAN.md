@@ -416,6 +416,8 @@ From the two PRs of step 7, 2026-12-23. Defaults, unless marked as asked for by 
 - **Two standings complications,** drivers and constructors, because there is no setting to choose with.
 - **Asked for, in the app:** three short screens and no more. They are pages, one below the other: the next session with
   the car, in the theme's colours, then the weekend and the standings as lists on black, with the theme's tint.
+- **Text on the watch has 12 points or more,** Apple's minimum there, at the usual text size and above. Words get
+  shorter first. The corner complication and those of a big race can be smaller.
 - **The standings show four rows** of each table, with the favourite, and open in full from there. A tap on a standings
   complication opens that table, and any other complication the next session.
 - **The weekend has no track time.** The iPhone app has it.

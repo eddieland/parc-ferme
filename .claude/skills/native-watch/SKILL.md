@@ -53,7 +53,10 @@ widget of its own, in the wide shape.
 5. **Inline.** The face takes only `Text` and `Image` from it and draws them its own way. It has one tap target. Put the
    words that matter first, because some faces have little room.
 6. **Aim for 12 pt or more,** after shrinking. That is Apple's general minimum on the watch, against 11 pt on the
-   iPhone. Leave something out before you shrink. The corner is the exception: Apple's own default there is 10 to 12 pt.
+   iPhone. Leave something out before you shrink: "AMR" for "Aston Martin", or a race without its "GP". In
+   the app, large text wraps instead: it cannot shrink enough, and a time that ends in "…" is lost. The tests measure
+   the round and the wide shape and the app's pages at the usual text size, to within a point. The corner is the
+   exception: Apple's own default there is 10 to 12 pt.
 7. **Sizes grow with the watch.** Apple prefers text styles. The wide and the round complication have fixed sizes that
    grow with the shape, because the shape is all that they can fill **(ours)**. The corner has one size everywhere. The
    app's screens use text styles.
@@ -167,13 +170,10 @@ look is brief.
 ## Left to refine
 
 The app and its complications are built. `PLAN.md` has the decisions, under "The Apple Watch": keep what was asked for.
-Compared with Apple's guidance, from reading the code and not on a watch, these are left. The first matters most.
+Compared with Apple's guidance, from reading the code and not on a watch, these are left.
 
-1. **Text under 12 pt on the smallest watch.** The round shape's name is 11 pt and may shrink to 80%, and
-   that of a big race 10 pt and 70%. In the wide
-   shapes, lines of 14 and 15 pt may shrink to 60%, and team names from 17 to 10. The app's screens may shrink to 60%
-   too, also their footnotes. The tests only check that nothing is cut off: let them also measure how far a text shrinks
-   with the longest names, and shorten words before type.
+1. **Text under 12 pt for big races.** In the round shape the name is 10 pt and may shrink to 70%, because "Bathurst"
+   is too wide for more: it needs shorter names. The wide shape's 14 pt lines may shrink to 75%.
 2. **The first page in Always On.** Its field fills the screen. Apple suggests to take away large areas of colour with
    `isLuminanceReduced`, most of all the light ones: Tangerine, Blueberry and Workshop. Look first at what the system's
    dimming does.

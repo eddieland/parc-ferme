@@ -131,6 +131,8 @@ struct BigRaceCircular: View {
                         .font(.system(size: 17 * scale, weight: .bold))
                         .monospacedDigit()
                         .textVariant(.sizeDependent)
+                        // Live text fills the width.
+                        .multilineTextAlignment(.center)
                         .accented(accent)
                         .widgetAccentable()
                         .padding(.horizontal, 2 * scale)
