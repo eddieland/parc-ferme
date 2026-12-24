@@ -111,8 +111,9 @@ The same view appears in three ways, and only one of them has a background.
    `dailyUpNexts`, and entries are at least about 5 minutes apart.
 2. **The watch fetches for itself,** with the iPhone's client, cache, schedule and limits, in its own App Group. Apple
    calls WatchConnectivity an extra, never the only way, because the iPhone can be away.
-3. **The iPhone sends what only it knows,** the theme, the favourites and the big races' switch: `WatchLink` sends them
-   and `PhoneLink` receives. `updateApplicationContext` is right for that. The newest replaces what is waiting, and it
+3. **The iPhone sends what only it knows,** as `PhoneChoices` lists it: the theme, the favourites, the switches for the
+   big races and their series, and starts of the person's own. `WatchLink` sends them and `PhoneLink` receives.
+   `updateApplicationContext` is right for that. The newest replaces what is waiting, and it
    works while the watch is out of reach. The results that a person has lifted go both ways, by the same call. The
    receiver only adds them, so without a message everything on the watch stays covered.
 4. **`transferCurrentComplicationUserInfo` is not used.** It has priority, 50 times a day, for a complication on the

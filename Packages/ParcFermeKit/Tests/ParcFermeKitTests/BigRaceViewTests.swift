@@ -68,9 +68,9 @@ struct BigRaceViewTests {
 
     nonisolated private static let races = BigRace.bundled
 
-    /// Every race once, and every state for the longest name: the two do not depend on each other.
+    /// Every race once, and every state for the two longest names: races and states do not depend on each other.
     private static func races(in state: State) -> [BigRace] {
-        state == .daysAway ? races : races.filter { $0.name.hasPrefix("Nürburg") }
+        state == .daysAway ? races : races.filter { ["Silverstone", "Nürburg"].contains($0.shortName) }
     }
 
     // MARK: Nothing is cut off
