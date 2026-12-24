@@ -31,7 +31,7 @@ public struct Theme: Identifiable, Equatable, Sendable {
     public var isLight: Bool { text != .white }
 
     /// For text that steps back, such as a session that is over. It is as pale as every theme can still be read.
-    static let quietOpacity = 0.82
+    public static let quietOpacity = 0.82
 
     public var title: String { [emoji, name].compactMap(\.self).joined(separator: " ") }
 

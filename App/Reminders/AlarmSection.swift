@@ -7,10 +7,9 @@ struct StartNewsSection: View {
 
     var body: some View {
         if let news = reminders.plan?.news, !news.isEmpty {
-            Section("The schedule has changed") {
-                ForEach(news) { news in
-                    NoteRow(title: news.title, text: news.text, name: news.title) { reminders.dismiss(news) }
-                }
+            PosterHeading(text: "The schedule has changed")
+            ForEach(news) { news in
+                NoteRow(title: news.title, text: news.text, name: news.title) { reminders.dismiss(news) }
             }
         }
     }
@@ -24,25 +23,21 @@ struct AlarmSection: View {
     var body: some View {
         if let plan = reminders.plan {
             if !plan.changes.isEmpty {
-                Section("Your alarms have changed") {
-                    ForEach(plan.changes) { change in
-                        NoteRow(title: change.title, text: change.text, name: change.name) {
-                            reminders.dismiss(change)
-                        }
-                    }
+                PosterHeading(text: "Your alarms have changed")
+                ForEach(plan.changes) { change in
+                    NoteRow(title: change.title, text: change.text, name: change.name) { reminders.dismiss(change) }
                 }
             }
             let nights = plan.comingNights.filter { $0.answer != .declined }
             if !nights.isEmpty {
-                Section("While you sleep") {
-                    if !plan.unset.isEmpty { AlarmPermissionRow() }
-                    ForEach(nights) { night in
-                        if night.answer == .open {
-                            OfferRow(night: night)
-                        } else {
-                            NavigationLink(value: HomeView.Screen.alarm(night.session)) {
-                                AlarmRow(item: AlarmItem(night, in: plan))
-                            }
+                PosterHeading(text: "While you sleep")
+                if !plan.unset.isEmpty { AlarmPermissionRow() }
+                ForEach(nights) { night in
+                    if night.answer == .open {
+                        OfferRow(night: night)
+                    } else {
+                        NavigationLink(value: HomeView.Screen.alarm(night.session)) {
+                            AlarmRow(item: AlarmItem(night, in: plan))
                         }
                     }
                 }
@@ -66,7 +61,7 @@ private struct NoteRow: View {
             Text(text)
                 .font(.subheadline)
             Button("OK", action: dismiss)
-                .buttonStyle(.bordered)
+                .buttonStyle(.poster)
                 .accessibilityLabel("OK, \(name)")
         }
     }
@@ -85,10 +80,16 @@ private struct OfferRow: View {
                 HStack { buttons }
                 VStack(alignment: .leading) { buttons }
             }
-            Button("Set one for every \(night.kind.group.inSentence) at night this season") {
+            Button {
                 Task { await reminders.setAlarms(like: night.session) }
+            } label: {
+                Text("Set one for every \(night.kind.group.inSentence) at night this season")
+                    .font(.subheadline.weight(.semibold))
+                    .multilineTextAlignment(.leading)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
             }
-            .font(.subheadline)
+            .foregroundStyle(.tint)
         }
         // Without a style, a tap anywhere in the row would press every button.
         .buttonStyle(.borderless)
@@ -96,11 +97,10 @@ private struct OfferRow: View {
 
     @ViewBuilder private var buttons: some View {
         Button("Set alarm") { Task { await reminders.setAlarms(for: [night.session]) } }
-            .bold()
-            .buttonStyle(.bordered)
+            .buttonStyle(.poster)
             .accessibilityLabel("Set alarm, \(night.name)")
         Button("No alarm") { Task { await reminders.removeAlarms(for: [night.session]) } }
-            .buttonStyle(.bordered)
+            .buttonStyle(.posterOutline)
             .accessibilityLabel("No alarm, \(night.name)")
     }
 }
