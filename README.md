@@ -93,6 +93,8 @@ The favourites are those of the standings widgets on the iPhone, and the theme i
 - **The 2027 calendar in the app** has the dates and times that the FIA and Formula 1 published. The app uses it until
   the API has the season. [The file](Packages/ParcFermeKit/Sources/ParcFermeKit/Resources/season-2027.json) names its
   sources.
+- **The final standings since 1950** are in [`data`](data/README.md), adapted from Jolpica F1 and under the same licence
+  as its data. The app does not use them yet.
 
 ## License
 
