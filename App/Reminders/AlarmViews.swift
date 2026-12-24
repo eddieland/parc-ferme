@@ -61,6 +61,7 @@ struct AlarmRow: View {
             Text(item.name)
                 .font(.headline)
             Text(item.start.nightText(in: reminders.timeZone))
+                .fixedSize(horizontal: false, vertical: true)
             if !item.isConfirmed {
                 Text("The race is not confirmed.")
                     .foregroundStyle(.secondary)

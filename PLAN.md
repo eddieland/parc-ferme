@@ -18,7 +18,7 @@ plan's, not GitHub's.
 | 2 | Models, API client, disk cache and a bundled 2027 calendar | Done |
 | 3 | The next-session widget | Done |
 | 4, part 1 | The whole weekend in the large next-session widget, and the season calendar widget | Done |
-| 4, part 2 | The app: a race with all its sessions, the night before, and races that are over | Next |
+| 4, part 2 | The app: a race with all its sessions, the night before, and races that are over | Done |
 | 5 | The standings widget, and a standings screen in the app | Done |
 | 6, part 1 | Local notifications before sessions, and the settings screen | Done |
 | 6, part 2 | Alarms for sessions outside waking hours | Done |
@@ -31,10 +31,6 @@ plan's, not GitHub's.
 
 ## The next pull requests
 
-**4, part 2. The app.** A tap on a race opens all its sessions, in local time and the track's own time. A session before
-dawn also says which night it is, with `nightText`. Races that are over step back, and the list opens at now.
-`SessionOutlook.schedule(of:)` already says where each session of any race stands.
-
 **7. Apple Watch.** Asked for by the owner, after everything else. Complications for the next session and its
 countdown: circular, rectangular, inline and corner. A small watch app with the next session, the weekend and the
 standings. The watch cannot read the phone's App Group, so it needs its own copy of the data: its own fetch within the
@@ -43,7 +39,7 @@ same limits, or a copy sent by the phone.
 ## Rules for all of them
 
 - Countdowns use system-updating date text, not frequent timeline reloads.
-- The app itself stays minimal: a season list, settings, and widget previews.
+- The app itself stays minimal: a season list, a race, the standings, settings, and widget previews.
 - Times are stored in UTC and shown in the device's time zone.
 - Unpublished session times are marked TBC and never guessed.
 - A pull request that changes the look carries a before and an after, and four pictures at most.
@@ -155,6 +151,18 @@ From the banner (Look, part 4), 2026-12-23.
   agrees with the widgets. A race that is not confirmed gets no number.
 - **Its text is at least 4.5:1 against the pixels behind it,** which a test checks on the drawn banner. The faint words
   are cleared behind the small line. At accessibility text sizes they and the car are left out.
+
+From PR 4, part 2, 2026-12-23. Defaults, unless marked as asked for by the owner.
+
+- **Asked for:** the banner stands for the next race on top of the list, so there is no second countdown.
+- **The list starts with the race that is next.** Races that are over have a section of their own below, the latest
+  first, with only a name and dates. So the list opens at now without scrolling by itself.
+- **One rule for the night:** `nightName` gives "Saturday night" for a time before 5 AM. `nightText` uses it, and so do
+  the list and the race's screen, which show the time already.
+- **The track's own time** has the weekday only when it is another day there. It is left out when the clocks there show
+  the same time, and when the venue's time zone is not known.
+- **A race's sessions stand under their local days.** What is under way or next says so in words, in the theme's tint.
+- **A tap on a widget opens the race's own screen.** It used to highlight the race in the list.
 
 From PR 4, part 1, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
@@ -400,6 +408,12 @@ What AlarmKit does, from Apple's documentation unless marked as tried:
 - **`StandingsRectangular` uses only what watchOS has.** The model, the client, the schedule and the store build for it
   too.
 
+## Notes for the app's screens
+
+- **`HomeView` stores the moment that its screens show** and passes it down. Do not read `.now` in the body of a
+  `TimelineView` that has another one inside: each pass gives the inner one a new schedule, which starts the next pass,
+  and the app hangs on a white screen.
+
 ## Notes for a new widget
 
 - **`SessionOutlook` is the pattern to follow:** a plain value that says what to show at one moment and when that
@@ -414,7 +428,7 @@ What AlarmKit does, from Apple's documentation unless marked as tried:
 - **Give `Text` the time zone through the environment.** `Text(date, format:)` ignores the one in its style. In a widget
   the device's own is already there.
 - **A tap** opens the app at a race through `widgetURL(race.link)`; the medium and large widgets can use `Link` for each
-  race. `HomeView` leaves any other screen, scrolls to it and highlights it for two seconds.
+  race. `HomeView` leaves any other screen and opens the race's own.
 - **To see a state in a simulator,** write a `season-2026.json` with an invented race and a `last-attempt.json` with a
   long wait in the App Group's `Library/Application Support/Season`, then install the app again: that reloads the
   widgets. Boot the simulator with `SIMCTL_CHILD_TZ=Europe/London xcrun simctl boot <id>`, so that the Home Screen does

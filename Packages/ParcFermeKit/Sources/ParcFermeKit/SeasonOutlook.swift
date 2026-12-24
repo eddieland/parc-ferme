@@ -79,6 +79,15 @@ public struct ScheduledSession: Equatable, Identifiable, Sendable {
 }
 
 extension SessionOutlook {
+    /// The same sessions under the days where the viewer is, each day once and in order.
+    ///
+    /// A session that is TBC has only the venue's day, so it can stand under a later day than the session after it.
+    public func days(of race: Race, in timeZone: TimeZone = .current) -> [[ScheduledSession]] {
+        Dictionary(grouping: schedule(of: race)) { $0.session.time.day(in: timeZone) }
+            .sorted { $0.key < $1.key }
+            .map(\.value)
+    }
+
     /// Every session of this race, in order.
     ///
     /// Only the race of the next session has one that is next. In a race that is cancelled or not confirmed, nothing
@@ -103,5 +112,17 @@ extension SessionOutlook {
                 }
             return ScheduledSession(session: session, state: state)
         }
+    }
+}
+
+extension Season {
+    /// What the app shows at this moment, by the widgets' rules.
+    public func outlook(at now: Date, in timeZone: TimeZone = .current) -> SessionOutlook {
+        ThemeBanner.outlook(of: self, at: now, in: timeZone)
+    }
+
+    /// Now and each later moment at which the app shows something else, as for the banner above the season.
+    public func changes(from now: Date, in timeZone: TimeZone = .current) -> some Sequence<Date> {
+        ThemeBanner.changes(in: self, from: now, in: timeZone)
     }
 }

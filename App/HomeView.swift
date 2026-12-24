@@ -11,13 +11,18 @@ struct HomeView: View {
     @State private var season = SeasonStore.shared.season(at: .now)
     @State private var standings = Self.readStandings()
     @State private var championship = Championship.drivers
+    /// The moment that the screens show. Stored, and not read while drawing: each new moment gives the banner a new
+    /// schedule, which draws it again.
+    @State private var now = Date.now
+    /// Passed down, because a row whose race has not changed is not drawn again when the device moves to another zone.
+    @State private var timeZone = TimeZone.current
     @State private var path: [Screen] = []
-    @State private var openedRace: Race.ID?
     @State private var hasWidget = true
 
     /// What the path can hold. A tap on a widget empties it, so every link of this screen belongs here.
     enum Screen: Hashable {
         case settings, theme, standings
+        case race(Race.ID)
         case alarm(SessionReference)
     }
 
@@ -26,8 +31,8 @@ struct HomeView: View {
             Group {
                 if let season {
                     SeasonList(
-                        season: season, now: .now, showsWidgetHint: !hasWidget,
-                        standings: standings[championship]?.label, openedRace: $openedRace)
+                        season: season, now: now, showsWidgetHint: !hasWidget,
+                        standings: standings[championship]?.label)
                 } else {
                     ContentUnavailableView("No calendar yet", systemImage: "calendar")
                 }
@@ -49,23 +54,29 @@ struct HomeView: View {
                 switch screen {
                 case .settings: SettingsView()
                 case .theme: ThemeView()
+                case .race(let id): raceView(id)
                 case .alarm(let session): AlarmView(session: session)
                 case .standings: StandingsView(championship: $championship, outlooks: standings)
                 }
             }
         }
         .tint(themes.theme.tint(for: colorScheme))
+        .environment(\.timeZone, timeZone)
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in timeZone = .current }
         .onOpenURL { link in
             if let championship = Championship(link: link) {
                 self.championship = championship
                 path = [.standings]
             } else {
-                path = []
-                openedRace = Race.id(in: link)
+                // The widget can have a newer calendar than this screen.
+                season = SeasonStore.shared.season(at: .now)
+                let race = season?.races.first { $0.id == Race.id(in: link) }
+                path = race.map { [.race($0.id)] } ?? []
             }
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
+            timeZone = .current
             season = SeasonStore.shared.season(at: .now)
             standings = Self.readStandings()
             hasWidget = (try? await WidgetCenter.shared.currentConfigurations().isEmpty) != true
@@ -81,12 +92,38 @@ struct HomeView: View {
                 WidgetCenter.shared.reloadAllTimelines()
             }
         }
+        .task(id: Moment(phase: scenePhase, season: season, timeZone: timeZone)) {
+            guard scenePhase == .active, let season else { return }
+            for change in season.changes(from: .now, in: timeZone) {
+                guard (try? await Task.sleep(for: .seconds(change.timeIntervalSinceNow))) != nil else { return }
+                now = max(change, .now)
+            }
+            // The season is over: the next one follows, if it is known.
+            self.season = SeasonStore.shared.season(at: now)
+        }
         .keepsReminders(reminders)
     }
 
     private static func readStandings() -> [Championship: StandingsOutlook] {
         Dictionary(
             uniqueKeysWithValues: Championship.allCases.map { ($0, SeasonStore.shared.standings($0, at: .now)) })
+    }
+
+    /// What the moments to wait for depend on.
+    private struct Moment: Equatable {
+        let phase: ScenePhase
+        let season: Season?
+        let timeZone: TimeZone
+    }
+
+    @ViewBuilder
+    private func raceView(_ id: Race.ID) -> some View {
+        if let season, let race = season.races.first(where: { $0.id == id }) {
+            RaceView(race: race, outlook: season.outlook(at: now, in: timeZone))
+        } else {
+            // A new calendar can come while the race is open.
+            ContentUnavailableView("This race is no longer in the calendar", systemImage: "calendar")
+        }
     }
 }
 
@@ -104,22 +141,11 @@ private struct SeasonList: View {
     let now: Date
     let showsWidgetHint: Bool
     let standings: StandingsOutlook.Label?
-    /// The race that a tap on a widget asked for. Cleared once it has been shown.
-    @Binding var openedRace: Race.ID?
 
     var body: some View {
-        ScrollViewReader { list in
-            content.task(id: openedRace) {
-                guard let openedRace else { return }
-                withAnimation { list.scrollTo(openedRace, anchor: .center) }
-                // Cancelled when another race is opened: that one stays highlighted.
-                guard (try? await Task.sleep(for: .seconds(2))) != nil else { return }
-                withAnimation { self.openedRace = nil }
-            }
-        }
-    }
-
-    private var content: some View {
+        // The season starts with the race that is next. What is over comes last, the latest first.
+        let coming = season.races.filter { !$0.isOver(at: now) }
+        let past = Array(season.races.filter { $0.isOver(at: now) }.reversed())
         List {
             ThemeBanner(theme: themes.theme, season: season, now: now)
                 .listRowInsets(EdgeInsets())
@@ -132,69 +158,134 @@ private struct SeasonList: View {
                     }
                 }
             }
-            Section {
-                ForEach(season.races) { race in
-                    RaceRow(race: race, isOver: race.isOver(at: now))
-                        .listRowBackground(race.id == openedRace ? Rectangle().fill(.tint.opacity(0.25)) : nil)
-                }
-            } header: {
-                VStack(alignment: .leading, spacing: 8) {
-                    if showsWidgetHint {
-                        Text("To add the widget, touch and hold the Home Screen, then tap Edit.")
-                            .font(.footnote)
-                            .fontWeight(.regular)
+            if !coming.isEmpty {
+                Section {
+                    ForEach(coming) { race in
+                        NavigationLink(value: HomeView.Screen.race(race.id)) { RaceRow(race: race) }
                     }
-                    Text("\(String(season.year)) season")
+                } header: {
+                    header
+                } footer: {
+                    if past.isEmpty { footer }
                 }
-            } footer: {
-                VStack(alignment: .leading, spacing: 8) {
-                    if season.isOver(at: now) {
-                        Text("The season is over. The next one appears here when its calendar is out.")
+            }
+            if !past.isEmpty {
+                Section {
+                    ForEach(past) { race in
+                        NavigationLink(value: HomeView.Screen.race(race.id)) { PastRaceRow(race: race) }
                     }
-                    SourceText(source: season.source)
-                    Text("Unofficial. Not associated with Formula 1.")
+                } header: {
+                    if coming.isEmpty { header } else { Text("Past races") }
+                } footer: {
+                    footer
                 }
-                .padding(.top, 8)
             }
         }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if showsWidgetHint {
+                Text("To add the widget, touch and hold the Home Screen, then tap Edit.")
+                    .font(.footnote)
+                    .fontWeight(.regular)
+            }
+            Text("\(String(season.year)) season")
+        }
+    }
+
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if season.isOver(at: now) {
+                Text("The season is over. The next one appears here when its calendar is out.")
+            }
+            SourceText(source: season.source)
+            Text("Unofficial. Not associated with Formula 1.")
+        }
+        .padding(.top, 8)
     }
 }
 
 private struct RaceRow: View {
     let race: Race
-    let isOver: Bool
+
+    @Environment(\.timeZone) private var timeZone
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
+        // Very large text has no room for anything beside the name.
+        let layout =
+            textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
         VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline) {
+            layout {
                 Text(race.name)
                     .font(.headline)
                     .strikethrough(race.status == .cancelled)
-                Spacer(minLength: 8)
+                    // In a list, the inner stack would cut a long name at the largest text size.
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if race.isSprintWeekend {
                     Text("Sprint")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.secondary)
                 }
             }
             Text("\(race.locality), \(race.country)")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.secondary)
             switch race.status {
             case .scheduled:
-                Text("\(race.dateText()) · Race \(race.raceTimeText())")
+                Text("\(dates) · Race \(race.raceTimeText(in: timeZone))")
+                if let night = race.raceTime?.start?.nightName(in: timeZone) {
+                    NightLabel(night: night)
+                }
             case .notConfirmed:
-                Text("\(race.dateText()) · Not confirmed")
+                Text("\(dates) · Not confirmed")
             case .cancelled:
-                Text("\(race.dateText()) · Cancelled")
+                Text("\(dates) · Cancelled")
             }
-            if let note = race.note, race.status != .cancelled, !isOver {
+            if let note = race.note, race.status != .cancelled {
                 Text(note)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.secondary)
             }
         }
         .font(.subheadline)
-        .foregroundStyle(isOver || race.status == .cancelled ? .secondary : .primary)
+        .foregroundStyle(race.status == .cancelled ? .secondary : .primary)
         .accessibilityElement(children: .combine)
+    }
+
+    private var dates: String { race.dateText(in: timeZone) }
+}
+
+/// A race that is over: its name and its dates.
+private struct PastRaceRow: View {
+    let race: Race
+
+    @Environment(\.timeZone) private var timeZone
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                name.lineLimit(1)
+                Spacer(minLength: 8)
+                dates
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                name
+                dates
+            }
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var name: some View {
+        Text(race.name).strikethrough(race.status == .cancelled)
+    }
+
+    private var dates: some View {
+        race.status == .cancelled ? Text("Cancelled") : Text(race.dateText(in: timeZone))
     }
 }
 
