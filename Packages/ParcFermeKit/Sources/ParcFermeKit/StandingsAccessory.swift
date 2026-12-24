@@ -9,7 +9,9 @@ public struct StandingsRectangular: View {
     var accent: Color?
     /// Above 1 on a large watch.
     var scale = 1.0
-    var isOnWatch = false
+    /// How far a team's name can shrink. The smallest watch is the one place where "Aston Martin" needs it below 11
+    /// points, beside a number with four digits.
+    var smallestName = 0.7
 
     public init(outlook: StandingsOutlook) {
         self.outlook = outlook
@@ -19,7 +21,7 @@ public struct StandingsRectangular: View {
         self.outlook = outlook
         self.accent = accent
         self.scale = scale
-        isOnWatch = true
+        smallestName = 0.6
     }
 
     public var body: some View {
@@ -57,30 +59,18 @@ public struct StandingsRectangular: View {
         GridRow {
             row.positionText
                 .gridColumnAlignment(.trailing)
-            name(of: row)
+            Text(outlook.championship == .drivers ? row.code : row.name)
+                .minimumScaleFactor(smallestName)
                 .frame(maxWidth: .infinity, alignment: .leading)
             row.pointsText
                 .gridColumnAlignment(.trailing)
                 .fixedSize()
         }
-        .font(.system(size: 17 * scale, weight: weight(of: row)))
+        .font(.system(size: 17 * scale, weight: row.isFavourite ? .heavy : .semibold))
         .monospacedDigit()
         .accented(row.isFavourite ? accent : nil)
         .widgetAccentable(row.isFavourite)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(row.description(outlook.championship))
-    }
-
-    private func weight(of row: StandingsOutlook.Row) -> Font.Weight { row.isFavourite ? .heavy : .semibold }
-
-    @ViewBuilder private func name(of row: StandingsOutlook.Row) -> some View {
-        let text = Text(outlook.championship == .drivers ? row.code : row.name)
-        if !isOnWatch {
-            text.minimumScaleFactor(0.7)
-        } else if outlook.championship == .drivers {
-            text.shrinksOnWatch(from: 17 * scale)
-        } else {
-            WatchName(row: row, size: 17 * scale, weight: weight(of: row))
-        }
     }
 }

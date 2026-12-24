@@ -113,22 +113,6 @@ extension SeasonStore {
     }
 }
 
-extension SeasonStore {
-    /// When the coming sessions matter most, the soonest first: from an hour before each until its usual end. The
-    /// Smart Stack of a watch moves its widget up then.
-    ///
-    /// Only for sessions with a certain time. The default covers the next two race weekends.
-    public func busyTimes(from now: Date, limit: Int = 10) -> [DateInterval] {
-        // Up to five entries lead to a session, and more to the first, whose car loses its sheet on the way.
-        let sessions = outlooks(from: now, in: .gmt, limit: limit * 5 + 5).compactMap { outlook in
-            if case .underWay(let session) = outlook.content { session } else { nil }
-        }
-        return sessions.prefix(limit).compactMap { session in
-            session.start.map { DateInterval(start: $0 - 3600, end: session.until) }
-        }
-    }
-}
-
 extension KnownSeasons {
     func outlook(at now: Date, in timeZone: TimeZone) -> SessionOutlook {
         let year = Day(now, in: .gmt).year

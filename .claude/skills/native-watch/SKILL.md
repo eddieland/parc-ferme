@@ -52,19 +52,17 @@ widget of its own, in the wide shape.
    add content for it.
 5. **Inline.** The face takes only `Text` and `Image` from it and draws them its own way. It has one tap target. Put the
    words that matter first, because some faces have little room.
-6. **Nothing under 12 pt** at the usual text size, after shrinking. That is Apple's general minimum on the watch,
-   against 11 pt on the iPhone. `WatchType` has it: use `shrinksOnWatch` and never a plain `minimumScaleFactor(0.6)`.
-   Then a text that is too long is cut off, and the tests find it. Shorten words before type: "SPR", "SQ · Bahrain", and
-   `WatchName` for a team. The corner is the exception: Apple's own default there is 10 to 12 pt.
+6. **Aim for 12 pt or more,** after shrinking. That is Apple's general minimum on the watch, against 11 pt on the
+   iPhone. Leave something out before you shrink. The corner is the exception: Apple's own default there is 10 to 12 pt.
 7. **Sizes grow with the watch.** Apple prefers text styles. The wide and the round complication have fixed sizes that
    grow with the shape, because the shape is all that they can fill **(ours)**. The corner has one size everywhere. The
-   app's screens use text styles, or a `ScaledMetric` that follows one.
+   app's screens use text styles.
 8. **A line or ring is generally at least 2 pt wide.** A closed ring suits a share of a whole, such as a battery. A
    countdown to a session has no such whole, so it gets no ring, and neither does a session under way: its end is only
    an estimate **(ours)**.
 9. **A tap opens the thing it shows:** the next session, or that table. Not only the app.
 10. **Placeholder and gallery preview** show real data, with no network and no wait: for the next session, from the
-    bundled calendar. The standings have none in the app, so before the first fetch their preview waits for one.
+    bundled calendar.
 
 ## Colour on a face and in the Smart Stack
 
@@ -92,7 +90,7 @@ The same view appears in three ways, and only one of them has a background.
 
 ## The Smart Stack
 
-1. **Say when it matters,** with `relevance()` of the timeline provider and `SeasonStore.busyTimes`.
+1. **Say when it matters,** with `relevance()` of the timeline provider and `RelevantContext.date(interval:kind:)`.
    `TimelineEntry.relevance`, with its score, does nothing on the watch.
 2. **Be sparing.** From an hour before a session until its usual end, not the whole weekend **(ours)**. Something that
    is always relevant never is. `.scheduled` ranks higher than `.default`, and `.informational` lower.
@@ -151,7 +149,7 @@ timer.
 
 1. **The layout stays the same.** What remains does not move. Seconds, pictures and large fills may go.
 2. **Dim what is not the answer** with `isLuminanceReduced`: large fills become dark or an outline, and the countdown
-   stays bright. The first page keeps only its text, on black.
+   stays bright.
 3. **Seconds may stop.** The app then gets about one update a minute, so the countdown has to be right without them.
    Use `Text` that the system keeps up to date, or `TimelineView(.everyMinute)` or `.explicit` with the time from its
    context, never `.now`: the system asks for views up to 5 minutes ahead.
@@ -166,10 +164,22 @@ look is brief.
 ## Left to refine
 
 The app and its complications are built. `PLAN.md` has the decisions, under "The Apple Watch": keep what was asked for.
-Everything that a comparison with Apple's guidance found on 2026-12-24 is done. What is left needs a real watch: how
-often the Smart Stack moves the widget up, how promptly the system reloads, and the label at the top of Infograph.
+Compared with Apple's guidance, from reading the code and not on a watch, these are left. The first two matter most.
 
-Add here what you find, and take it away once it is settled.
+1. **The Smart Stack does not know when a session is near.** Nothing implements `relevance()`. `OutlookProvider` is the
+   place, and it does nothing on the iPhone. That type knows only when an `Outlook` changes, so the package has to give
+   it the sessions' times. [reference.md](reference.md#code-to-start-from) has a start.
+2. **Text under 12 pt on the smallest watch.** The round shape's name is 11 pt and may shrink to 80%. In the wide
+   shapes, lines of 14 and 15 pt may shrink to 60%, and team names from 17 to 10. The app's screens may shrink to 60%
+   too, also their footnotes. The tests only check that nothing is cut off: let them also measure how far a text shrinks
+   with the longest names, and shorten words before type.
+3. **The first page in Always On.** Its field fills the screen. Apple suggests to take away large areas of colour with
+   `isLuminanceReduced`, most of all the light ones: Tangerine, Blueberry and Workshop. Look first at what the system's
+   dimming does.
+4. **The standings in the gallery** say "Nothing fetched yet" before the first fetch. A preview has to show what the
+   widget looks like.
+
+Take away what you have settled from this list, in the same pull request, and correct the rules above.
 
 Out of scope, as in `PLAN.md`: Live Activities. Controls are no use either: there is nothing here to switch.
 

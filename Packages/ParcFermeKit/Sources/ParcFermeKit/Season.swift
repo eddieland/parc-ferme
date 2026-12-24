@@ -32,9 +32,6 @@ extension SessionKind {
         case .race: "Race"
         }
     }
-
-    /// For the round complication, where "Sprint" is too wide.
-    var briefName: LocalizedStringResource { self == .sprint ? "SPR" : shortName }
 }
 
 /// When a session starts, as far as it has been published.

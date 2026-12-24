@@ -128,9 +128,6 @@ extension Race {
     /// "Bahrain GP": the name for where there is little room.
     public var shortName: String { name.replacingOccurrences(of: "Grand Prix", with: "GP") }
 
-    /// "Bahrain", for where there is even less.
-    var bareName: String { name.replacingOccurrences(of: " Grand Prix", with: "") }
-
     /// The town, unless the race is named after it, as in "Miami Grand Prix".
     var place: String? {
         name.localizedStandardContains(locality) ? nil : locality

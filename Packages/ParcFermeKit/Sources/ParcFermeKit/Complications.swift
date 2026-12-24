@@ -116,10 +116,9 @@ private struct CircularComplication: View {
                 AccessoryWidgetBackground()
                 VStack(spacing: -2 * scale) {
                     if let session = outlook.session {
-                        Text(session.session.kind.briefName)
-                            .font(.system(size: 12 * scale, weight: .semibold))
-                            .minimumScaleFactor(1)
-                            .padding(.horizontal, 4 * scale)
+                        Text(session.session.kind.shortName)
+                            .font(.system(size: 11 * scale, weight: .semibold))
+                            .padding(.horizontal, 5 * scale)
                             .accessibilityLabel(outlook.title)
                         outlook.briefHeadline
                             .font(.system(size: 17 * scale, weight: .bold))
