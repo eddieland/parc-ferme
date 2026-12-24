@@ -27,6 +27,7 @@ struct HomeView: View {
         case settings, theme, standings, bigRaces
         case race(Race.ID)
         case bigRace(BigRace.ID)
+        case series(BigRace.Series)
         case alarm(SessionReference)
     }
 
@@ -165,6 +166,7 @@ struct HomeView: View {
         case .race(let id): raceView(id)
         case .bigRaces: BigRaceList(now: upNext.now)
         case .bigRace(let id): bigRaceView(id)
+        case .series(let series): SeriesView(series: series, season: season, now: upNext.now)
         case .alarm(let session): AlarmView(session: session)
         case .standings: StandingsView(championship: $championship, isFetching: isFetching)
         }
@@ -174,7 +176,15 @@ struct HomeView: View {
     private func bigRaceView(_ id: BigRace.ID) -> some View {
         if let race = BigRace.bundled.first(where: { $0.id == id }) {
             // A widget can replace one race with another, which needs a clock of its own.
-            BigRaceView(race: race, timeZone: timeZone).id(id)
+            BigRaceView(race: race, timeZone: timeZone, linkedSeries: linkedSeries(of: race)).id(id)
+        }
+    }
+
+    /// The series that this race's screen links to: one that somebody follows, unless they have come from its season.
+    private func linkedSeries(of race: BigRace) -> BigRace.Series? {
+        let store = BigRaceStore.shared
+        return race.series.flatMap { series in
+            store.isOn && store.followed.contains(series) && !path.contains(.series(series)) ? series : nil
         }
     }
 

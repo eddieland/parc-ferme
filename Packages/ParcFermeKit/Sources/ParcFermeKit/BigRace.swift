@@ -27,6 +27,8 @@ public struct BigRace: Hashable, Sendable {
     public let series: Series?
     /// Whether it shows only to those who follow its series.
     public let isForFollowersOnly: Bool
+    /// The organiser has cancelled it. It stays in the list, struck through, and nothing counts down to it.
+    public let isCancelled: Bool
     public let locality: String
     public let country: String
     /// The venue's.
@@ -54,8 +56,8 @@ public struct BigRace: Hashable, Sendable {
         return DateInterval(start: start, end: end)
     }
 
-    /// Whether its start time is known and still to come.
-    public func isAhead(at now: Date) -> Bool { start.start.map { $0 > now } ?? false }
+    /// Whether it will be run, and its start time is known and still to come.
+    public func isAhead(at now: Date) -> Bool { !isCancelled && start.start.map { $0 > now } ?? false }
 
     public func isOver(at now: Date) -> Bool { span.end <= now }
 
@@ -72,9 +74,8 @@ extension BigRace: Identifiable {
 
 extension BigRace: Decodable {
     private enum CodingKeys: CodingKey {
-        case name, shortName, series, followersOnly, locality, country, timeZoneID, weekday, date, time, hours,
-            aboutHours, lastDay, sources,
-            read
+        case name, shortName, series, followersOnly, cancelled, locality, country, timeZoneID, weekday, date, time,
+            hours, aboutHours, lastDay, sources, read
     }
 
     private static let weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
@@ -87,6 +88,7 @@ extension BigRace: Decodable {
         series = try values.decodeIfPresent(Series.self, forKey: .series)
         isForFollowersOnly = try values.decodeIfPresent(Bool.self, forKey: .followersOnly) ?? false
         try values.check(!isForFollowersOnly || series != nil, .followersOnly, "Nobody can follow it without a series")
+        isCancelled = try values.decodeIfPresent(Bool.self, forKey: .cancelled) ?? false
         locality = try values.text(.locality)
         country = try values.text(.country)
         let zone = try values.found(TimeZone(identifier: try values.text(.timeZoneID)), .timeZoneID, "Not a time zone")
@@ -174,5 +176,17 @@ extension BigRace {
 
     static func list(from data: Data) throws -> [Self] {
         try JSONDecoder().decode(List.self, from: data).races.sorted { $0.span.start < $1.span.start }
+    }
+}
+
+extension BigRace.Series {
+    /// Its races in the list in the app, in date order.
+    public var races: [BigRace] { BigRace.bundled.filter { $0.series == self } }
+
+    /// The organiser's page with the results, which this app does not have.
+    public var results: URL {
+        switch self {
+        case .wec: URL(string: "https://www.fiawec.com/en/page/resultats-1")!
+        }
     }
 }

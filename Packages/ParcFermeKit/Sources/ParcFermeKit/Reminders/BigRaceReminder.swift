@@ -13,9 +13,11 @@ extension BigRace {
     }
 
     fileprivate var asRace: Race {
-        Race(
+        var race = Race(
             name: name, circuitID: reference.circuitID, circuitName: locality, locality: locality, country: country,
             timeZoneID: timeZone.identifier, sessions: [Session(kind: .race, time: start)])
+        if isCancelled { race.status = .cancelled }
+        return race
     }
 }
 

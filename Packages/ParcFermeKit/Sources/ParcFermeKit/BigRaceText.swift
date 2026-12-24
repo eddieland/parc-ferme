@@ -124,6 +124,14 @@ extension BigRace {
         return atTheTrack(days, for: timeZone)
     }
 
+    /// The days it is run on, short, such as "Jun 12 – 13": as many as at the venue, from the viewer's first one.
+    public func shortDateText(in timeZone: TimeZone, locale: Locale = .current) -> String {
+        let first = start.day(in: timeZone)
+        let last = first.adding(days: Day(span.end - 1, in: self.timeZone).days(since: day))
+        let style = Date.IntervalFormatStyle(locale: locale, timeZone: timeZone).month(.abbreviated).day()
+        return style.format(first.noon(in: timeZone)..<last.noon(in: timeZone))
+    }
+
     /// Says so if the viewer's clocks differ from those at the track, where even the day can be another one.
     func atTheTrack(_ day: Text, for timeZone: TimeZone) -> Text {
         let noon = self.day.noon(in: self.timeZone)
@@ -151,7 +159,7 @@ extension BigRace {
     }
 
     /// Whether it is a race whose start time the organiser has not published.
-    public var isMissingTime: Bool { !hasKnownStart }
+    public var isMissingTime: Bool { !hasKnownStart && !isCancelled }
 }
 
 extension SessionOutlook {

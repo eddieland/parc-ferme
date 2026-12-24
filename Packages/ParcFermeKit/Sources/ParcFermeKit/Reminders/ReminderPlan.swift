@@ -131,7 +131,7 @@ struct ReminderPlanner {
         for race in season.races where race.status != .cancelled {
             for session in race.sessions { add(session, of: race) }
         }
-        for race in bigRaces { add(race) }
+        for race in bigRaces where !race.isCancelled { add(race) }
         plan.alarms.sort { ($0.fireDate, $0.name) < ($1.fireDate, $1.name) }
         plan.unset.sort { ($0.fireDate, $0.name) < ($1.fireDate, $1.name) }
         plan.nights.sort { $0.start < $1.start }

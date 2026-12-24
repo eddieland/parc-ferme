@@ -43,7 +43,8 @@ One after the other: two `make` commands at once clash over the project file.
   day you read it. Leave out what you cannot confirm: a wrong date is worse than none. `BigRace` refuses an entry that
   is incomplete or cannot be right, and a test refuses one in the week of a Grand Prix, unless it is `followersOnly`: a
   race that only those see who follow its `series`. Never change a race's name
-  within its year: a reminder that somebody asked for belongs to that name.
+  within its year: a reminder that somebody asked for belongs to that name. If a race is cancelled, keep its entry and
+  add `"cancelled": true`.
 - Team marks: `team-marks.json` in the package's resources, and `TeamMark` draws them all. Never draw one by hand. A
   team without a line there gets a grey mark from its ID and name, so a new team needs nothing. To give it a colour, add
   one line: the API's ID, the first season, the last one if it is over, the code, the pattern, the colour, and the

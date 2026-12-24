@@ -5,6 +5,7 @@ import SwiftUI
 struct SeasonList: View {
     @Environment(ThemeModel.self) private var themes
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.timeZone) private var timeZone
     let season: Season
     let now: Date
     let bigRace: BigRaceOutlook?
@@ -52,8 +53,12 @@ struct SeasonList: View {
                 if !past.isEmpty {
                     PosterHeading(text: "Past races")
                     ForEach(past) { race in
-                        NavigationLink(value: HomeView.Screen.race(race.id)) { PastRaceRow(race: race) }
-                            .navigationLinkIndicatorVisibility(.hidden)
+                        NavigationLink(value: HomeView.Screen.race(race.id)) {
+                            PastRaceRow(
+                                name: race.name, dates: race.dateText(in: timeZone),
+                                isCancelled: race.status == .cancelled)
+                        }
+                        .navigationLinkIndicatorVisibility(.hidden)
                     }
                 }
                 footer
@@ -190,34 +195,29 @@ private struct RaceRow: View {
 }
 
 /// A race that is over: its name and its dates.
-private struct PastRaceRow: View {
-    let race: Race
-
-    @Environment(\.timeZone) private var timeZone
+struct PastRaceRow: View {
+    let name: String
+    let dates: String
+    let isCancelled: Bool
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline) {
-                name.lineLimit(1)
+                title.lineLimit(1)
                 Spacer(minLength: 8)
-                dates
+                when
             }
             VStack(alignment: .leading, spacing: 2) {
-                name
-                dates
+                title
+                when
             }
         }
         .quiet()
         .accessibilityElement(children: .combine)
     }
 
-    private var name: some View {
-        Text(race.name).strikethrough(race.status == .cancelled)
-    }
-
-    private var dates: some View {
-        race.status == .cancelled ? Text("Cancelled") : Text(race.dateText(in: timeZone))
-    }
+    private var title: some View { Text(name).strikethrough(isCancelled) }
+    private var when: Text { isCancelled ? Text("Cancelled") : Text(dates) }
 }
 
 /// Where the calendar comes from. The API's license asks for the credit.

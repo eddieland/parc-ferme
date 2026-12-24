@@ -23,7 +23,8 @@ struct BigRaceViewTests {
         let midnight = TimeZone(secondsFromGMT: (hour > 12 ? 24 - hour : -hour) * 3600)!
         let race = BigRace(
             name: race.name, shortName: race.shortName, series: race.series,
-            isForFollowersOnly: race.isForFollowersOnly, locality: race.locality, country: race.country,
+            isForFollowersOnly: race.isForFollowersOnly, isCancelled: false, locality: race.locality,
+            country: race.country,
             // A day without a time says that it is the track's, if that is another one.
             timeZone: [.dayOnlySoon, .dayOnly].contains(state) ? TimeZone(secondsFromGMT: 3600)! : .gmt,
             start: Self.start(state, now: now), length: length(state, from: day), sources: race.sources, read: race.read
