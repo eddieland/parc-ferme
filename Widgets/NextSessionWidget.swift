@@ -11,9 +11,9 @@ struct NextSessionWidget: Widget {
             NextSessionView(entry: entry)
         }
         .configurationDisplayName("Next Session")
-        .description("What is on next, and how long until it starts.")
+        .description("Count down to the next session. The large size adds the whole weekend.")
         .supportedFamilies([
-            .systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline,
+            .systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline,
         ])
     }
 }
@@ -27,7 +27,10 @@ struct NextSessionView: View {
 
     var body: some View {
         content
-            .containerBackground(for: .widget) { ThemeBackground(theme: entry.theme) }
+            .containerBackground(for: .widget) {
+                ThemeBackground(
+                    theme: entry.theme, isForWeekend: family == .systemLarge && entry.outlook.session != nil)
+            }
             .widgetURL(entry.outlook.session?.race.link)
     }
 
@@ -41,13 +44,28 @@ struct NextSessionView: View {
             NextSessionInline(outlook: entry.outlook)
         default:
             NextSessionCard(
-                outlook: entry.outlook, theme: entry.theme, size: family == .systemMedium ? .medium : .small,
-                hasBackground: hasBackground)
+                outlook: entry.outlook, theme: entry.theme, size: size, hasBackground: hasBackground)
+        }
+    }
+
+    private var size: NextSessionCard.Size {
+        switch family {
+        case .systemLarge: .large
+        case .systemMedium: .medium
+        default: .small
         }
     }
 }
 
 #Preview(as: .systemSmall) {
+    NextSessionWidget()
+} timeline: {
+    for theme in Theme.all {
+        OutlookEntry(outlook: SeasonStore.shared.outlook(at: .now), theme: theme)
+    }
+}
+
+#Preview(as: .systemLarge) {
     NextSessionWidget()
 } timeline: {
     for theme in Theme.all {

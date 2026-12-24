@@ -3,7 +3,7 @@ import Testing
 
 @testable import ParcFermeKit
 
-/// What the weekend schedule and the season calendar show, with invented races and the published calendar.
+/// What the large next-session widget and the season calendar show, with invented races and the published calendar.
 struct SeasonOutlookTests {
     private let folder = TemporaryFolder()
 
@@ -136,18 +136,15 @@ struct SeasonOutlookTests {
         let store = store(cancelled(spring), summer)
         let before = store.seasonOutlook(at: date("2030-05-01T12:00:00Z"), in: .gmt)
         #expect(before.race == summer)
-        #expect(before.cancelledBefore == [cancelled(spring)])
         #expect(before.races == [cancelled(spring), summer])
         // Its last session would have started then.
         #expect(before.nextChange == date("2030-05-05T13:00:00Z"))
         let after = store.seasonOutlook(at: date("2030-05-05T13:00:00Z"), in: .gmt)
         #expect(after.races == [summer])
-        #expect(after.cancelledBefore.isEmpty)
     }
 
-    @Test func aLaterCancelledRaceIsOnlyInTheCalendar() {
+    @Test func aLaterCancelledRaceStaysInItsPlace() {
         let outlook = store(spring, cancelled(summer), autumn).seasonOutlook(at: date("2030-05-01T12:00:00Z"), in: .gmt)
-        #expect(outlook.cancelledBefore.isEmpty)
         #expect(outlook.races.map(\.status) == [.scheduled, .cancelled, .scheduled])
     }
 

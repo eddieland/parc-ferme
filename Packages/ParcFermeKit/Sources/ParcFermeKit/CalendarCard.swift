@@ -1,6 +1,9 @@
 import SwiftUI
 import WidgetKit
 
+/// The two shapes of a widget with room for a table.
+public enum TableSize: Sendable { case medium, large }
+
 /// What the season calendar widgets show, without the background.
 public struct CalendarCard: View {
     let outlook: SeasonOutlook
@@ -21,22 +24,21 @@ public struct CalendarCard: View {
     public var body: some View {
         if let race = outlook.race {
             let others = outlook.races.filter { $0.id != race.id }
-            VStack(alignment: .leading, spacing: size == .large ? 8 : 5) {
+            VStack(alignment: .leading, spacing: size == .large ? 6 : 3) {
                 Link(destination: race.link) { heading(race) }
                 // As many as fit: that depends on the iPhone and on the text size.
                 ViewThatFits(in: .vertical) {
                     ForEach((0...mostRows).reversed(), id: \.self) { count in
-                        table(others.prefix(count))
+                        rows(others.prefix(count))
                     }
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
             }
             .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .foregroundStyle(hasBackground ? theme.text : .primary)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .foregroundStyle(text)
             // A widget cannot grow with its text, so very large text stops where a race's name still fits its line.
             .dynamicTypeSize(...(isLargeText ? DynamicTypeSize.accessibility2 : .xxLarge))
+            .environment(\.timeZone, outlook.next.timeZone)
         } else {
             NextSessionCard(
                 outlook: outlook.next, theme: theme, size: size == .large ? .small : .medium,
@@ -44,100 +46,130 @@ public struct CalendarCard: View {
         }
     }
 
+    private var text: Color { hasBackground ? theme.text : .primary }
+
     private var mostRows: Int {
         switch size {
-        case .medium: 6
-        case .large: 14
+        // More would be too low to tap.
+        case .medium: 4
+        case .large: 12
         }
     }
+
+    // MARK: The next race
 
     private func heading(_ race: Race) -> some View {
-        // Very large text has no room for the countdown beside the name.
-        let layout =
-            isLargeText
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
-        return layout {
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(race.shortName)
-                        .font(size == .large && !isLargeText ? .title2.bold() : .headline)
-                        .accessibilityLabel(race.name)
-                    if race.isSprintWeekend, !isLargeText { SprintMark() }
+        Group {
+            if isLargeText {
+                VStack(alignment: .leading, spacing: 0) {
+                    headingName(race)
+                    headingCountdown
                 }
-                .foregroundStyle(hasBackground ? theme.accent : .primary)
-                .widgetAccentable()
-                if !isLargeText {
-                    Text("\(race.dateText(in: outlook.next.timeZone)) · \(race.place ?? race.country)")
-                        .font(.footnote)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                // The name matters most: without room for all, the least important goes first.
+                ViewThatFits(in: .horizontal) {
+                    wideHeading(race, hasSprintMark: race.isSprintWeekend, hasTitle: true)
+                    wideHeading(race, hasSprintMark: false, hasTitle: true)
+                    wideHeading(race, hasSprintMark: false, hasTitle: false)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .trailing, spacing: 1) {
-                outlook.next.headline(short: outlook.next.countdown != nil)
-                    .font(headlineFont)
-                    .monospacedDigit()
-                    .multilineTextAlignment(.trailing)
-                if !isLargeText {
-                    Text(outlook.next.title)
-                        .font(.footnote)
-                }
-            }
-            // Words such as "Not confirmed" leave the room to the name.
-            .layoutPriority(outlook.next.countdown == nil ? 0 : 1)
         }
-        .accessibilityElement(children: .combine)
+        .minimumScaleFactor(0.8)
+        .padding(.horizontal, 10)
+        .padding(.vertical, size == .large ? 8 : 5)
+        .foregroundStyle(hasBackground ? theme.field : .primary)
+        .background { AccentFill(theme: theme, hasBackground: hasBackground) }
+        // Into the margins, so that the text lines up with the rows.
+        .padding(.horizontal, -10)
+        .padding(.top, -6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(headingDescription(race))
+        .accessibilityAddTraits(.isLink)
     }
 
-    /// Words such as "Not confirmed" are longer than a countdown.
-    private var headlineFont: Font {
-        if isLargeText || outlook.next.countdown == nil { return .subheadline.bold() }
-        return size == .large ? .title3.bold() : .headline
+    private func wideHeading(_ race: Race, hasSprintMark: Bool, hasTitle: Bool) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    headingName(race)
+                    if hasSprintMark { SprintMark() }
+                }
+                Text("\(race.dateText(in: outlook.next.timeZone)) · \(race.place ?? race.country)")
+                    .font(size == .large ? .subheadline : .footnote)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .trailing, spacing: 0) {
+                headingCountdown
+                if hasTitle {
+                    Text(outlook.next.title)
+                        .font(size == .large ? .subheadline : .footnote)
+                }
+            }
+        }
+    }
+
+    private func headingName(_ race: Race) -> some View {
+        Text(race.shortName).font(headingFont)
+    }
+
+    private var headingCountdown: some View {
+        // "Not confirmed" is the only words here that are longer than a countdown.
+        outlook.next.headline(short: outlook.next.countdown != nil || outlook.next.isUnderWay)
+            .font(outlook.next.countdown == nil && !outlook.next.isUnderWay ? .subheadline.bold() : headingFont)
+            .monospacedDigit()
+            .multilineTextAlignment(.trailing)
+    }
+
+    private func headingDescription(_ race: Race) -> Text {
+        Text("\(description(race)). \(Text(outlook.next.title)): \(outlook.next.headline)")
+    }
+
+    private var headingFont: Font { size == .large && !isLargeText ? .title2.bold() : .headline }
+
+    // MARK: The races after it
+
+    private func rows(_ races: ArraySlice<Race>) -> some View {
+        VStack(spacing: 0) {
+            ForEach(races) { race in
+                Link(destination: race.link) {
+                    row(race)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .opacity(race.status == .cancelled ? Theme.quietOpacity : 1)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(description(race))
+                .accessibilityAddTraits(.isLink)
+            }
+        }
+        .font(size == .large ? .body : .subheadline)
+        .padding(.bottom, -6)
     }
 
     @ViewBuilder
-    private func table(_ races: ArraySlice<Race>) -> some View {
+    private func row(_ race: Race) -> some View {
+        let date = Text(race.dateText(in: outlook.next.timeZone)).monospacedDigit()
         if isLargeText {
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(races) { race in
-                    line(race) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            link(race) { name(race) }
-                            link(race) {
-                                HStack(spacing: 6) {
-                                    Text(race.dateText(in: outlook.next.timeZone))
-                                    mark(race)
-                                }
-                            }
-                        }
-                    }
+            VStack(alignment: .leading, spacing: 0) {
+                name(race)
+                HStack(spacing: 6) {
+                    date
+                    mark(race)
                 }
+                .font(.footnote)
             }
-            .font(.footnote)
+            .minimumScaleFactor(0.7)
         } else {
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: size == .large ? 6 : 3) {
-                ForEach(races) { race in
-                    line(race) {
-                        // A link around a whole row would take it out of the grid.
-                        GridRow {
-                            link(race) { Text(race.dateText(in: outlook.next.timeZone)).monospacedDigit() }
-                            link(race) { name(race).frame(maxWidth: .infinity, alignment: .leading) }
-                            link(race) { mark(race) }
-                                .gridColumnAlignment(.trailing)
-                        }
-                    }
-                }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                name(race)
+                mark(race)
+                Spacer(minLength: 0)
+                date.layoutPriority(1)
             }
-            .font(size == .large ? .subheadline : .footnote)
+            .minimumScaleFactor(0.8)
+            .padding(.vertical, size == .large ? 2.5 : 1)
         }
-    }
-
-    private func line(_ race: Race, @ViewBuilder content: () -> some View) -> some View {
-        content()
-            .opacity(race.status == .cancelled ? Theme.quietOpacity : 1)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(description(race))
-            .accessibilityAddTraits(.isLink)
     }
 
     private func name(_ race: Race) -> some View {
@@ -149,18 +181,16 @@ public struct CalendarCard: View {
     @ViewBuilder
     private func mark(_ race: Race) -> some View {
         if let status = race.statusText {
-            Text(status).font(.caption)
+            Text(status).font(.footnote)
         } else if race.isSprintWeekend {
             SprintMark()
+                .foregroundStyle(hasBackground ? theme.accent : .primary)
+                .widgetAccentable()
         }
     }
 
     /// Large enough for a line of its own for each race's date. The medium widget has no room for that.
     private var isLargeText: Bool { size == .large && textSize.isAccessibilitySize }
-
-    private func link(_ race: Race, @ViewBuilder label: () -> some View) -> some View {
-        Link(destination: race.link, label: label)
-    }
 
     private func description(_ race: Race) -> Text {
         let text = Text("\(race.name), \(race.dateText(in: outlook.next.timeZone))")
@@ -173,10 +203,7 @@ public struct CalendarCard: View {
 struct SprintMark: View {
     var body: some View {
         Text("Sprint")
-            .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 5)
-            .padding(.vertical, 1)
-            .overlay { Capsule().strokeBorder(lineWidth: 1).opacity(0.6) }
+            .font(.footnote.weight(.semibold))
             .fixedSize()
             .accessibilityLabel("Sprint weekend")
     }

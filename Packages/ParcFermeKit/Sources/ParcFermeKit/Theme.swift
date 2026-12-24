@@ -22,8 +22,10 @@ public struct Theme: Identifiable, Equatable, Sendable {
     let lightTint: Color
     let darkTint: Color
 
-    /// For a pattern with text on top of it: away from the text's colour, so that it only gets easier to read.
-    var shade: Color { (text == .white ? Color.black : .white).opacity(0.22) }
+    /// The field moved away from the text's colour, for a shadow behind the text.
+    var lift: Color {
+        text == .white ? field.mix(with: .black, by: 0.6) : field.mix(with: .white, by: 0.55)
+    }
 
     /// For text that steps back, such as a session that is over. It is as pale as every theme can still be read.
     static let quietOpacity = 0.82

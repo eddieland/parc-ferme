@@ -9,7 +9,7 @@ public protocol Outlook: Equatable, Sendable {
 
 extension SessionOutlook: Outlook {}
 
-/// What the weekend schedule and the season calendar show at one moment: the next session, and the coming races.
+/// What the season calendar shows at one moment: the next session, and the coming races.
 public struct SeasonOutlook: Outlook {
     public let next: SessionOutlook
     /// The races of the season that are not over, in order. A cancelled one stays until its last session would start.
@@ -19,12 +19,6 @@ public struct SeasonOutlook: Outlook {
 
     /// The race to show first: the one of the next session. It is never a cancelled one.
     public var race: Race? { next.session?.race }
-
-    /// The races that should have come before that one but are cancelled.
-    public var cancelledBefore: [Race] {
-        guard let race else { return [] }
-        return races.prefix { $0.id != race.id }.filter { $0.status == .cancelled }
-    }
 
     public var nextChange: Date? {
         // The end of any other race is also a change of the next session.

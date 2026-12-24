@@ -1,9 +1,9 @@
 import SwiftUI
 import WidgetKit
 
-/// What the small and medium next-session widgets show, without the background. The app previews the widget with it.
+/// What the next-session widgets on the Home Screen show, without the background. The app previews the widget with it.
 public struct NextSessionCard: View {
-    public enum Size: Sendable { case small, medium }
+    public enum Size: Sendable { case small, medium, large }
 
     let outlook: SessionOutlook
     let theme: Theme
@@ -29,6 +29,12 @@ public struct NextSessionCard: View {
             switch size {
             case .small: small
             case .medium: medium
+            case .large:
+                if let race = outlook.session?.race {
+                    WeekendCard(outlook: outlook, race: race, theme: theme, hasBackground: hasBackground)
+                } else {
+                    small
+                }
             }
         }
         .foregroundStyle(hasBackground ? theme.text : .primary)
@@ -81,6 +87,7 @@ public struct NextSessionCard: View {
         .lineLimit(1)
         // A widget cannot grow with its text, so very large text is as large as its line allows.
         .minimumScaleFactor(isLargeText ? 0.2 : 0.6)
+        .liftedOffPattern(of: hasBackground ? theme : nil)
         .accessibilityElement(children: .combine)
     }
 
@@ -99,7 +106,7 @@ public struct NextSessionCard: View {
 
     @ViewBuilder private func raceName(_ race: Race) -> some View {
         switch size {
-        case .small:
+        case .small, .large:
             smallRaceName(race)
                 .accessibilityElement()
                 .accessibilityLabel([race.name, race.place].compactMap(\.self).joined(separator: ", "))

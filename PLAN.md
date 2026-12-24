@@ -17,7 +17,8 @@ plan's, not GitHub's.
 | 1 | The project: app screen, placeholder widget, tests, lint, CI, docs | Done |
 | 2 | Models, API client, disk cache and a bundled 2027 calendar | Done |
 | 3 | The next-session widget | Done |
-| 4 | Weekend schedule and season calendar widgets | Next |
+| 4, part 1 | The whole weekend in the large next-session widget, and the season calendar widget | Done |
+| 4, part 2 | The app: a race with all its sessions, the night before, and races that are over | Next |
 | 5 | The standings widget | |
 | 6, part 1 | Local notifications before sessions, and the settings screen | Done |
 | 6, part 2 | Alarms for sessions outside waking hours | Done |
@@ -30,7 +31,9 @@ plan's, not GitHub's.
 
 ## The next pull requests
 
-**4. Weekend schedule and season calendar widgets.** Medium and large.
+**4, part 2. The app.** A tap on a race opens all its sessions, in local time and the track's own time. A session before
+dawn also says which night it is, with `nightText`. Races that are over step back, and the list opens at now.
+`SessionOutlook.schedule(of:)` already says where each session of any race stands.
 
 **5. Standings widget.** Drivers and constructors.
 
@@ -139,6 +142,28 @@ From the banner (Look, part 4), 2026-12-23.
   agrees with the widgets. A race that is not confirmed gets no number.
 - **Its text is at least 4.5:1 against the pixels behind it,** which a test checks on the drawn banner. The faint words
   are cleared behind the small line. At accessibility text sizes they and the car are left out.
+
+From PR 4, part 1, 2026-12-23. Defaults, unless marked as asked for by the owner.
+
+- **Asked for: the weekend is the large size of the next-session widget,** not a widget of its own. A larger size adds
+  detail for the same purpose, and a widget that is already on a Home Screen can simply be resized.
+- **Asked for: a design made for reading at a glance.** Five rows share the height, with 20 pt type at the default text
+  size. The day stands once, at the left of its first session. The session under way or next is a filled row, and the
+  one after a session under way has an outline. The pull request has the layouts that were dropped.
+- **A race that is not confirmed has no filled row,** and none of its sessions counts as over.
+- **Asked for: a text effect.** Text that can touch a pattern has a soft shadow in a shade of the field
+  (`liftedOffPattern`). An outline made small letters thick, and a panel had nothing left to do once the pattern ended
+  above the rows. The shadow is off where the system removes the background.
+- **Contrast is measured on the drawn widget:** `CardContrastTests` compares the letters with the pixels behind them, in
+  every theme and size, without the shadow.
+- **The calendar has no pattern,** because text covers all of it. The next race is a filled block at the top, then as
+  many races as fit: 3 or 4 in medium and 8 to 11 in large at the default text size. A cancelled race stays in it,
+  struck through, until its last session would have started. It lists only the running season.
+- **Very large text** makes the header larger, but the five rows only as large as "Sprint Qualifying" and its time fit
+  on one line. The calendar stops at the second accessibility size, and in medium before the first.
+- **One timeline provider for every widget of the calendar's data,** `OutlookProvider`.
+- **`.claude/skills/native-design`** has the design rules and a checklist, from Apple's published guidelines. It is the
+  only part of `.claude` that git does not ignore.
 
 From PR 3, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
@@ -321,18 +346,17 @@ What AlarmKit does, from Apple's documentation unless marked as tried:
 - **App Store launch.** Undecided, and tied to the API's non-commercial terms above. It would also need a privacy
   manifest that declares `UserDefaults`, and a decision on the icon, which may not be protected by copyright
   ([design/README.md](design/README.md)).
-- **A run on a real iPhone.** Not done yet: it needs the owner's Apple developer account. The README has the steps. Only
-  a phone can show StandBy, travel to another time zone, how promptly iOS reloads the widgets, and whether they stay
-  within its limits on memory and time.
+- **What only a phone can show.** The owner has run the app on an iPhone. Still to be seen there: StandBy, travel to
+  another time zone, how promptly iOS reloads the widgets, and whether they stay within its limits on memory and time.
 
-## Notes for PR 4
+## Notes for a new widget
 
 - **`SessionOutlook` is the pattern to follow:** a plain value that says what to show at one moment and when that
   changes (`nextChange`), made by the store, with no view in it. The timeline is a list of them, and the tests need no
   widget. `SessionOutlookText.swift` turns it into text.
 - **`SeasonStore.shared.season(at:)`** gives the season to show: this year's until its last race has ended, then the
   next one if it is known. `Race.isOver(at:)` is false while the race is under way.
-- **Timeline provider:** do as `NextSessionProvider` does. `SeasonUpdater.widgets.refresh()` comes first, and all
+- **Timeline provider:** use `OutlookProvider`, or do as it does. `SeasonUpdater.widgets.refresh()` comes first, and all
   widgets can share it: callers at the same moment share one request, and the file lock covers the app. Ask for the next
   timeline at the last change or at `nextFetch(after:)`, whichever is first.
 - **The app already reloads every widget** when new data arrives or the theme changes, also new kinds.
@@ -348,9 +372,9 @@ What AlarmKit does, from Apple's documentation unless marked as tried:
   stays on screen, Apple's own timer too. The Lock Screen gives text styles other sizes than an app does, so look at the
   real thing there and do not trust a rendered picture.
 
-## Notes for PR 4 and 5
+## Notes for a widget's look
 
-- Read the theme with `ThemeStore.shared.theme` when making a timeline entry, as `NextSessionProvider` does.
+- Read the theme with `ThemeStore.shared.theme` when making a timeline entry, as `OutlookProvider` does.
 - Use `ThemeBackground` in `containerBackground`, and `ThemeCar` where there is room. On a square widget the pattern is
   at the bottom, so keep text at the top; on a wide one it is on the right, so keep text on the left.
 - Put `theme.text` and `theme.accent` only on `theme.field`. Where `showsWidgetContainerBackground` is false (tinted and
