@@ -147,7 +147,7 @@ private struct ReminderSection: View {
 
     var body: some View {
         PosterHeading(text: "Remind me")
-        if BigRaceStore.shared.isOn {
+        if BigRaceStore.shared.races.contains(race) {
             // All three at once: a screen of its own for three words would only be one more step.
             Picker("Remind me", selection: reminder) {
                 Text("No").tag(BigRaceReminder.off)
@@ -158,6 +158,9 @@ private struct ReminderSection: View {
             .labelsHidden()
             if reminder.wrappedValue == .notification { NotificationPermissionRow() }
             if reminders.plan?.isUnset(race) == true { AlarmPermissionRow() }
+        } else if BigRaceStore.shared.isOn {
+            // A widget from before the change can still lead here.
+            Text("You do not follow this series in Settings, so no reminder can come.")
         } else {
             Text("Great races of other series are off in Settings, so no reminder can come.")
         }
@@ -187,7 +190,7 @@ private struct ReminderSection: View {
     }
 }
 
-/// Every race of the list that is not over.
+/// Every race of the list that is not over, also in the week of a Grand Prix if somebody follows its series.
 struct BigRaceList: View {
     let now: Date
 
@@ -197,7 +200,8 @@ struct BigRaceList: View {
 
     var body: some View {
         let theme = themes.theme.onScreen(in: colorScheme)
-        let races = BigRace.bundled.filter { !$0.isOver(at: now) }
+        let races = BigRaceStore.shared.listed.filter { !$0.isOver(at: now) }
+        let isFollowing = races.contains(where: \.isForFollowersOnly)
         List {
             Group {
                 ForEach(races) { race in
@@ -206,8 +210,13 @@ struct BigRaceList: View {
                         .listRowSeparator(race.id == races.first?.id ? .hidden : .automatic, edges: .top)
                 }
                 if !races.isEmpty {
-                    PosterNote { Text("In the week of a Grand Prix, only the Grand Prix shows.") }
-                        .listRowSeparator(.hidden, edges: .bottom)
+                    PosterNote {
+                        Text(
+                            isFollowing
+                                ? "In the week of a Grand Prix, the widgets and the watch show only the Grand Prix."
+                                : "In the week of a Grand Prix, only the Grand Prix shows.")
+                    }
+                    .listRowSeparator(.hidden, edges: .bottom)
                 }
             }
             .posterRow(theme)
@@ -215,7 +224,10 @@ struct BigRaceList: View {
         .overlay {
             if races.isEmpty { ContentUnavailableView("No more races in this list", systemImage: "calendar") }
         }
-        .posterTitle(String(localized: "Weeks without a Grand Prix"))
+        .posterTitle(
+            isFollowing
+                ? String(localized: "Great races of other series") : String(localized: "Weeks without a Grand Prix")
+        )
         .posterScreen()
     }
 }

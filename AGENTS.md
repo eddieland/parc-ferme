@@ -31,7 +31,7 @@ One after the other: two `make` commands at once clash over the project file.
 - `design`: original artwork at full quality, not built into the app. `design/CATALOGUE.md` shows what there is. To skip
   downloading it, clone with `--filter=blob:none --sparse`, then run
   `git sparse-checkout set --no-cone '/*' '!/design/'`.
-- `docs`: proposals that wait for the owner. `PLAN.md` says what was decided.
+- `docs`: proposals. `PLAN.md` says what was decided.
 - Themes: colours and names in `Theme.swift` in the package; the icons and the Lime cars are made by
   `design/recolor.py`, never by hand. `CarImage.swift` repaints the cars for the other themes.
 - Notifications and alarms: `Reminders` in the package decides what is pending, and `App/Reminders` passes it to iOS.
@@ -41,7 +41,8 @@ One after the other: two `make` commands at once clash over the project file.
 - Great races of other series: `big-races.json` in the package's resources. Once a year, replace it with the next
   year's. Read each date and time on the organiser's own page and write it as it stands there, with that page and the
   day you read it. Leave out what you cannot confirm: a wrong date is worse than none. `BigRace` refuses an entry that
-  is incomplete or cannot be right, and a test refuses one in the week of a Grand Prix. Never change a race's name
+  is incomplete or cannot be right, and a test refuses one in the week of a Grand Prix, unless it is `followersOnly`: a
+  race that only those see who follow its `series`. Never change a race's name
   within its year: a reminder that somebody asked for belongs to that name.
 - Team marks: `team-marks.json` in the package's resources, and `TeamMark` draws them all. Never draw one by hand. A
   team without a line there gets a grey mark from its ID and name, so a new team needs nothing. To give it a colour, add

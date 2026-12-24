@@ -123,7 +123,7 @@ struct BigRaceCircular: View {
             ZStack {
                 AccessoryWidgetBackground()
                 VStack(spacing: -2 * scale) {
-                    Text(bigRace.race.shortName)
+                    Text(bigRace.race.briefName)
                         .font(.system(size: 10 * scale, weight: .semibold))
                         .padding(.horizontal, 4 * scale)
                         .accessibilityLabel(bigRace.race.name)
@@ -153,7 +153,7 @@ struct BigRaceCorner: View {
     let accent: Color?
 
     var body: some View {
-        Text(bigRace.race.shortName)
+        Text(bigRace.race.briefName)
             .font(.system(size: 18, weight: .semibold, design: .rounded))
             .accessibilityLabel(bigRace.race.name)
             .widgetAccentable()
@@ -170,10 +170,10 @@ struct BigRaceInline: View {
     var body: some View {
         let headline = isCurved ? bigRace.curvedHeadline : bigRace.headline(short: bigRace.countdown != nil)
         if bigRace.countdown == nil {
-            Text("\(bigRace.race.shortName): \(headline)")
+            Text("\(bigRace.race.briefName): \(headline)")
                 .accessibilityLabel("\(bigRace.race.name): \(headline)")
         } else {
-            Text("\(bigRace.race.shortName) in \(headline)")
+            Text("\(bigRace.race.briefName) in \(headline)")
                 .accessibilityLabel("\(bigRace.race.name) in \(headline)")
         }
     }

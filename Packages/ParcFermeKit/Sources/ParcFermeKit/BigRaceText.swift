@@ -104,6 +104,13 @@ extension BigRaceOutlook {
 }
 
 extension BigRace {
+    /// The short name, or a code such as "SIL" and "SAO" where that is too long for the round and corner shapes and for
+    /// one line beside a countdown.
+    var briefName: String {
+        shortName.count <= 8
+            ? shortName : shortName.folding(options: .diacriticInsensitive, locale: nil).prefix(3).uppercased()
+    }
+
     /// Such as "Saturday, June 12", or "Feb 24 to Feb 27", for the viewer if the time is known.
     public func dateText(in timeZone: TimeZone) -> Text {
         let style = Date.FormatStyle(timeZone: timeZone)

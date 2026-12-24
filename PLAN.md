@@ -36,6 +36,9 @@ plan's, not GitHub's.
 | The big ones, part 3 | A row in the app, a screen for each big race with the organiser's page, and the whole list | Done |
 | The big ones, part 4 | A notification or an alarm for a big race, for whoever asks | Done |
 | The result under the sheet | No result shows until the person lifts its cover, on the iPhone and the watch | Done |
+| Follow WEC, step 1 | A switch that brings the nine races of the World Endurance Championship | Done |
+| Follow WEC, step 2 | Its season on a screen of its own, and cancelled races | Next |
+| Follow WEC, step 3 | A quiet row below the poster in a shared week, and reminders for Grands Prix stay first | After that |
 | Checks | A strict compiler, SwiftLint, and one `make lint` for every file | Done |
 
 ## The next pull requests
@@ -52,9 +55,9 @@ The owner's last picks, 2026-12-24, are all done:
    right; a start of one's own.
 3. **The result under the sheet.** Whoever has not watched a race yet does not learn its result from this app.
 
-**A proposal that waits for the owner:** following whole series besides Formula 1, the World Endurance Championship
-first, in [docs/more-series.md](docs/more-series.md). Nothing of it is decided. Do not build it before the owner has
-answered its questions.
+**The one exception to the pause is to follow the World Endurance Championship (WEC),** which the owner wants before its
+first race, in Qatar on 27 March 2027. It is option B of [docs/more-series.md](docs/more-series.md), in the three steps
+there. The look of steps 2 and 3 is that of the two drawings in it, made from the poster's own parts.
 
 ## Rules for all of them
 
@@ -740,8 +743,29 @@ From the big ones, part 4, 2026-12-24. Defaults, unless marked as asked for by t
 - **`ReminderPlan` still decides everything.** A big race goes in as a session with a reference of its own, so that the
   limit of 64, moved starts and refused alarms work as before.
 
+From following WEC, step 1, 2026-12-24. Defaults, unless marked as asked for by the owner.
+
+- **Asked for: a switch, off at first, that brings the championship's nine races,** and no sessions, standings or
+  results. Why, and what was left out, is in [docs/more-series.md](docs/more-series.md).
+- **Asked for: who follows nothing sees the app as it was,** but for the switch. `FollowedSeriesTests` holds it: the
+  list, what leads at every change in 2027, and the reminders, against lines taken from the app before this step.
+- **Asked for: a Grand Prix always leads its week.** The rule is the old one, so the week ends with race day where the
+  viewer is. A race that is still running then leads until its end: in Paris, Austin's last two hours after midnight. On
+  the west coast of America the race in Japan is on Saturday evening, and Imola has the Sunday.
+- **The starts were copied by hand** from each race's own page on 2026-12-24, and all nine agree with the UTC time in
+  the page's code, Le Mans too. The lengths in Austin (six hours) and Qatar (about ten) are not on those pages but on
+  the organiser's [What is the WEC?](https://www.fiawec.com/en/page/le-wec-cest-quoi-1).
+- **The names have no sponsors,** and Austin is "6 Hours at Austin" for the organiser's "Lone Star Le Mans".
+- **The switch needs the one for all big races.** With that one off it is disabled, and keeps what was chosen.
+- **Turning the series off is no news,** so its alarms go without a word. That of Le Mans stays: it is everybody's.
+- **"SIL" and "SAO" in the round and corner shapes and in the inline one:** Silverstone and São Paulo have more than
+  eight letters. Everywhere else the full word stands.
+- **Upkeep:** a look at each race's page about two weeks before it, and a pull request only if something moved.
+
 ## Open
 
+- **Asking the organiser of WEC.** Its terms, read strictly, do not allow even dates noted by hand. Before an App Store
+  launch it has to be asked. The owner decides when.
 - **Artwork.** [`design/CATALOGUE.md`](design/CATALOGUE.md) shows the pictures ready to use: small objects, scenes and
   sample race settings. The sheet countdown is in the package. Whether and where to use any of them is undecided.
 - **Final name.** Change it in `Config/App.xcconfig`, and draw `design/icon-name.png` again, because the icon shows the

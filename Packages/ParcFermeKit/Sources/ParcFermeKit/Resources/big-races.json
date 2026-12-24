@@ -58,6 +58,74 @@
       "read": "2026-12-24"
     },
     {
+      "name": "Qatar 1812 km",
+      "shortName": "Qatar",
+      "series": "wec",
+      "followersOnly": true,
+      "locality": "Lusail",
+      "country": "Qatar",
+      "timeZoneID": "Asia/Qatar",
+      "weekday": "Saturday",
+      "date": "2027-03-27",
+      "time": "13:00",
+      "aboutHours": 10,
+      "sources": [
+        "https://www.fiawec.com/en/race/qatar-1812km-2027"
+      ],
+      "read": "2026-12-24"
+    },
+    {
+      "name": "6 Hours of Imola",
+      "shortName": "Imola",
+      "series": "wec",
+      "followersOnly": true,
+      "locality": "Imola",
+      "country": "Italy",
+      "timeZoneID": "Europe/Rome",
+      "weekday": "Sunday",
+      "date": "2027-04-11",
+      "time": "13:00",
+      "hours": 6,
+      "sources": [
+        "https://www.fiawec.com/en/race/6-hours-of-imola-2027"
+      ],
+      "read": "2026-12-24"
+    },
+    {
+      "name": "6 Hours of Silverstone",
+      "shortName": "Silverstone",
+      "series": "wec",
+      "followersOnly": true,
+      "locality": "Silverstone",
+      "country": "United Kingdom",
+      "timeZoneID": "Europe/London",
+      "weekday": "Sunday",
+      "date": "2027-04-25",
+      "time": "12:30",
+      "hours": 6,
+      "sources": [
+        "https://www.fiawec.com/en/race/6-hours-of-silverstone-2027"
+      ],
+      "read": "2026-12-24"
+    },
+    {
+      "name": "6 Hours of Spa",
+      "shortName": "Spa",
+      "series": "wec",
+      "followersOnly": true,
+      "locality": "Stavelot",
+      "country": "Belgium",
+      "timeZoneID": "Europe/Brussels",
+      "weekday": "Saturday",
+      "date": "2027-05-15",
+      "time": "14:00",
+      "hours": 6,
+      "sources": [
+        "https://www.fiawec.com/en/race/totalenergies-6-hours-of-spa-francorchamps-2027"
+      ],
+      "read": "2026-12-24"
+    },
+    {
       "name": "Nürburgring 24 Hours",
       "shortName": "Nürburg",
       "locality": "Nürburg",
@@ -89,6 +157,7 @@
     {
       "name": "Le Mans 24 Hours",
       "shortName": "Le Mans",
+      "series": "wec",
       "locality": "Le Mans",
       "country": "France",
       "timeZoneID": "Europe/Paris",
@@ -117,6 +186,23 @@
       "read": "2026-12-24"
     },
     {
+      "name": "6 Hours of São Paulo",
+      "shortName": "São Paulo",
+      "series": "wec",
+      "followersOnly": true,
+      "locality": "São Paulo",
+      "country": "Brazil",
+      "timeZoneID": "America/Sao_Paulo",
+      "weekday": "Sunday",
+      "date": "2027-07-11",
+      "time": "11:30",
+      "hours": 6,
+      "sources": [
+        "https://www.fiawec.com/en/race/rolex-6-hours-of-sao-paulo-2027"
+      ],
+      "read": "2026-12-24"
+    },
+    {
       "name": "Bristol Night Race",
       "shortName": "Bristol",
       "locality": "Bristol",
@@ -127,6 +213,57 @@
       "aboutHours": 3,
       "sources": [
         "https://www.bristolmotorspeedway.com/events/bass-pro-shops-night-race/"
+      ],
+      "read": "2026-12-24"
+    },
+    {
+      "name": "6 Hours at Austin",
+      "shortName": "Austin",
+      "series": "wec",
+      "followersOnly": true,
+      "locality": "Austin",
+      "country": "United States",
+      "timeZoneID": "America/Chicago",
+      "weekday": "Sunday",
+      "date": "2027-09-12",
+      "time": "13:00",
+      "hours": 6,
+      "sources": [
+        "https://www.fiawec.com/en/race/lone-star-le-mans-2027"
+      ],
+      "read": "2026-12-24"
+    },
+    {
+      "name": "6 Hours of Fuji",
+      "shortName": "Fuji",
+      "series": "wec",
+      "followersOnly": true,
+      "locality": "Oyama",
+      "country": "Japan",
+      "timeZoneID": "Asia/Tokyo",
+      "weekday": "Sunday",
+      "date": "2027-09-26",
+      "time": "11:00",
+      "hours": 6,
+      "sources": [
+        "https://www.fiawec.com/en/race/6-hours-of-fuji-2027"
+      ],
+      "read": "2026-12-24"
+    },
+    {
+      "name": "8 Hours of Bahrain",
+      "shortName": "Bahrain",
+      "series": "wec",
+      "followersOnly": true,
+      "locality": "Sakhir",
+      "country": "Bahrain",
+      "timeZoneID": "Asia/Bahrain",
+      "weekday": "Saturday",
+      "date": "2027-11-06",
+      "time": "14:00",
+      "hours": 8,
+      "sources": [
+        "https://www.fiawec.com/en/race/bapco-energies-8-hours-of-bahrain-2027"
       ],
       "read": "2026-12-24"
     }

@@ -22,7 +22,8 @@ struct BigRaceViewTests {
         let hour = Int(now.timeIntervalSince(day.start(in: .gmt)) / 3600)
         let midnight = TimeZone(secondsFromGMT: (hour > 12 ? 24 - hour : -hour) * 3600)!
         let race = BigRace(
-            name: race.name, shortName: race.shortName, locality: race.locality, country: race.country,
+            name: race.name, shortName: race.shortName, series: race.series,
+            isForFollowersOnly: race.isForFollowersOnly, locality: race.locality, country: race.country,
             // A day without a time says that it is the track's, if that is another one.
             timeZone: [.dayOnlySoon, .dayOnly].contains(state) ? TimeZone(secondsFromGMT: 3600)! : .gmt,
             start: Self.start(state, now: now), length: length(state, from: day), sources: race.sources, read: race.read
@@ -67,9 +68,9 @@ struct BigRaceViewTests {
 
     nonisolated private static let races = BigRace.bundled
 
-    /// Every race once, and every state for the longest name: the two do not depend on each other.
+    /// Every race once, and every state for the two longest names: races and states do not depend on each other.
     private static func races(in state: State) -> [BigRace] {
-        state == .daysAway ? races : races.filter { $0.name.hasPrefix("Nürburg") }
+        state == .daysAway ? races : races.filter { ["Silverstone", "Nürburg"].contains($0.shortName) }
     }
 
     // MARK: Nothing is cut off
@@ -244,7 +245,7 @@ struct BigRaceStoreTests {
         let folder = TemporaryFolder()
         let phone = PhoneChoicesStore(defaults: defaults, seasons: SeasonStore(folder: folder.url))
         let store = BigRaceStore(defaults: defaults)
-        #expect(store.isOn && store.races == BigRace.bundled)
+        #expect(store.isOn && store.races == BigRace.bundled.filter { !$0.isForFollowersOnly })
         // As the message from the iPhone does it.
         let message = PhoneChoices(theme: .lime, favourites: [:], showsBigRaces: false).message
         phone.choices = try #require(PhoneChoices(message: message))

@@ -196,7 +196,8 @@ extension BigRace {
     /// An invented race. Its start is a full time or only a date.
     static func sample(_ name: String = "Example", start: String, length: Length, zone id: String = "GMT") -> BigRace {
         BigRace(
-            name: name, shortName: name, locality: "Town", country: "Land", timeZone: zone(id),
+            name: name, shortName: name, series: nil, isForFollowersOnly: false, locality: "Town", country: "Land",
+            timeZone: zone(id),
             start: Day(start).map(SessionTime.toBeConfirmed) ?? .at(date(start)), length: length,
             sources: [URL(string: "https://example.com")!], read: Day("2030-01-01")!)
     }

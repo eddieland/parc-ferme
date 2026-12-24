@@ -26,6 +26,9 @@ struct BigRaceTests {
         #expect(race.span == DateInterval(start: date("2030-05-11T14:00:00Z"), duration: 86400))
         #expect(try Self.list(["hours": nil, "aboutHours": 4]).first?.length == .about(hours: 4))
         #expect(try Self.list(["time": nil]).first?.start == .toBeConfirmed(Day("2030-05-11")!))
+        #expect(race.series == nil && !race.isForFollowersOnly)
+        let followed = try #require(try Self.list(["series": "wec", "followersOnly": true]).first)
+        #expect(followed.series == .wec && followed.isForFollowersOnly)
     }
 
     /// Only the time may be missing: then the race has only a day.
@@ -61,6 +64,8 @@ struct BigRaceTests {
         ("half an address", ["sources": ["https://example.com/race", "example.com"]]),
         ("read after the race", ["read": "2030-05-12"]),
         ("read long before", ["read": "2028-05-12"]),
+        ("a series that nobody can follow", ["series": "unknown"]),
+        ("for the followers of nothing", ["followersOnly": true]),
     ]
 
     @Test(arguments: slips.indices)
@@ -78,19 +83,20 @@ struct BigRaceTests {
         #expect(Set(races.map(\.id)).count == races.count)
         for (race, next) in zip(races, races.dropFirst()) { #expect(race.span.start < next.span.start) }
         for race in races {
-            #expect(race.shortName.count <= 8, "\(race.id)")
+            #expect(race.shortName.count <= 11 && race.briefName.count <= 8, "\(race.id)")
             #expect(flagCode(of: race.country) != nil, "\(race.id)")
         }
     }
 
     /// Against the calendar in the app: an entry in the week of a Grand Prix would never show, and is not worth having.
+    /// A follower wants the whole season: `FollowedSeriesTests` has those.
     @Test(arguments: [TimeZone.gmt, zone("Pacific/Auckland"), zone("America/Los_Angeles")])
     func eachRaceOfTheListShowsWhileItIsRun(timeZone: TimeZone) {
         let seasons = KnownSeasons(
             seasons: PublishedCalendar.bundled.map { calendar in
                 Season(year: calendar.year, races: calendar.races, source: .bundled(calendar.published))
             })
-        for race in BigRace.bundled {
+        for race in BigRace.bundled where !race.isForFollowersOnly {
             let outlook = seasons.upNext(at: race.span.start, bigRaces: [race], in: timeZone)
             #expect(outlook.bigRace?.race == race, "\(race.id)")
             #expect((outlook.bigRace?.progress != nil) == race.hasKnownStart, "\(race.id)")
