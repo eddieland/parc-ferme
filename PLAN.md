@@ -485,10 +485,11 @@ From the big ones, part 2, 2026-12-24. Defaults, unless marked as asked for by t
 
 From the big ones, part 3, 2026-12-24. Defaults.
 
-- **One row on the home screen, only while a big race leads.** It is below the banner and has the widget's words. The
-  season's list stays Grands Prix only.
+- **One row on the home screen, only while a big race leads.** It is below the banner and any alarm news, and has the
+  widget's words. The season's list stays Grands Prix only.
 - **A screen for each race has the date, the start there and here, and the organiser's page,** with the day it was
-  read, so that anybody can check a date.
+  read, so that anybody can check a date. It has a clock of its own, because the home screen's follows only what
+  comes first there.
 - **The whole list is behind the switch in the settings,** also while it is off.
 - **A widget opens what it shows.** The link is `big-race:?id=`, and the watch app opens its first page.
 

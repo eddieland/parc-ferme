@@ -120,4 +120,34 @@ struct BigRaceTests {
         let bathurst = try #require(BigRace.bundled.first { $0.shortName == "Bathurst" })
         #expect(try text(bathurst, "America/New_York") == nil && bathurst.isMissingTime)
     }
+
+    /// A race's own screen counts with these alone, also where another race or a Grand Prix comes first.
+    @Test(arguments: [TimeZone.gmt, zone("Pacific/Auckland"), zone("America/Los_Angeles")])
+    func countsEachHourUntilItIsOver(timeZone: TimeZone) throws {
+        let race = try #require(BigRace.bundled.first { $0.name == "Le Mans 24 Hours" })
+        var outlook = BigRaceOutlook(race: race, now: race.span.start - 60, timeZone: timeZone)
+        var hours: [Int] = []
+        while let change = outlook.nextChange {
+            #expect(!outlook.isOver)
+            outlook = BigRaceOutlook(race: race, now: change, timeZone: timeZone)
+            if case .hour(let hour, of: 24) = outlook.progress, hours.last != hour { hours.append(hour) }
+        }
+        #expect(hours == Array(1...24))
+        #expect(outlook.isOver)
+        #expect(outlook.now == race.span.end)
+    }
+
+    @Test func aWidgetOpensWhatItShows() throws {
+        let race = try #require(BigRace.bundled.first)
+        let grandPrix = Race.sample("Bahrain Grand Prix", times: [:])
+        let session = Session(kind: .race, time: .at(race.span.end + 60 * 86_400))
+        let next = SessionOutlook(
+            now: race.span.start, timeZone: .gmt,
+            content: .next(NextSession(race: grandPrix, session: session, until: .distantFuture)))
+        let over = SessionOutlook(now: race.span.start, timeZone: .gmt, content: .seasonOver(waitingFor: 2031))
+        let outlook = BigRaceOutlook(race: race, now: next.now, timeZone: .gmt)
+        #expect(UpNext(session: next, bigRace: outlook, handover: nil).link == race.link)
+        #expect(UpNext(session: next, bigRace: nil, handover: nil).link == grandPrix.link)
+        #expect(UpNext(session: over, bigRace: nil, handover: nil).link == nil)
+    }
 }

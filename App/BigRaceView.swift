@@ -35,11 +35,16 @@ private struct BigRaceName: View {
 
 /// One big race: when it is, where, and the organiser's page that says so.
 struct BigRaceView: View {
-    let outlook: BigRaceOutlook
+    let race: BigRace
+    let timeZone: TimeZone
 
-    private var race: BigRace { outlook.race }
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var textSize
+    /// The home screen's clock is not enough: that one follows what comes first there, and not each race.
+    @State private var now = Date.now
 
     var body: some View {
+        let outlook = BigRaceOutlook(race: race, now: now, timeZone: timeZone)
         List {
             Section {
                 VStack(alignment: .leading, spacing: 2) {
@@ -58,12 +63,12 @@ struct BigRaceView: View {
                 .accessibilityElement(children: .combine)
             }
             Section {
-                LabeledContent("Date") { race.dateText(in: outlook.timeZone) }
-                if let start = race.startTimeText(in: outlook.timeZone) {
+                LabeledContent("Date") { race.dateText(in: timeZone) }
+                if let start = race.startTimeText(in: timeZone) {
                     LabeledContent("Start") {
-                        VStack(alignment: .trailing, spacing: 2) {
+                        VStack(alignment: textSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
                             start
-                            if let there = race.trackTimeText(in: outlook.timeZone) {
+                            if let there = race.trackTimeText(in: timeZone) {
                                 Text(there).font(.footnote)
                             }
                         }
@@ -72,7 +77,7 @@ struct BigRaceView: View {
                 if let length = race.lengthText { LabeledContent("Length") { Text(length) } }
             } footer: {
                 if race.isMissingTime {
-                    Text("The organiser has not published a start time yet. The date is the one at the track.")
+                    Text("This app has no confirmed start time.")
                 }
             }
             Section {
@@ -85,13 +90,26 @@ struct BigRaceView: View {
                 Text(
                     """
                     Read on \(race.read.noon(in: .current), format: .dateTime.day().month().year()). The date can \
-                    change after that. Unofficial, and not associated with the race.
+                    change after that. Unofficial, and not associated with the organiser.
                     """)
             }
         }
         .navigationTitle(race.name)
         .navigationBarTitleDisplayMode(.inline)
+        .task(id: Moment(phase: scenePhase, timeZone: timeZone)) {
+            guard scenePhase == .active else { return }
+            now = .now
+            while let change = BigRaceOutlook(race: race, now: now, timeZone: timeZone).nextChange {
+                guard (try? await Task.sleep(for: .seconds(change.timeIntervalSinceNow))) != nil else { return }
+                now = max(change, .now)
+            }
+        }
     }
+}
+
+private struct Moment: Equatable {
+    let phase: ScenePhase
+    let timeZone: TimeZone
 }
 
 /// Every race of the list that is not over.
@@ -122,7 +140,7 @@ struct BigRaceList: View {
         .overlay {
             if races.isEmpty { ContentUnavailableView("No more races in this list", systemImage: "calendar") }
         }
-        .navigationTitle("Great races")
+        .navigationTitle("Weeks without a Grand Prix")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

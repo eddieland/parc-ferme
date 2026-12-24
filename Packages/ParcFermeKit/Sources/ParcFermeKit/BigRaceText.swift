@@ -92,10 +92,7 @@ extension BigRaceOutlook {
 
     /// The day of a race without a start time. It is the venue's: elsewhere it can begin or end on the day beside it.
     private func venueDay(_ style: Date.FormatStyle) -> Text {
-        let day = dayText(style)
-        let noon = race.day.noon(in: race.timeZone)
-        return race.timeZone.secondsFromGMT(for: noon) == timeZone.secondsFromGMT(for: noon)
-            ? day : Text("\(day) at the track")
+        race.atTheTrack(dayText(style), for: timeZone)
     }
 
     /// The first day, for the viewer if the time is known.
@@ -112,10 +109,19 @@ extension BigRace {
         let style = Date.FormatStyle(timeZone: timeZone)
         let first = start.day(in: timeZone).noon(in: timeZone)
         guard case .until(let last) = length else {
-            return Text(first, format: style.weekday(.wide).month(.wide).day())
+            let day = Text(first, format: style.weekday(.wide).month(.wide).day())
+            return hasKnownStart ? day : atTheTrack(day, for: timeZone)
         }
         let short = style.month(.abbreviated).day()
-        return Text("\(Text(first, format: short)) to \(Text(last.noon(in: timeZone), format: short))")
+        let days = Text("\(Text(first, format: short)) to \(Text(last.noon(in: timeZone), format: short))")
+        return atTheTrack(days, for: timeZone)
+    }
+
+    /// Says so if the viewer's clocks differ from those at the track, where even the day can be another one.
+    func atTheTrack(_ day: Text, for timeZone: TimeZone) -> Text {
+        let noon = self.day.noon(in: self.timeZone)
+        return self.timeZone.secondsFromGMT(for: noon) == timeZone.secondsFromGMT(for: noon)
+            ? day : Text("\(day) at the track")
     }
 
     /// The start where the viewer is. Nil if the time is not known.

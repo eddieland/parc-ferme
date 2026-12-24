@@ -144,7 +144,8 @@ struct HomeView: View {
     @ViewBuilder
     private func bigRaceView(_ id: BigRace.ID) -> some View {
         if let race = BigRace.bundled.first(where: { $0.id == id }) {
-            BigRaceView(outlook: BigRaceOutlook(race: race, now: upNext.now, timeZone: timeZone))
+            // A widget can replace one race with another, which needs a clock of its own.
+            BigRaceView(race: race, timeZone: timeZone).id(id)
         }
     }
 
