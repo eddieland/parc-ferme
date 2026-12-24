@@ -39,7 +39,7 @@ same limits, or a copy sent by the phone.
 ## Rules for all of them
 
 - Countdowns use system-updating date text, not frequent timeline reloads.
-- The app itself stays minimal: a season list, a race, settings, and widget previews.
+- The app itself stays minimal: a season list, a race, the standings, settings, and widget previews.
 - Times are stored in UTC and shown in the device's time zone.
 - Unpublished session times are marked TBC and never guessed.
 - A pull request that changes the look carries a before and an after, and four pictures at most.

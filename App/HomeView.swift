@@ -99,7 +99,7 @@ struct HomeView: View {
                 now = max(change, .now)
             }
             // The season is over: the next one follows, if it is known.
-            self.season = SeasonStore.shared.season(at: .now)
+            self.season = SeasonStore.shared.season(at: now)
         }
         .keepsReminders(reminders)
     }
