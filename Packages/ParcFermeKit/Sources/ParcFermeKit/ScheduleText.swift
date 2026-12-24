@@ -22,7 +22,7 @@ extension Session {
     /// Nil if the clocks there show the same time, or if the start or the venue's time zone is not known.
     public func trackTimeText(
         at venue: TimeZone?, in timeZone: TimeZone = .current, locale: Locale = .current
-    ) -> String? {
+    ) -> LocalizedStringResource? {
         guard let start = time.start, let venue, venue.secondsFromGMT(for: start) != timeZone.secondsFromGMT(for: start)
         else { return nil }
         let style = Date.FormatStyle(locale: locale, timeZone: venue).hour().minute()

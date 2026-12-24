@@ -7,6 +7,8 @@ struct RaceView: View {
     /// Of the whole season, so that only one session is the next one.
     let outlook: SessionOutlook
 
+    @Environment(\.timeZone) private var timeZone
+
     var body: some View {
         List {
             Section {
@@ -14,7 +16,11 @@ struct RaceView: View {
                     Text(race.circuitName)
                         .font(.headline)
                     Text("\(race.locality), \(race.country)")
-                    Text(race.isSprintWeekend ? "\(race.dateText()) · Sprint weekend" : race.dateText())
+                    if race.isSprintWeekend {
+                        Text("\(race.dateText(in: timeZone)) · Sprint weekend")
+                    } else {
+                        Text(race.dateText(in: timeZone))
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 switch race.status {
@@ -29,28 +35,16 @@ struct RaceView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            ForEach(days, id: \.first?.id) { sessions in
+            ForEach(outlook.days(of: race, in: timeZone), id: \.first?.id) { sessions in
                 Section {
                     ForEach(sessions) { SessionRow(item: $0, venue: race.timeZone) }
                 } header: {
-                    sessions.first?.session.fullDayText()
+                    sessions.first?.session.fullDayText(in: timeZone)
                 }
             }
         }
         .navigationTitle(race.name)
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    /// The sessions of each day.
-    private var days: [[ScheduledSession]] {
-        outlook.schedule(of: race).reduce(into: []) { days, item in
-            let day = item.session.time.day(in: .current)
-            if days.last?.first?.session.time.day(in: .current) == day {
-                days[days.count - 1].append(item)
-            } else {
-                days.append([item])
-            }
-        }
     }
 }
 
@@ -58,6 +52,7 @@ private struct SessionRow: View {
     let item: ScheduledSession
     let venue: TimeZone?
 
+    @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
@@ -75,7 +70,7 @@ private struct SessionRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: textSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
-                item.session.timeText()
+                item.session.timeText(in: timeZone)
                     .fontWeight(.semibold)
                     .monospacedDigit()
                 if let night {
@@ -92,11 +87,12 @@ private struct SessionRow: View {
         .foregroundStyle(item.state == .over ? .secondary : .primary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            [night, trackTime].compactMap(\.self).reduce(item.description()) { Text("\($0), \($1)") })
+            [night.map { Text($0) }, trackTime.map { Text($0) }].compactMap(\.self)
+                .reduce(item.description(in: timeZone)) { Text("\($0), \($1)") })
     }
 
-    private var night: String? { item.session.time.start?.nightName() }
-    private var trackTime: String? { item.session.trackTimeText(at: venue) }
+    private var night: String? { item.session.time.start?.nightName(in: timeZone) }
+    private var trackTime: LocalizedStringResource? { item.session.trackTimeText(at: venue, in: timeZone) }
 
     @ViewBuilder private var stateText: some View {
         switch item.state {

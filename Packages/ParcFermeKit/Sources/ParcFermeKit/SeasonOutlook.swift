@@ -79,6 +79,15 @@ public struct ScheduledSession: Equatable, Identifiable, Sendable {
 }
 
 extension SessionOutlook {
+    /// The same sessions under the days where the viewer is, each day once and in order.
+    ///
+    /// A session that is TBC has only the venue's day, so it can stand under a later day than the session after it.
+    public func days(of race: Race, in timeZone: TimeZone = .current) -> [[ScheduledSession]] {
+        Dictionary(grouping: schedule(of: race)) { $0.session.time.day(in: timeZone) }
+            .sorted { $0.key < $1.key }
+            .map(\.value)
+    }
+
     /// Every session of this race, in order.
     ///
     /// Only the race of the next session has one that is next. In a race that is cancelled or not confirmed, nothing

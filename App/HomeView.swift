@@ -14,6 +14,8 @@ struct HomeView: View {
     /// The moment that the screens show. Stored, and not read while drawing: each new moment gives the banner a new
     /// schedule, which draws it again.
     @State private var now = Date.now
+    /// Passed down, because a row whose race has not changed is not drawn again when the device moves to another zone.
+    @State private var timeZone = TimeZone.current
     @State private var path: [Screen] = []
     @State private var hasWidget = true
 
@@ -59,17 +61,22 @@ struct HomeView: View {
             }
         }
         .tint(themes.theme.tint(for: colorScheme))
+        .environment(\.timeZone, timeZone)
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in timeZone = .current }
         .onOpenURL { link in
             if let championship = Championship(link: link) {
                 self.championship = championship
                 path = [.standings]
             } else {
+                // The widget can have a newer calendar than this screen.
+                season = SeasonStore.shared.season(at: .now)
                 let race = season?.races.first { $0.id == Race.id(in: link) }
                 path = race.map { [.race($0.id)] } ?? []
             }
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
+            timeZone = .current
             season = SeasonStore.shared.season(at: .now)
             standings = Self.readStandings()
             hasWidget = (try? await WidgetCenter.shared.currentConfigurations().isEmpty) != true
@@ -85,12 +92,14 @@ struct HomeView: View {
                 WidgetCenter.shared.reloadAllTimelines()
             }
         }
-        .task(id: Moment(phase: scenePhase, season: season)) {
+        .task(id: Moment(phase: scenePhase, season: season, timeZone: timeZone)) {
             guard scenePhase == .active, let season else { return }
-            for change in season.changes(from: .now) {
+            for change in season.changes(from: .now, in: timeZone) {
                 guard (try? await Task.sleep(for: .seconds(change.timeIntervalSinceNow))) != nil else { return }
                 now = max(change, .now)
             }
+            // The season is over: the next one follows, if it is known.
+            self.season = SeasonStore.shared.season(at: .now)
         }
         .keepsReminders(reminders)
     }
@@ -104,12 +113,13 @@ struct HomeView: View {
     private struct Moment: Equatable {
         let phase: ScenePhase
         let season: Season?
+        let timeZone: TimeZone
     }
 
     @ViewBuilder
     private func raceView(_ id: Race.ID) -> some View {
         if let season, let race = season.races.first(where: { $0.id == id }) {
-            RaceView(race: race, outlook: season.outlook(at: now))
+            RaceView(race: race, outlook: season.outlook(at: now, in: timeZone))
         } else {
             // A new calendar can come while the race is open.
             ContentUnavailableView("This race is no longer in the calendar", systemImage: "calendar")
@@ -199,13 +209,21 @@ private struct SeasonList: View {
 private struct RaceRow: View {
     let race: Race
 
+    @Environment(\.timeZone) private var timeZone
+    @Environment(\.dynamicTypeSize) private var textSize
+
     var body: some View {
+        // Very large text has no room for anything beside the name.
+        let layout =
+            textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
         VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline) {
+            layout {
                 Text(race.name)
                     .font(.headline)
                     .strikethrough(race.status == .cancelled)
-                Spacer(minLength: 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if race.isSprintWeekend {
                     Text("Sprint")
                         .foregroundStyle(Color.secondary)
@@ -215,14 +233,14 @@ private struct RaceRow: View {
                 .foregroundStyle(Color.secondary)
             switch race.status {
             case .scheduled:
-                Text("\(race.dateText()) · Race \(race.raceTimeText())")
-                if let night = race.raceTime?.start?.nightName() {
+                Text("\(dates) · Race \(race.raceTimeText(in: timeZone))")
+                if let night = race.raceTime?.start?.nightName(in: timeZone) {
                     NightLabel(night: night)
                 }
             case .notConfirmed:
-                Text("\(race.dateText()) · Not confirmed")
+                Text("\(dates) · Not confirmed")
             case .cancelled:
-                Text("\(race.dateText()) · Cancelled")
+                Text("\(dates) · Cancelled")
             }
             if let note = race.note, race.status != .cancelled {
                 Text(note)
@@ -233,11 +251,15 @@ private struct RaceRow: View {
         .foregroundStyle(race.status == .cancelled ? .secondary : .primary)
         .accessibilityElement(children: .combine)
     }
+
+    private var dates: String { race.dateText(in: timeZone) }
 }
 
 /// A race that is over: its name and its dates.
 private struct PastRaceRow: View {
     let race: Race
+
+    @Environment(\.timeZone) private var timeZone
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -261,7 +283,7 @@ private struct PastRaceRow: View {
     }
 
     private var dates: some View {
-        Text(race.status == .cancelled ? "Cancelled" : race.dateText())
+        race.status == .cancelled ? Text("Cancelled") : Text(race.dateText(in: timeZone))
     }
 }
 

@@ -131,7 +131,19 @@ struct SeasonOutlookTests {
         let session = Session(kind: .race, time: .at(date(start)))
         let shown = session.trackTimeText(
             at: zone("Australia/Melbourne"), in: zone(viewer), locale: Locale(identifier: "en_US"))
-        #expect(shown?.replacing("\u{202F}", with: " ") == text)
+        #expect(shown.map { String(localized: $0) }?.replacing("\u{202F}", with: " ") == text)
+    }
+
+    /// Friday afternoon in Melbourne is still Thursday in Los Angeles.
+    @Test func aDayStandsOnceWhenOnlySomeTimesAreKnown() {
+        let race = Race.sample(
+            zone: "Australia/Melbourne",
+            times: [
+                .practice1: "2030-03-08", .practice2: "2030-03-08T05:00:00Z", .practice3: "2030-03-09T01:00:00Z",
+            ])
+        let days = store(race).outlook(at: date("2030-03-01T12:00:00Z"), in: .gmt)
+            .days(of: race, in: zone("America/Los_Angeles"))
+        #expect(days.map { $0.map(\.session.kind) } == [[.practice2], [.practice1, .practice3]])
     }
 
     @Test func noTrackTimeIsGuessed() {
