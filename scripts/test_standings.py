@@ -52,10 +52,33 @@ class FileTests(unittest.TestCase):
                 with self.subTest(year=year, table=table):
                     self.assertEqual(places[0], 1)
                     self.assertEqual(places.count(1), 1)
-                    self.assertEqual(places, sorted(places))
+                    # None is left out. After a shared place, the next one counts everyone before it.
+                    for index, place in enumerate(places):
+                        self.assertIn(place, (index + 1, places[index - 1]))
+                    ids = [row[1] for row in season[table]]
+                    self.assertEqual(len(ids), len(set(ids)))
                     self.assertEqual([row[0] for row in season[table][: len(places)]], places)
                     points = [row[2] for row in season[table][: len(places)]]
                     self.assertEqual(points, sorted(points, reverse=True))
+
+    def test_no_row_is_lost(self):
+        seasons = [season for year, season in self.seasons.items() if year <= 2026]
+        self.assertEqual(
+            [sum(len(season[each]) for season in seasons) for each in ("drivers", "constructors")], [3131, 924]
+        )
+
+    def test_every_race_has_a_winner(self):
+        for year, season in self.seasons.items():
+            with self.subTest(year=year):
+                self.assertTrue(season["date"].startswith(f"{year}-"))
+                self.assertTrue(season["race"])
+                # Two drivers shared the winning car once in each of these years.
+                shared = year in (1951, 1956, 1957)
+                self.assertEqual(sum(row[3] for row in season["drivers"]), season["rounds"] + shared)
+                if year >= 1958:
+                    # Indianapolis did not count for constructors.
+                    indianapolis = year <= 1960
+                    self.assertEqual(sum(row[3] for row in season["constructors"]), season["rounds"] - indianapolis)
 
     def test_every_id_has_a_name(self):
         drivers, teams = self.file["driverNames"], self.file["constructorNames"]

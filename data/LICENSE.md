@@ -1,7 +1,7 @@
 # Licence of the data in this folder
 
 `standings.json` is adapted from the database of [Jolpica F1](https://github.com/jolpica/jolpica-f1), downloaded from
-`https://api.jolpi.ca/data/dumps/download/`. It is under
+`https://api.jolpi.ca/data/dumps/download/`, and from its API. It is under
 [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 (CC BY-NC-SA 4.0), as the original is, and **not** under this repository's MIT License.
 

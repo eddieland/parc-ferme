@@ -13,7 +13,7 @@ There is one line for each row, so that a change is easy to review.
 - `source`, `license`, `database` (the day of Jolpica's download) and `made` (the day of the export).
 - `driverNames` and `constructorNames`: an ID, then the name and the nationality.
 - `seasons`: `year`, the number of `rounds`, the last `race` and its `date`, and two tables:
-  - `drivers`: place, ID, points, wins, and the constructors in the order of the first race for each.
+  - `drivers`: place, ID, points, wins, and the constructors in the order of the first entry with each.
   - `constructors`: place, ID, points and wins.
 
 The place is `null` for someone without one. A note then ends the row: `disqualified`, `excluded`, or `not classified`,
@@ -25,8 +25,9 @@ which mostly means no points before 2002, and no finish since. Points are those 
 uv run scripts/export_standings.py --update-data
 ```
 
-This sends 5 requests. It also writes both tables after every round to `build/standings/`, as two CSV files of 4.4 MB
-together. They stay out of git. To compare everything with a second source:
+This sends about 5 requests, and saves the answers in `build/standings/source/`. Another run uses those again, so delete
+that folder first to get newer data. The script also writes both tables after every round to `build/standings/`, as two
+CSV files of 4.4 MB together. They stay out of git. To compare places, points and wins with a second source:
 
 ```sh
 git clone --depth 1 https://github.com/f1db/f1db build/f1db
@@ -69,10 +70,18 @@ gave the same ones on that day.
 Here better results decide. Where both give an order, it differs for Trulli and Magnussen in 1998, for Alesi, Panis,
 Gené and de la Rosa in 1999, and for van der Garde and Kovalainen in 2013.
 
-**Names and nationalities.** Each ID has one of both for all years. So Alfa Romeo is Swiss even in 1950, and ATS is
-Italian also as the German team from 1978. f1db gives another nationality for Marussia, Gachot, La Caze, Schroeder,
-Swaters and Thiele too.
+**Places without points.** In 2000 and 2001 f1db gives a place to 15 drivers and 3 constructors who scored nothing, such
+as Alesi in 2000 and Alonso in 2001. Here they have none.
 
-**After each round, in the CSV files only.** Jolpica applies a later decision to the whole season: Michael Schumacher
-has no place in any table of 1997, McLaren none in 2007, and Racing Point's 15 points are missing from the first round
-of 2020 on, not only from the decision on.
+**Names and nationalities.** Each ID has one of both for all years. So Alfa Romeo is Swiss even in 1950, and ATS is
+Italian also as the German team from 1978. f1db gives another nationality for Bellasi, Behra-Porsche, Marussia, Tec-Mec,
+Gachot, La Caze, Schroeder, Swaters and Thiele too.
+
+**After each round, in the CSV files only.** Jolpica applies a later decision to the whole season:
+
+- Michael Schumacher has no place in any table of 1997. In f1db he has one until the last race, and led before it.
+- The 15 points that Racing Point lost during 2020 are missing from the first round on. In f1db they go after round 4.
+- McLaren has no place in any table of 2007, in f1db too.
+
+f1db has no row for Benetton and Williams after the first round of 1995, and other places for Minardi, Friesacher,
+Monteiro and Albers in some of the first six rounds of 2005.

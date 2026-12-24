@@ -13,7 +13,7 @@ Run it with `uv run scripts/export_standings.py`. It writes to build/standings/,
 One download has all of it. The free one is at least 14 days old, so the API itself is asked for what is missing at
 the end of the newest season, and for that season's final tables, to see whether they changed since. Every answer is
 saved in build/standings/source/, and nothing in there is asked for twice: a run that stopped goes on where it was.
-Delete that folder to start again.
+Delete that folder to get newer data.
 
 The data is under CC BY-NC-SA 4.0: see data/LICENSE.md.
 """
@@ -357,8 +357,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--update-data", action="store_true", help="also replace data/standings.json")
     arguments = parser.parse_args()
-    today = datetime.datetime.now(datetime.UTC).date()
     file, about = fetch_dump()
+    # The day the saved answers are from, so that a later run with the same ones does not pass them off as newer.
+    today = datetime.datetime.fromtimestamp((SOURCE / "dumps.json").stat().st_mtime, datetime.UTC).date()
     print(f"the download is from {about['uploaded_at'][:10]}")
     tables = newest(read_dump(file), today)
     for name in TABLES:
