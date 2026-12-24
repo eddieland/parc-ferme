@@ -62,7 +62,8 @@ widget of its own, in the wide shape.
    an estimate **(ours)**.
 9. **A tap opens the thing it shows:** the next session, or that table. Not only the app.
 10. **Placeholder and gallery preview** show real data, with no network and no wait: for the next session, from the
-    bundled calendar.
+    bundled calendar. The standings have none before the first fetch, so the gallery then shows invented names
+    (`isPreview: true`), and no other place does.
 
 ## Colour on a face and in the Smart Stack
 
@@ -176,10 +177,8 @@ Compared with Apple's guidance, from reading the code and not on a watch, these 
 2. **The first page in Always On.** Its field fills the screen. Apple suggests to take away large areas of colour with
    `isLuminanceReduced`, most of all the light ones: Tangerine, Blueberry and Workshop. Look first at what the system's
    dimming does.
-3. **The standings in the gallery** say "Nothing fetched yet" before the first fetch. A preview has to show what the
-   widget looks like.
-4. **The top of Infograph** has room for the race along the dial, with `showsWidgetLabel`.
-5. **The icon,** a question for the owner. The watch cuts it to a circle, where the car and the painted name only just
+3. **The top of Infograph** has room for the race along the dial, with `showsWidgetLabel`.
+4. **The icon,** a question for the owner. The watch cuts it to a circle, where the car and the painted name only just
    fit, off the middle. Apple wants the subject in the middle and no unneeded words. The car alone would be clearer,
    made by `design/recolor.py`.
 

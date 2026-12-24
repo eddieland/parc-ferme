@@ -235,6 +235,8 @@ From PR 5, 2026-12-24. Defaults, unless marked as asked for by the owner.
 
 - **Asked for:** one widget for both tables, with a favourite whose row always shows, the last season's final standings
   until the new season has a result, clearly labelled, and a simple screen in the app.
+- **In the widget gallery,** before the first fetch, invented names and points, on both devices: the API's data is not
+  part of the app. Everywhere else it says "Nothing fetched yet".
 - **When it asks:** an hour after the usual end of a race or a Sprint, then every 3 hours on the first day and every 12
   until the result is there, for 4 days. Two days after the session it looks once more, for a correction, and after the
   race of a Sprint weekend also after 12 hours. Without any result of the season it goes on every 12 hours. At no other

@@ -25,9 +25,10 @@ extension Championship {
 }
 
 extension StandingsOutlook.Label {
-    /// "2026 final", or "2027, round 5" while the season is run.
+    /// "2026 final", or "2027, round 5" while the season is run. Invented results belong to no season.
     public var text: LocalizedStringResource {
-        isFinal ? "\(String(year)) final" : "\(String(year)), round \(round)"
+        if isExample { return "Example" }
+        return isFinal ? "\(String(year)) final" : "\(String(year)), round \(round)"
     }
 }
 
