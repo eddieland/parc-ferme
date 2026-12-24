@@ -24,7 +24,12 @@ final class ReminderModel {
     private var isLoaded = false
     private var running: Task<Void, Never>?
     private var isOutdated = false
-    private var dismissed: Set<AlarmChange.ID> = []
+    /// Whether the list with the news and the changes is on the screen. Behind another screen nobody reads it.
+    private var showsList = true
+    private var dismissed: [AlarmChange] = []
+    private var read: [StartNews] = []
+    /// The starts that a yes was given for since the last plan.
+    private var accepted: [SeenStart] = []
 
     init(store: ReminderStore = .shared) {
         self.store = store
@@ -94,6 +99,7 @@ final class ReminderModel {
 
     /// Sets an alarm for each of these sessions. The first yes is also when iOS asks for permission.
     func setAlarms(for sessions: [SessionReference]) async {
+        accepted += plan?.startsSeen(of: sessions) ?? []
         save { settings in
             for session in sessions { settings.answer(true, for: session) }
         }
@@ -102,6 +108,7 @@ final class ReminderModel {
 
     /// Sets an alarm for this session and for all of its kind at night this season.
     func setAlarms(like session: SessionReference) async {
+        accepted += plan?.startsSeen(of: [session]) ?? []
         save { $0.acceptAll(like: session) }
         await askForAlarms()
     }
@@ -113,9 +120,22 @@ final class ReminderModel {
         await sync()
     }
 
+    /// Notes whether the list is on the screen. What it shows from then on needs no notification.
+    func setShowsList(_ shows: Bool) {
+        guard shows != showsList else { return }
+        showsList = shows
+        if shows { Task { await sync() } }
+    }
+
     /// Takes a change to an alarm off the screen.
     func dismiss(_ change: AlarmChange) {
-        dismissed.insert(change.id)
+        dismissed.append(change)
+        Task { await sync() }
+    }
+
+    /// Takes news about a start off the screen.
+    func dismiss(_ news: StartNews) {
+        read.append(news)
         Task { await sync() }
     }
 
@@ -159,7 +179,7 @@ final class ReminderModel {
     private func syncOnce() async {
         guard Self.isLive else { return }
         load()
-        let dismissed = dismissed
+        let (dismissed, read, accepted) = (dismissed, read, accepted)
         timeZone = .current
         do {
             // Before the first unlock after a restart, the files cannot be read. What is pending stays.
@@ -167,9 +187,12 @@ final class ReminderModel {
             plan = try await ReminderSync(store: store, system: system)
                 .run(
                     season: season, bigRaces: BigRaceStore.shared.races, now: .now, timeZone: timeZone,
-                    isOpen: UIApplication.shared.applicationState == .active, dismissed: dismissed)
-            self.dismissed.subtract(dismissed)
+                    isOpen: showsList && UIApplication.shared.applicationState == .active, dismissed: dismissed,
+                    read: read, accepted: accepted)
             isUnplanned = false
+            self.dismissed.removeAll(where: dismissed.contains)
+            self.read.removeAll(where: read.contains)
+            self.accepted.removeAll(where: accepted.contains)
         } catch {
             isUnplanned = true
             log.error("The reminders were not planned: \(error)")

@@ -108,6 +108,7 @@ private struct PlannedText: View {
                     Text("No session to notify you about is planned now.")
                 }
             }
+            Text("A notification can also tell you when a session of the next seven days has moved.")
             if UIApplication.shared.backgroundRefreshStatus != .available {
                 Text("Background App Refresh is off, so a changed time only arrives when you open the app.")
             }

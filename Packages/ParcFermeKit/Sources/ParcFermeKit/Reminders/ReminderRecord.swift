@@ -8,6 +8,8 @@ public struct PlannedNotification: Hashable, Codable, Sendable, Identifiable {
         case offer, offers
         /// Says what the app did to an alarm.
         case change
+        /// Says which starts have moved.
+        case news
     }
 
     /// What every ID begins with, so that the app's other notifications can be told apart.
@@ -21,6 +23,8 @@ public struct PlannedNotification: Hashable, Codable, Sendable, Identifiable {
     public internal(set) var body: String
     /// The sessions it is about.
     let marks: [SessionMark]
+    /// What the person knows about starts once it has come.
+    var tells: Set<ToldStart> = []
 
     /// The sessions it asks about.
     public var offered: [SessionReference] { marks.map(\.session) }
@@ -64,6 +68,7 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
     /// As in the plan.
     var changes: [AlarmChange] = []
     var suspended: Set<SessionReference> = []
+    var told: Set<ToldStart> = []
 
     public init() {
         // Nothing is pending yet.
@@ -84,16 +89,33 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
         return record
     }
 
-    /// The record at a later moment: what was due by then has come.
-    func advanced(to now: Date) -> Self {
+    /// The record at a later moment: what was due by then has come. If iOS does not let the app notify, nobody has read
+    /// in a notification what has changed, so that the app still has to say it.
+    func advanced(to now: Date, canNotify: Bool) -> Self {
         var record = self
+        var told: [SessionReference: ToldStart] = [:]
+        // One from the future was noted while the clock was wrong, and would hide what comes after it.
+        told.learn(self.told.filter { $0.noticed < now.addingTimeInterval(3600) }, isRead: false)
         for notification in notifications where notification.fireDate <= now {
             switch notification.kind {
             case .session: record.announced.formUnion(notification.marks)
             case .offer, .offers: record.offered.formUnion(notification.marks)
-            case .change: break
+            case .news, .change:
+                guard canNotify else { continue }
+                told.learn(notification.tells, isRead: true)
+                for index in changes.indices where changes[index].notificationID == notification.id {
+                    record.changes[index].notifiesAt = nil
+                }
             }
         }
+        for alarm in alarms where alarm.fireDate <= now {
+            // It has rung for this start, so that is the one they know. What follows is news.
+            for change in record.changes where change.session == alarm.session && change.event != .removed {
+                told.learn(change.tells.filter { $0.state == .at(alarm.start) }, isRead: true)
+            }
+            record.changes.removeAll { $0.session == alarm.session && $0.event != .removed }
+        }
+        record.told = Set(told.values)
         record.notifications.removeAll { $0.fireDate <= now }
         record.rang.formUnion(alarms.filter { $0.fireDate <= now }.map(\.mark))
         record.alarms.removeAll { $0.fireDate <= now }
@@ -103,6 +125,20 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
         record.rang = record.rang.filter { $0.start > old }
         record.offered = record.offered.filter { $0.start > old }
         return record
+    }
+
+    /// The person has read this in the app, and has said yes to an alarm for these starts.
+    mutating func read(news: [StartNews], changes read: [AlarmChange], accepted: [SeenStart] = []) {
+        var known: [SessionReference: ToldStart] = [:]
+        known.learn(told, isRead: false)
+        for tells in news.map(\.tells) + read.map(\.tells) { known.learn(tells, isRead: true) }
+        // A card about that very start stays until its OK.
+        for seen in accepted where known[seen.session]?.state != .at(seen.start) {
+            known.learn(
+                [ToldStart(session: seen.session, state: .at(seen.start), noticed: seen.seen)], isRead: true)
+        }
+        told = Set(known.values)
+        changes.removeAll { change in read.contains(where: change.isSame) }
     }
 
     /// The record with each race under the name it has now. A race that is gone keeps its old one.
@@ -115,6 +151,12 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
         record.rang = current(rang)
         record.offered = current(offered)
         record.suspended = Set(suspended.map { season.current($0) ?? $0 })
+        record.told = Set(
+            told.map { told in
+                var told = told
+                told.session = season.current(told.session) ?? told.session
+                return told
+            })
         for index in changes.indices {
             let session = changes[index].session
             record.changes[index].session = season.current(session) ?? session
@@ -138,6 +180,7 @@ extension PlannedNotification {
         title = try values.decode(String.self, forKey: .title)
         body = try values.decode(String.self, forKey: .body)
         marks = try values.decode([SessionMark].self, forKey: .marks)
+        tells = try values.decodeIfPresent(Set<ToldStart>.self, forKey: .tells) ?? []
     }
 }
 
@@ -152,5 +195,13 @@ extension ReminderRecord {
         offered = try values.decodeIfPresent(Set<SessionMark>.self, forKey: .offered) ?? []
         changes = try values.decodeIfPresent([AlarmChange].self, forKey: .changes) ?? []
         suspended = try values.decodeIfPresent(Set<SessionReference>.self, forKey: .suspended) ?? []
+        told = try values.decodeIfPresent(Set<ToldStart>.self, forKey: .told) ?? []
+        if !values.contains(.told) {
+            // That version did not note that the notification of a change had come.
+            for index in changes.indices
+            where !notifications.contains(where: { $0.id == changes[index].notificationID }) {
+                changes[index].notifiesAt = nil
+            }
+        }
     }
 }

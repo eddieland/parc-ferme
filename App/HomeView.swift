@@ -128,6 +128,7 @@ struct HomeView: View {
                 upNext = SeasonStore.shared.upNext(at: max(change, .now), in: timeZone)
             }
         }
+        .onChange(of: path.isEmpty) { reminders.setShowsList(path.isEmpty) }
         .keepsReminders(reminders)
     }
 
@@ -199,6 +200,7 @@ private struct SeasonList: View {
             ThemeBanner(theme: themes.theme, season: season, now: now)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
+            StartNewsSection()
             AlarmSection()
             if let bigRace {
                 Section {

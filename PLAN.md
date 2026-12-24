@@ -42,8 +42,8 @@ The owner's picks, 2026-12-24, in this order:
 1. **The big ones.** In weeks without a Grand Prix, the widgets, the watch and the app count down to a few great races
    of other series, so that the winter and August are not empty. A Grand Prix always comes first.
 2. **The start has moved.** When a session gets another start time, the app says so. In parts: the history of the
-   starts, with more requests in a race week (done); the old time struck through (done); saying it once; the widget
-   keeps the alarms right; a start of one's own.
+   starts, with more requests in a race week (done); the old time struck through (done); saying it once (done); the
+   widget keeps the alarms right; a start of one's own.
 3. **The result under the sheet.**
 4. **Then nothing new** until after the fourth race of the season, on 11 April 2027.
 
@@ -337,6 +337,32 @@ From the start that has moved, 2026-12-24. Defaults, unless marked as asked for 
   shapes and the complications have no room.
 - **Known limit:** "Checked" is about the calendar as a whole. If the API has only the date of a session and its time
   comes from the calendar in the app, that time was not confirmed by the check.
+- **Asked for: the app says once what moved and by how much.** Only for a session that the person follows or wants an
+  alarm for, and only if one of its times is in the next seven days. "Race starts 1 hour, 30 minutes earlier", and below
+  it the new time and the old one. If the list in the app is on the screen it is a card there with OK, and otherwise a
+  notification, if those are turned on. Never both: what the app has shown does not come as a notification too.
+- **It goes by what the person knows,** not by each change. They know what a notification has told them once it has
+  come, and what the app has shown them. Two moves before anyone heard of them are one, and a start that is back by then
+  is not mentioned. Whoever saw the first one, also without OK, hears about the second one.
+- **What did not come still counts as news:** a notification that iOS refused, or that was due while notifications were
+  off for the app. If they are on again before the app runs, it cannot tell, and takes it for one that came. If the app
+  is ended in the moment after iOS took a notification, it can come twice, never not at all.
+- **Several changes are one notification,** and a cancelled race is one, not one for each session. It waits until the
+  person gets up, unless a session would start before that.
+- **If the session has an alarm, only the alarm's own word is given,** and says by how much too. It waits for the
+  morning as well, unless the session has started already or is about to, or its race is cancelled and another session
+  would start before that. If the session starts before the morning, the alarm that rings is the word. An alarm that the
+  app has set by itself, for a start that nobody has heard of, is not mentioned: the news of the start is enough.
+- **Known limit:** a race that was cancelled, and then only loses that flag without being in the list again, is "Not
+  confirmed" in the calendar. That is not said in a notification.
+- **Known limits of the same kind:** a session that is cancelled after its start, as in a long rain delay, is said only
+  if another one of that weekend is still to come. A move that a version of the app before this one has said with an
+  alarm can be said once more after the update.
+- **A yes to an alarm is a yes to the start on the screen.** The person counts on that one from then on, also if it had
+  moved there too far ahead for any news. An alarm that has rung counts in the same way.
+- **Only the next seven days,** as asked for. So a race that was put off by weeks, which the app has said, and that
+  moves again before it is near, is not said a second time. The calendar shows it.
+- **Nothing promises that the app tells of every change.** It can only say what it has found.
 
 From the checks step, 2026-12-23. Asked for: strict and consistent checks, chosen by trying them on this code. Thirteen
 mistakes that an agent could make here were planted, to see which tool finds which.

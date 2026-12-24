@@ -3,49 +3,6 @@ import Testing
 
 @testable import ParcFermeKit
 
-/// Stands in for what iOS holds.
-private actor FakeSystem: ReminderSystem {
-    private(set) var notifications: [String: PlannedNotification] = [:]
-    private(set) var added = 0
-    private(set) var alarms: [UUID: SessionAlarm] = [:]
-    private var refuses = false
-    private var alarmLimit = Int.max
-    private var allowsAlarms = true
-
-    func refuse(_ refuses: Bool) { self.refuses = refuses }
-    func forget(_ id: String) { notifications[id] = nil }
-    func limitAlarms(to limit: Int) { alarmLimit = limit }
-    func allowAlarms(_ allows: Bool) { allowsAlarms = allows }
-    func loseAlarms() { alarms = [:] }
-
-    func canNotify() -> Bool { true }
-    func pendingNotifications() -> [String: Date] { notifications.mapValues(\.fireDate) }
-
-    func add(_ notification: PlannedNotification) throws {
-        if refuses { throw CocoaError(.featureUnsupported) }
-        notifications[notification.id] = notification
-        added += 1
-        // What iOS would do without a word.
-        #expect(notifications.count <= 64)
-    }
-
-    func removeNotifications(_ ids: Set<String>) { notifications = notifications.filter { !ids.contains($0.key) } }
-
-    func canSetAlarms() -> Bool { allowsAlarms }
-    func pendingAlarms() -> Set<UUID> { Set(alarms.keys) }
-
-    func setAlarm(_ alarm: SessionAlarm) throws {
-        // As iOS does with an ID that it has already.
-        guard allowsAlarms, alarms[alarm.id] == nil, alarms.count < alarmLimit else {
-            throw CocoaError(.featureUnsupported)
-        }
-        alarms[alarm.id] = alarm
-        added += 1
-    }
-
-    func cancelAlarm(_ id: UUID) { alarms[id] = nil }
-}
-
 struct ReminderSyncTests {
     private let folder = TemporaryFolder()
     private let system = FakeSystem()
@@ -85,6 +42,26 @@ struct ReminderSyncTests {
             ])
         try await run(season("2030-05-05T13:00:00Z", "2030-05-12"))
         #expect(await system.notifications.count == 1)
+    }
+
+    /// The app is open. The person reads that a start has moved, and closes the app.
+    @Test func newsThatWasReadDoesNotComeBack() async throws {
+        let race = Race.sample(times: [.race: "2030-05-05T15:00:00Z"])
+        let move = StartMove(
+            session: SessionReference(year: 2030, race: race, kind: .race), from: .at(date("2030-05-05T13:00:00Z")),
+            noticed: now - 60)
+        let season = Season(year: 2030, races: [race], source: .api(now - 60), moves: [move])
+        let sync = ReminderSync(store: store, system: system)
+        func run(isOpen: Bool, read: [StartNews] = []) async throws -> ReminderPlan {
+            try await sync.run(season: season, bigRaces: [], now: now, timeZone: .gmt, isOpen: isOpen, read: read)
+        }
+        #expect(try await run(isOpen: false).notifications.map(\.kind) == [.news, .session])
+        let open = try await run(isOpen: true)
+        #expect(open.news.count == 1)
+        #expect(await system.notifications.values.map(\.kind) == [.session])
+        #expect(try await run(isOpen: true, read: open.news).news.isEmpty)
+        #expect(try await run(isOpen: false).news.isEmpty)
+        #expect(await system.notifications.values.map(\.kind) == [.session])
     }
 
     @Test func turningItOffTakesEverythingAway() async throws {
@@ -273,7 +250,7 @@ struct ReminderSyncTests {
         let change = try #require(try store.record().changes.first)
         try await ReminderSync(store: store, system: system).run(
             season: season, bigRaces: [], now: now, timeZone: zone("Europe/London"), isOpen: true,
-            dismissed: [change.id])
+            dismissed: [change])
         #expect(try store.record().changes.isEmpty)
     }
 

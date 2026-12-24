@@ -93,6 +93,11 @@ extension ReminderPlanner {
         return bigRaces.first { $0.reference == session }?.asRace
     }
 
+    /// The same for its start.
+    func startState(of session: SessionReference) -> StartState? {
+        race(of: session).map { StartState(of: session.kind, in: $0) }
+    }
+
     /// Whether this belongs to a big race while the person has them turned off. That is no news to them.
     func isTurnedOff(_ session: SessionReference) -> Bool { session.isBigRace && bigRaces.isEmpty }
 }

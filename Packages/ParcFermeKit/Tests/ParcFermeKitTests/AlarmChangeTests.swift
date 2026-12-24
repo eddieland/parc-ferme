@@ -94,7 +94,7 @@ struct AlarmChangeTests: AlarmPlanning {
         let result = plan(race("2030-03-10"), yes(before), record: applied(old))
         #expect(result.alarms.isEmpty)
         #expect(result.changes.first?.text.contains("its time is not known any more") == true)
-        let known = plan(race("2030-03-10T02:00:00Z"), yes(before), record: applied(result))
+        let known = plan(race("2030-03-10T02:00:00Z"), yes(before), record: applied(result), at: "2030-03-08T13:00:00Z")
         #expect(known.alarms.map(\.fireDate) == [date("2030-03-10T01:45:00Z")])
         #expect(known.changes.map(\.title) == ["Alarm set again"])
     }
@@ -120,7 +120,10 @@ struct AlarmChangeTests: AlarmPlanning {
         #expect(away.alarms.isEmpty)
         #expect(away.notifications.filter { $0.kind == .session }.map(\.fireDate) == [date("2030-03-10T00:45:00Z")])
         #expect(away.changes.map(\.title) == ["Alarm removed"])
-        let home = plan(season, yes(season), record: applied(away), at: "2030-03-08T20:00:00Z")
+        // Back before the person gets up in Sydney and hears of it, nothing has happened.
+        let soon = plan(season, yes(season), record: applied(away), at: "2030-03-08T20:00:00Z")
+        #expect(soon.alarms == old.alarms && soon.changes.isEmpty)
+        let home = plan(season, yes(season), record: applied(away), at: "2030-03-08T21:30:00Z")
         #expect(home.alarms.map(\.fireDate) == [date("2030-03-10T00:45:00Z")])
         #expect(!home.notifications.contains { $0.kind == .session })
         #expect(home.changes.map(\.title) == ["Alarm set again"])
@@ -219,9 +222,10 @@ struct AlarmChangeTests: AlarmPlanning {
         let choices = isRule ? settings { $0.acceptAll(like: reference(before)) } : yes(before)
         let other = Season.sample(.sample("Other Grand Prix", circuit: "other", times: [.race: "2030-06-02T13:00:00Z"]))
         let gone = applied(plan(other, choices, record: applied(plan(before, choices))))
-        let still = applied(plan(other, choices, record: gone))
+        #expect(plan(before, choices, record: gone).changes.isEmpty)
+        let still = applied(plan(other, choices, record: gone, at: "2030-03-08T13:00:00Z"))
         #expect(still.changes.map(\.title) == ["Alarm removed"])
-        let back = plan(before, choices, record: still)
+        let back = plan(before, choices, record: still, at: "2030-03-08T14:00:00Z")
         #expect(back.alarms.count == 1)
         #expect(back.changes.map(\.title) == ["Alarm set again"])
     }
