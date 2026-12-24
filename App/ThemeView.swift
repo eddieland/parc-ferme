@@ -86,7 +86,7 @@ private struct WidgetPreview: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            NextSessionCard(theme: theme)
+            NextSessionCard(outlook: SeasonStore.shared.outlook(at: .now), theme: theme)
                 .padding(16)
                 .frame(width: 170, height: 170)
                 .background { ThemeBackground(theme: theme) }

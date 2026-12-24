@@ -1,42 +1,131 @@
 import SwiftUI
+import WidgetKit
 
-/// What the small next-session widget shows, without its background. The app previews the widget with it.
+/// What the small and medium next-session widgets show, without the background. The app previews the widget with it.
 public struct NextSessionCard: View {
+    public enum Size: Sendable { case small, medium }
+
+    let outlook: SessionOutlook
     let theme: Theme
+    let size: Size
     let hasBackground: Bool
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     /// - Parameters:
+    ///   - outlook: what to say.
     ///   - theme: the theme to show.
+    ///   - size: the widget's size.
     ///   - hasBackground: false where the system removes the background, and the theme's text colours with it.
-    public init(theme: Theme, hasBackground: Bool = true) {
+    public init(outlook: SessionOutlook, theme: Theme, size: Size = .small, hasBackground: Bool = true) {
+        self.outlook = outlook
         self.theme = theme
+        self.size = size
         self.hasBackground = hasBackground
     }
 
     public var body: some View {
+        Group {
+            switch size {
+            case .small: small
+            case .medium: medium
+            }
+        }
+        .foregroundStyle(hasBackground ? theme.text : .primary)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var small: some View {
         // Large text needs the room more than the car does.
         ViewThatFits(in: .vertical) {
             VStack(alignment: .leading, spacing: 0) {
                 text.fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 4)
-                ThemeCar(theme: theme)
-                    .frame(minHeight: 60, idealHeight: 60, maxHeight: .infinity)
+                Spacer(minLength: 0)
+                ThemeCar(theme: theme, stage: outlook.stage)
+                    .frame(minHeight: 38, idealHeight: 38, maxHeight: .infinity)
                     .frame(maxWidth: .infinity, alignment: .trailing)
+                    // Into the margins: the picture has room around the car.
+                    .padding(.init(top: 1, leading: 0, bottom: -10, trailing: -8))
             }
             text
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var medium: some View {
+        HStack(spacing: 8) {
+            text.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            if !isLargeText {
+                ThemeCar(theme: theme, stage: outlook.stage)
+                    .frame(maxWidth: 150)
+            }
+        }
     }
 
     private var text: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("Next session")
+        VStack(alignment: .leading, spacing: 1) {
+            Text(outlook.title)
                 .font(.headline)
-                .foregroundStyle(hasBackground ? theme.text : .primary)
-            Text("No calendar yet")
-                .font(.subheadline)
+            headline
+                .monospacedDigit()
                 .foregroundStyle(hasBackground ? theme.accent : .primary)
+                .widgetAccentable()
+            if let race = outlook.session?.race {
+                raceName(race)
+            }
+            if let when = outlook.when {
+                when
+                    .font(.footnote)
+                    .lineLimit(isLargeText && size == .small ? 2 : 1)
+            }
         }
+        .lineLimit(1)
+        // A widget cannot grow with its text, so very large text is as large as its line allows.
+        .minimumScaleFactor(isLargeText ? 0.2 : 0.6)
         .accessibilityElement(children: .combine)
     }
+
+    @ViewBuilder private var headline: some View {
+        if isLargeText {
+            outlook.headline(short: outlook.countdown != nil)
+                .font(size == .small ? .title2.bold() : .title.bold())
+        } else {
+            outlook.headline
+                .font(size == .small || outlook.countdown == nil ? .title2.bold() : .largeTitle.bold())
+                // "26 hr, 12 min" where "26 hours, 12 minutes" does not fit, before the text gets smaller.
+                .textVariant(.sizeDependent)
+                .minimumScaleFactor(outlook.countdown == nil ? 0.55 : 0.85)
+        }
+    }
+
+    @ViewBuilder private func raceName(_ race: Race) -> some View {
+        switch size {
+        case .small:
+            smallRaceName(race)
+                .accessibilityElement()
+                .accessibilityLabel([race.name, race.place].compactMap(\.self).joined(separator: ", "))
+        case .medium:
+            Text(race.name)
+                .font(.subheadline.weight(.semibold))
+            Text(race.place.map { "\($0), \(race.country)" } ?? race.country)
+                .font(.footnote)
+        }
+    }
+
+    /// With the town if there is room for it.
+    @ViewBuilder private func smallRaceName(_ race: Race) -> some View {
+        let name = Text(race.shortName).fontWeight(.semibold)
+        if let place = race.place, !isLargeText {
+            let full = Text("\(name) · \(place)")
+            ViewThatFits(in: .horizontal) {
+                full.font(.subheadline)
+                full.font(.footnote)
+                full.font(.caption2)
+                name.font(.subheadline)
+            }
+        } else {
+            name.font(.subheadline)
+        }
+    }
+
+    private var isLargeText: Bool { textSize.isAccessibilitySize }
 }

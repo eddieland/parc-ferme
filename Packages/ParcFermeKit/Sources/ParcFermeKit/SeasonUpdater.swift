@@ -1,11 +1,15 @@
 import Foundation
 
 /// Fetches the season from the API, at most a few times a day.
+///
+/// The app and the widget extension each have one. They share the limit through the store.
 public actor SeasonUpdater {
     /// How long to leave the API alone after an answer, near a race weekend, and after a failure.
     static let usualWait: TimeInterval = 24 * 3600
     static let raceWeekWait: TimeInterval = 12 * 3600
     static let failureWait: TimeInterval = 6 * 3600
+    /// After no answer at all, as on a weak signal: short, so that a failure in the widget does not hold up the app.
+    static let noAnswerWait: TimeInterval = 15 * 60
     /// The longest wait the server can ask for. Anything above it is taken for a mistake.
     static let longestWait: TimeInterval = 7 * 24 * 3600
 
@@ -38,14 +42,11 @@ public actor SeasonUpdater {
 
     private func refreshIfDue() async -> Bool {
         let start = now()
-        let previous = store.lastAttempt
-        guard previous?.allowsAnother(at: start) ?? true else { return false }
-        // Noted before asking, so that a crash or a second caller cannot cause more requests. If it cannot be noted,
-        // nothing would limit the requests, so there are none.
-        guard (try? store.save(SeasonStore.Attempt(date: start, wait: Self.failureWait))) != nil else { return false }
+        // Noted before asking, so that a crash or a second caller cannot cause more requests.
+        guard store.startAttempt(SeasonStore.Attempt(date: start, wait: Self.failureWait)) else { return false }
 
         let (hasNews, wait) = await fetch(at: start)
-        try? store.save(SeasonStore.Attempt(date: start, wait: wait))
+        store.finishAttempt(SeasonStore.Attempt(date: start, wait: wait))
         return hasNews
     }
 
@@ -57,11 +58,13 @@ public actor SeasonUpdater {
             let races = try await client.races(year: year, now: now)
             if !races.isEmpty {
                 let new = SeasonRecord.updated(store.record(year: year), year: year, races: races, at: now)
-                try store.save(new)
+                guard store.save(new, from: now) else { return (false, Self.failureWait) }
                 record = new
             }
         } catch let error as URLError where Self.neverLeftTheDevice.contains(error.code) {
             return (false, 0)
+        } catch is URLError {
+            return (false, Self.noAnswerWait)
         } catch {
             return (false, max(Self.failureWait, error.retryAfter))
         }
@@ -72,7 +75,7 @@ public actor SeasonUpdater {
             // Without this answer the race is only "not confirmed", which can wait until the next time.
             do {
                 record.cancelled = try await client.cancelledRaces(year: year, now: now)
-                try store.save(record)
+                _ = store.save(record, from: now)
             } catch {
                 wait = max(wait, error.retryAfter)
             }

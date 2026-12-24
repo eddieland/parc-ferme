@@ -45,6 +45,16 @@ public struct Day: Hashable, Comparable, Sendable {
         return day.end
     }
 
+    // Every day in GMT has 24 hours.
+
+    func adding(days: Int) -> Self {
+        Self(noon(in: .gmt) + Double(days) * 86400, in: .gmt)
+    }
+
+    func days(since other: Self) -> Int {
+        Int(noon(in: .gmt).timeIntervalSince(other.noon(in: .gmt)) / 86400)
+    }
+
     public static func < (a: Self, b: Self) -> Bool {
         (a.year, a.month, a.day) < (b.year, b.month, b.day)
     }

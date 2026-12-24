@@ -6,7 +6,7 @@ public enum SessionKind: String, CaseIterable, Codable, Sendable {
 
     var usualPlace: Int { Self.allCases.prefix { $0 != self }.count }
 
-    public var name: String {
+    public var name: LocalizedStringResource {
         switch self {
         case .practice1: "Practice 1"
         case .practice2: "Practice 2"
@@ -14,6 +14,21 @@ public enum SessionKind: String, CaseIterable, Codable, Sendable {
         case .sprintQualifying: "Sprint Qualifying"
         case .sprint: "Sprint"
         case .qualifying: "Qualifying"
+        case .race: "Race"
+        }
+    }
+}
+
+extension SessionKind {
+    /// For a place with room for a few letters.
+    var shortName: LocalizedStringResource {
+        switch self {
+        case .practice1: "FP1"
+        case .practice2: "FP2"
+        case .practice3: "FP3"
+        case .sprintQualifying: "SQ"
+        case .sprint: "Sprint"
+        case .qualifying: "Quali"
         case .race: "Race"
         }
     }

@@ -37,18 +37,11 @@ public struct SeasonStore: Sendable {
 
     /// The next session and when it starts, or nil when the season is over and the next one is not known yet.
     ///
-    /// It never uses the network. For a widget's timeline, ask again with the time each session starts.
-    public func nextSession(after now: Date) -> NextSession? {
-        season(at: now)?.nextSession(after: now)
-    }
+    /// It never uses the network. A widget's timeline comes from `outlooks(from:in:limit:)`.
+    public func nextSession(after now: Date) -> NextSession? { seasons(around: now).nextSession(after: now) }
 
-    /// The season to show: the one being run, or the next one as soon as it is known.
-    public func season(at now: Date) -> Season? {
-        let year = Day(now, in: .gmt).year
-        return seasonWithSessionsLeft(at: now)
-            ?? [year + 1, year, year - 1].lazy.compactMap(season(year:)).first
-            ?? published.last.flatMap { season(year: $0.year) }
-    }
+    /// The season to show: the one being run, or, once its last race has ended, the next one as soon as it is known.
+    public func season(at now: Date) -> Season? { seasons(around: now).season(at: now) }
 
     /// The same, but it throws if there is a file that cannot be read, as before the first unlock after a restart.
     ///
@@ -67,14 +60,13 @@ public struct SeasonStore: Sendable {
     }
 
     /// The season to ask the API for.
-    func yearToFetch(at now: Date) -> Int {
-        let year = Day(now, in: .gmt).year
-        return seasonWithSessionsLeft(at: now)?.year ?? (season(year: year) == nil ? year : year + 1)
-    }
+    func yearToFetch(at now: Date) -> Int { seasons(around: now).yearToFetch(at: now) }
 
-    private func seasonWithSessionsLeft(at now: Date) -> Season? {
+    /// Reads every season that matters from last year on, once, so that many answers can come from the same data.
+    func seasons(around now: Date) -> KnownSeasons {
         let year = Day(now, in: .gmt).year
-        return [year, year + 1].lazy.compactMap(season(year:)).first { $0.nextSession(after: now) != nil }
+        let years = Set(year - 1...year + 2).union(published.last.map { [$0.year] } ?? [])
+        return KnownSeasons(seasons: years.sorted().compactMap(season(year:)))
     }
 
     func season(year: Int) -> Season? {
@@ -93,7 +85,10 @@ public struct SeasonStore: Sendable {
         return record
     }
 
-    func save(_ record: SeasonRecord) throws { try write(record, "season-\(record.year)") }
+    /// Saves the answer to the attempt that started at this time. Returns whether it did.
+    func save(_ record: SeasonRecord, from start: Date) -> Bool {
+        whileLatest(start) { try write(record, "season-\(record.year)") }
+    }
 
     /// When the API was last asked, and how long to leave it alone after that.
     struct Attempt: Codable, Equatable {
@@ -109,7 +104,45 @@ public struct SeasonStore: Sendable {
 
     var lastAttempt: Attempt? { read("last-attempt") }
 
-    func save(_ attempt: Attempt) throws { try write(attempt, "last-attempt") }
+    /// Notes this attempt if enough time has passed since the last one. Returns whether the API may be asked now.
+    ///
+    /// The app and the widget extension both ask, so the check and the note happen under a file lock. The lock is held
+    /// only for that and never during a request: iOS ends an app that is suspended with a lock in the App Group.
+    func startAttempt(_ attempt: Attempt) -> Bool {
+        withLock {
+            guard lastAttempt?.allowsAnother(at: attempt.date) ?? true else { return false }
+            // If it cannot be noted, nothing would limit the requests, so there are none.
+            return (try? write(attempt, "last-attempt")) != nil
+        }
+    }
+
+    /// Notes how long to wait after an attempt that has ended.
+    func finishAttempt(_ attempt: Attempt) {
+        _ = whileLatest(attempt.date) { try write(attempt, "last-attempt") }
+    }
+
+    /// Does this only if no other attempt has started since. Returns whether it was done.
+    ///
+    /// An app can be suspended during its request and wake up hours later. By then the widget may have asked again, and
+    /// what it saved must stay: its answer is newer, and so is the wait that the server asked for.
+    private func whileLatest(_ start: Date, _ work: () throws -> Void) -> Bool {
+        withLock { lastAttempt?.date == start && (try? work()) != nil }
+    }
+
+    private func withLock(_ work: () -> Bool) -> Bool {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // Safe: the call only reads the path, and only while it runs.
+        let file = unsafe open(url("last-attempt").path + ".lock", O_CREAT | O_RDWR | O_CLOEXEC, 0o644)
+        guard file >= 0 else { return false }
+        defer { close(file) }  // This also releases the lock.
+        return flock(file, LOCK_EX) == 0 && work()
+    }
+
+    /// When a widget should next try to fetch: once that is allowed again, but not before a few hours have passed.
+    public func nextFetch(after now: Date) -> Date {
+        let soonest = now + SeasonUpdater.failureWait
+        return lastAttempt.map { max($0.date + $0.wait, soonest) } ?? soonest
+    }
 
     private func url(_ name: String) -> URL { folder.appending(path: "\(name).json") }
 
@@ -121,5 +154,32 @@ public struct SeasonStore: Sendable {
     private func write(_ value: some Encodable, _ name: String) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try JSONEncoder().encode(value).write(to: url(name), options: .atomic)
+    }
+}
+
+/// The seasons on this device at one moment, in order.
+struct KnownSeasons {
+    let seasons: [Season]
+
+    func nextSession(after now: Date) -> NextSession? { withSessionsLeft(at: now)?.nextSession(after: now) }
+
+    /// See `SeasonStore.season(at:)`.
+    func season(at now: Date) -> Season? {
+        let year = Day(now, in: .gmt).year
+        if let season = season(year: year), !season.isOver(at: now) { return season }
+        return withSessionsLeft(at: now) ?? [year + 1, year, year - 1].lazy.compactMap(season(year:)).first
+            ?? seasons.last
+    }
+
+    func yearToFetch(at now: Date) -> Int {
+        let year = Day(now, in: .gmt).year
+        return withSessionsLeft(at: now)?.year ?? (season(year: year) == nil ? year : year + 1)
+    }
+
+    func season(year: Int) -> Season? { seasons.first { $0.year == year } }
+
+    private func withSessionsLeft(at now: Date) -> Season? {
+        let year = Day(now, in: .gmt).year
+        return [year, year + 1].lazy.compactMap(season(year:)).first { $0.nextSession(after: now) != nil }
     }
 }

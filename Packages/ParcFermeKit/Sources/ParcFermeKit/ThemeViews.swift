@@ -20,7 +20,7 @@ public struct ThemeBackground: View {
             if size.width < size.height * 1.5 {
                 context.clipToLayer { mask in
                     let fade = Gradient(stops: [
-                        .init(color: .clear, location: 0.45), .init(color: .black, location: 0.85),
+                        .init(color: .clear, location: 0.6), .init(color: .black, location: 0.95),
                     ])
                     mask.fill(
                         Path(CGRect(origin: .zero, size: size)),

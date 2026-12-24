@@ -4,7 +4,7 @@ import Foundation
 public enum SessionGroup: String, CaseIterable, Codable, Sendable {
     case practice, sprintQualifying, sprint, qualifying, race
 
-    public var name: String {
+    public var name: LocalizedStringResource {
         switch self {
         case .practice: "Practice"
         case .sprintQualifying: SessionKind.sprintQualifying.name

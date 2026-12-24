@@ -108,7 +108,7 @@ struct SeasonStoreTests {
         let device = Device("2030-01-01T00:00:00Z", published: published)
         var record = SeasonRecord.updated(nil, year: 2030, races: [summer], at: device.now)
         record.version += 1
-        try device.store.save(record)
+        try device.write(#require(String(bytes: JSONEncoder().encode(record), encoding: .utf8)), to: "season-2030.json")
         #expect(device.store.record(year: 2030) == nil)
         #expect(device.store.season(at: device.now)?.source == .bundled(Day("2029-12-01")!))
     }
@@ -178,6 +178,69 @@ struct SeasonUpdaterTests {
             for _ in 0..<20 { group.addTask { _ = await device.updater.refresh() } }
         }
         #expect(device.server.requests.count == 1)
+    }
+
+    /// The app and the widget extension are two processes, each with its own store and updater.
+    @Test func theAppAndTheWidgetShareOneLimit() async {
+        let folder = TemporaryFolder()
+        let started = await withTaskGroup { group in
+            for _ in 0..<50 {
+                group.addTask { [url = folder.url] in
+                    SeasonStore(folder: url)
+                        .startAttempt(SeasonStore.Attempt(date: date("2030-01-01T00:00:00Z"), wait: 60))
+                }
+            }
+            return await group.reduce(into: 0) { $0 += $1 ? 1 : 0 }
+        }
+        #expect(started == 1)
+    }
+
+    /// iOS can suspend the app during its request. It then gets its answer, or none, long after the widget has asked.
+    @Test(arguments: [false, true])
+    func anAppThatWakesUpLateChangesNothing(getsAnAnswer: Bool) async {
+        let folder = TemporaryFolder()
+        let store = SeasonStore(folder: folder.url, published: published)
+        let early = date("2030-01-01T00:00:00Z")
+        let late = early + 7 * hour
+        let later = late + 25 * hour
+        let refusal = FakeServer { _ in (429, ["Retry-After": "432000"], Data()) }
+        let news = FakeServer { _ in (200, [:], Answer.races(2030, [spring, summer, autumn])) }
+        let app = JolpicaClient(userAgent: "Example/1.0") { request in
+            // The app sleeps here. Meanwhile the widget gets an answer, and is later told to wait for five days.
+            #expect(await SeasonUpdater(store: store, client: news.client) { late }.refresh())
+            await SeasonUpdater(store: store, client: refusal.client) { later }.refresh()
+            guard getsAnAnswer else { throw URLError(.networkConnectionLost) }
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (Answer.races(2030, [spring]), response)
+        }
+        #expect(await SeasonUpdater(store: store, client: app) { early }.refresh() == false)
+        #expect(refusal.requests.count == 1)
+        #expect(store.lastAttempt == SeasonStore.Attempt(date: later, wait: 120 * hour))
+        #expect(store.season(year: 2030)?.races.count == 3)
+        #expect(store.season(year: 2030)?.source == .api(late))
+    }
+
+    @Test func aWeakSignalHoldsUpNobodyForLong() async {
+        let device = Device("2030-01-01T00:00:00Z", published: published)
+        device.server.reply { _ in throw URLError(.timedOut) }
+        await device.updater.refresh()
+        device.serve(2030, [spring, summer, autumn])
+        device.now += 15 * 60 - 1
+        #expect(await device.updater.refresh() == false)
+        device.now += 1
+        #expect(await device.updater.refresh())
+    }
+
+    @Test func aWidgetComesBackWhenAFetchIsDue() {
+        let folder = TemporaryFolder()
+        let store = SeasonStore(folder: folder.url)
+        let now = date("2030-01-01T00:00:00Z")
+        #expect(store.nextFetch(after: now) == now + 6 * 3600)
+        #expect(store.startAttempt(SeasonStore.Attempt(date: now, wait: 24 * 3600)))
+        #expect(store.nextFetch(after: now) == now + 24 * 3600)
+        // Offline does not count as an attempt, but does not wake the widget all the time either.
+        store.finishAttempt(SeasonStore.Attempt(date: now, wait: 0))
+        #expect(store.nextFetch(after: now) == now + 6 * 3600)
     }
 
     @Test func asksTwiceADayNearARace() async {
