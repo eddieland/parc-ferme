@@ -210,7 +210,7 @@ struct StartNewsTests: AlarmPlanning {
         let second = plan(twice, settings(), record: applied(first), isOpen: true)
         #expect(second.news.map(\.title) == ["Race starts 1 hour later"])
         var record = applied(second)
-        record.read(news: first.news)
+        record.read(news: first.news, changes: [])
         #expect(plan(twice, settings(), record: record).news == second.news)
     }
 
@@ -254,7 +254,7 @@ struct StartNewsTests: AlarmPlanning {
     @Test func aNewNameOfTheRaceIsNoNews() throws {
         let first = plan(season(old, "2030-03-10T16:00:00Z"), settings(), isOpen: true)
         var record = applied(first)
-        record.read(news: first.news)
+        record.read(news: first.news, changes: [])
         var race = Race.sample("Town Grand Prix", times: [.race: "2030-03-10T16:00:00Z"])
         race.status = .scheduled
         let renamed = Season(

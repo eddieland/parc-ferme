@@ -94,7 +94,8 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
     func advanced(to now: Date, canNotify: Bool) -> Self {
         var record = self
         var told: [SessionReference: ToldStart] = [:]
-        told.learn(self.told, isRead: false)
+        // One from the future was noted while the clock was wrong, and would hide what comes after it.
+        told.learn(self.told.filter { $0.noticed < now.addingTimeInterval(3600) }, isRead: false)
         for notification in notifications where notification.fireDate <= now {
             switch notification.kind {
             case .session: record.announced.formUnion(notification.marks)
@@ -120,11 +121,12 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
     }
 
     /// The person has read this in the app.
-    mutating func read(news: [StartNews]) {
+    mutating func read(news: [StartNews], changes read: [AlarmChange]) {
         var known: [SessionReference: ToldStart] = [:]
         known.learn(told, isRead: false)
-        for item in news { known.learn(item.tells, isRead: true) }
+        for tells in news.map(\.tells) + read.map(\.tells) { known.learn(tells, isRead: true) }
         told = Set(known.values)
+        changes.removeAll { change in read.contains(where: change.isSame) }
     }
 
     /// The record with each race under the name it has now. A race that is gone keeps its old one.
@@ -182,5 +184,12 @@ extension ReminderRecord {
         changes = try values.decodeIfPresent([AlarmChange].self, forKey: .changes) ?? []
         suspended = try values.decodeIfPresent(Set<SessionReference>.self, forKey: .suspended) ?? []
         told = try values.decodeIfPresent(Set<ToldStart>.self, forKey: .told) ?? []
+        if !values.contains(.told) {
+            // That version did not note that the notification of a change had come.
+            for index in changes.indices
+            where !notifications.contains(where: { $0.id == changes[index].notificationID }) {
+                changes[index].notifiesAt = nil
+            }
+        }
     }
 }

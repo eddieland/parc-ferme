@@ -26,7 +26,7 @@ final class ReminderModel {
     private var isOutdated = false
     /// Whether the list with the news and the changes is on the screen. Behind another screen nobody reads it.
     private var showsList = true
-    private var dismissed: Set<AlarmChange.ID> = []
+    private var dismissed: [AlarmChange] = []
     private var read: [StartNews] = []
 
     init(store: ReminderStore = .shared) {
@@ -125,7 +125,7 @@ final class ReminderModel {
 
     /// Takes a change to an alarm off the screen.
     func dismiss(_ change: AlarmChange) {
-        dismissed.insert(change.id)
+        dismissed.append(change)
         Task { await sync() }
     }
 
@@ -173,8 +173,8 @@ final class ReminderModel {
                     season: season, now: .now, timeZone: timeZone,
                     isOpen: showsList && UIApplication.shared.applicationState == .active, dismissed: dismissed,
                     read: read)
-            self.dismissed.subtract(dismissed)
             isUnplanned = false
+            self.dismissed.removeAll(where: dismissed.contains)
             self.read.removeAll(where: read.contains)
         } catch {
             isUnplanned = true

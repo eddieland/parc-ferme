@@ -343,11 +343,16 @@ From the start that has moved, 2026-12-24. Defaults, unless marked as asked for 
   come, and what the app has shown them. Two moves before anyone heard of them are one, and a start that is back by then
   is not mentioned. Whoever saw the first one, also without OK, hears about the second one.
 - **What did not come still counts as news:** a notification that iOS refused, or that was due while notifications were
-  off for the app. If the app is ended in the moment after iOS took a notification, it can come twice, never not at all.
+  off for the app. If they are on again before the app runs, it cannot tell, and takes it for one that came. If the app
+  is ended in the moment after iOS took a notification, it can come twice, never not at all.
 - **Several changes are one notification,** and a cancelled race is one, not one for each session. It waits until the
   person gets up, unless a session would start before that.
 - **If the session has an alarm, only the alarm's own word is given,** and says by how much too. It waits for the
-  morning as well, unless the session has started already or is about to.
+  morning as well, unless the session has started already or is about to, or its race is cancelled and another session
+  would start before that. If the session starts before the morning, the alarm that rings is the word. An alarm that the
+  app has set by itself, for a start that nobody has heard of, is not mentioned: the news of the start is enough.
+- **Known limit:** a race that was cancelled, and then only loses that flag without being in the list again, is "Not
+  confirmed" in the calendar. That is not said in a notification.
 - **Only the next seven days,** as asked for. So a race that was put off by weeks, which the app has said, and that
   moves again before it is near, is not said a second time. The calendar shows it.
 - **Nothing promises that the app tells of every change.** It can only say what it has found.

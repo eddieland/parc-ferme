@@ -249,7 +249,7 @@ struct ReminderSyncTests {
         try await run(season)
         let change = try #require(try store.record().changes.first)
         try await ReminderSync(store: store, system: system).run(
-            season: season, now: now, timeZone: zone("Europe/London"), isOpen: true, dismissed: [change.id])
+            season: season, now: now, timeZone: zone("Europe/London"), isOpen: true, dismissed: [change])
         #expect(try store.record().changes.isEmpty)
     }
 

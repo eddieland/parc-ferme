@@ -44,14 +44,13 @@ public struct ReminderSync: Sendable {
     ///   new record cannot be saved. The next run then goes by what iOS holds.
     @discardableResult
     public func run(
-        season: Season, now: Date, timeZone: TimeZone, isOpen: Bool, dismissed: Set<AlarmChange.ID> = [],
+        season: Season, now: Date, timeZone: TimeZone, isOpen: Bool, dismissed: [AlarmChange] = [],
         read: [StartNews] = []
     ) async throws -> ReminderPlan {
         let settings = try store.settings()
         let pending = await system.pendingNotifications()
         var record = try store.record().corrected(by: pending)
-        record.changes.removeAll { dismissed.contains($0.id) }
-        record.read(news: read)
+        record.read(news: read, changes: dismissed)
         var access = ReminderAccess(canNotify: await system.canNotify(), canSetAlarms: await system.canSetAlarms())
         var pendingAlarms = try await system.pendingAlarms()
 

@@ -74,13 +74,15 @@ public struct AlarmChange: Hashable, Codable, Sendable, Identifiable {
     /// Of a removal, unless it was only too late for the alarm.
     let reason: Reason?
     /// The start that the person knew before, or nil if they knew none.
-    let oldStart: Date?
+    var oldStart: Date?
     /// "Race, Australian Grand Prix"
     public internal(set) var name: String
     /// As of the last plan: it names times, which depend on the choices and on where the person is.
     public internal(set) var text: String
     /// When a notification says it. Nil once one has, or once the app has shown it.
     var notifiesAt: Date?
+    /// What the person knows about starts after reading it.
+    var tells: Set<ToldStart> = []
     /// It is of no use any more from then on.
     let expires: Date
 
@@ -89,8 +91,12 @@ public struct AlarmChange: Hashable, Codable, Sendable, Identifiable {
     var notificationID: String { "\(PlannedNotification.idPrefix)change, \(id)" }
     /// Whether it also says that the start is another one, or that there is none.
     var tellsStart: Bool { event != .notConfirmed && reason != .refused }
-    /// Whether waiting for the morning is too long: there is no alarm, and the session has started or is about to.
-    var isUrgent: Bool { event == .removed && reason == nil }
+
+    /// Whether this is the change that the person has read, and not a later one of the same alarm.
+    func isSame(as other: Self) -> Bool {
+        id == other.id && event == other.event && reason == other.reason
+            && Set(tells.map(\.state)) == Set(other.tells.map(\.state))
+    }
 
     public var title: String {
         switch event {
@@ -99,5 +105,21 @@ public struct AlarmChange: Hashable, Codable, Sendable, Identifiable {
         case .setAgain: "Alarm set again"
         case .removed: "Alarm removed"
         }
+    }
+}
+
+extension AlarmChange {
+    /// Older versions of the app did not save what a change tells.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        session = try values.decode(SessionReference.self, forKey: .session)
+        event = try values.decode(Event.self, forKey: .event)
+        reason = try values.decodeIfPresent(Reason.self, forKey: .reason)
+        oldStart = try values.decodeIfPresent(Date.self, forKey: .oldStart)
+        name = try values.decode(String.self, forKey: .name)
+        text = try values.decode(String.self, forKey: .text)
+        notifiesAt = try values.decodeIfPresent(Date.self, forKey: .notifiesAt)
+        tells = try values.decodeIfPresent(Set<ToldStart>.self, forKey: .tells) ?? []
+        expires = try values.decode(Date.self, forKey: .expires)
     }
 }

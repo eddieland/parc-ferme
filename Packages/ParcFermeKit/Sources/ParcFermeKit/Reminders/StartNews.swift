@@ -59,7 +59,7 @@ extension ReminderPlanner {
 
     /// One for all of them. Whoever has seen the news in the app does not get it again.
     private mutating func addNewsNotification() {
-        let unseen = plan.news.filter { !$0.tells.isSubset(of: told.values) }
+        let unseen = plan.news.filter { item in !item.tells.allSatisfy { told[$0.session]?.state == $0.state } }
         guard settings.notifies, access.canNotify, let first = unseen.map(\.first).min() else { return }
         let soon = now.addingTimeInterval(2 * ReminderPlan.shortestNotice)
         // It can wait until the person gets up, unless they would miss something then.
@@ -91,9 +91,12 @@ extension ReminderPlanner {
             let old = known(session), StartMove.isNear(old, new, at: now),
             let (title, text) = words(of: session.kind, race, from: old, to: new)
         else { return nil }
+        // What has started already cannot wait.
+        let hasStarted = new.date.map { $0 <= now } ?? false
         return StartNews(
             title: title, text: text, tells: starts(toldWith: session),
-            first: [old.date, new.date].compactMap(\.self).filter { $0 > now }.min() ?? .distantFuture)
+            first: hasStarted
+                ? now : [old.date, new.date].compactMap(\.self).filter { $0 > now }.min() ?? .distantFuture)
     }
 
     /// What the person thinks of a session whose start is another one now, or what they thought until the app showed
