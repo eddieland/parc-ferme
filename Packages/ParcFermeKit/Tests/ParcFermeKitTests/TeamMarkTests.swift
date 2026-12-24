@@ -98,7 +98,6 @@ struct TeamMarkTests {
         #"{"id": "x", "from": 1960, "code": "ABC", "color": "ff00", "source": "a"}"#,
         #"{"id": "x", "from": 1960, "code": "ABC", "color": "ff0000"}"#,
         #"{"id": "x", "from": 1960, "code": "ABC", "source": "a"}"#,
-        #"{"id": "x", "from": 1960, "code": "ABC", "bandColor": "ff0000"}"#,
     ])
     func refusesAnEntryThatCannotBeRight(json: String) {
         #expect(throws: DecodingError.self) { try JSONDecoder().decode(TeamEntry.self, from: Data(json.utf8)) }
@@ -108,7 +107,7 @@ struct TeamMarkTests {
         let mercedes = Team(id: "mercedes", name: "Mercedes")
         #expect(mercedes.plate(in: 1955).code == mercedes.plate(in: 2026).code)
         #expect(mercedes.plate(in: 1955).color != mercedes.plate(in: 2026).color)
-        // A tobacco sponsor's colours are never shown, but the code and the pattern stay.
+        // A tobacco sponsor's colours are never shown, and a season without an entry has none, but the pattern stays.
         let mclaren = Team(id: "mclaren", name: "McLaren")
         #expect(mclaren.plate(in: 1988).color == nil)
         #expect(mclaren.plate(in: 1988).pattern == mclaren.plate(in: 2026).pattern)
@@ -141,6 +140,20 @@ struct TeamMarkTests {
         }
     }
 
+    /// The front alone: no letters, so none without colours. A favourite without a team leaves its place empty.
+    @MainActor
+    @Test func theFrontKeepsItsPlace() {
+        func width(_ plates: [TeamPlate], _ mode: WidgetRenderingMode) -> Int? {
+            let front = TeamMarkFront(plates: plates).environment(\.widgetRenderingMode, mode)
+            return ImageRenderer(content: front).cgImage?.width
+        }
+        let one = plate("ABC", nil, .bars)
+        #expect(width([one], .fullColor) == 9)
+        #expect(width([one, plate("DEF", nil, .dots)], .fullColor) == 9)
+        #expect(width([], .fullColor) == 9)
+        #expect(width([one], .accented) == nil)
+    }
+
     /// Tinted and clear Home Screens: the letters and the band are all that is left.
     @MainActor
     @Test func thePatternsDifferWithoutColour() throws {
@@ -159,7 +172,7 @@ struct TeamMarkTests {
     private func plate(
         _ code: String, _ color: Color.Resolved?, _ pattern: TeamPlate.Pattern = .plain
     ) -> TeamPlate {
-        TeamPlate(name: "Example", code: code, color: color, bandColor: nil, pattern: pattern)
+        TeamPlate(name: "Example", code: code, color: color, pattern: pattern)
     }
 }
 

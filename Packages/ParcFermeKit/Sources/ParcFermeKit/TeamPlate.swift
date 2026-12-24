@@ -17,8 +17,6 @@ public struct TeamPlate: Hashable, Sendable {
     let code: String
     /// Nil without a colour that is known for certain.
     let color: Color.Resolved?
-    /// The band's, if it is not that of the letters.
-    let bandColor: Color.Resolved?
     let pattern: Pattern
 
     /// The colour of the plate.
@@ -35,12 +33,13 @@ public struct TeamPlate: Hashable, Sendable {
 }
 
 extension Team {
-    /// The team as it was in this season.
+    /// The team as it was in this season. In one that its entries leave out it is grey, but keeps its pattern.
     func plate(in year: Int) -> TeamPlate {
-        let entry = TeamEntry.all[id]?.first { $0.years.contains(year) }
+        let entries = TeamEntry.all[id] ?? []
+        let entry = entries.first { $0.years.contains(year) }
         return TeamPlate(
-            name: shortName, code: entry?.code ?? automaticCode, color: entry?.color, bandColor: entry?.bandColor,
-            pattern: entry?.pattern ?? automaticPattern)
+            name: shortName, code: entry?.code ?? automaticCode, color: entry?.color,
+            pattern: (entry ?? entries.first)?.pattern ?? automaticPattern)
     }
 
     /// "KOJ" for Kojima, "LBR" for Lotus-BRM, "DTO" for De Tomaso-Osca.
@@ -72,14 +71,13 @@ struct TeamEntry: Decodable {
     let code: String
     /// Left out if the sources do not agree, or if it was only a tobacco sponsor's: the plate is grey then.
     let color: Color.Resolved?
-    let bandColor: Color.Resolved?
     /// Left out, it is the automatic one.
     let pattern: TeamPlate.Pattern?
     /// Which of the file's sources names the colour.
     let source: String?
 
     private enum CodingKeys: CodingKey {
-        case id, from, to, code, color, bandColor, pattern, source
+        case id, from, to, code, color, pattern, source
     }
 
     /// Throws if anything cannot be right.
@@ -90,13 +88,6 @@ struct TeamEntry: Decodable {
                 throw DecodingError.dataCorruptedError(forKey: key, in: values, debugDescription: problem)
             }
         }
-        func color(_ key: CodingKeys) throws -> Color.Resolved? {
-            guard let text = try values.decodeIfPresent(String.self, forKey: key) else { return nil }
-            let hex = UInt32(text, radix: 16)
-            try check(text.count == 6 && hex != nil, key, "Not six hexadecimal digits")
-            func part(_ shift: UInt32) -> Float { Float((hex ?? 0) >> shift & 0xff) / 255 }
-            return Color.Resolved(red: part(16), green: part(8), blue: part(0))
-        }
 
         id = try values.decode(String.self, forKey: .id)
         let from = try values.decode(Int.self, forKey: .from)
@@ -106,12 +97,15 @@ struct TeamEntry: Decodable {
         years = from...to
         code = try values.decode(String.self, forKey: .code)
         try check(code.wholeMatch(of: /[A-Z0-9]{2,3}/) != nil, .code, "Not two or three capitals")
-        self.color = try color(.color)
-        bandColor = try color(.bandColor)
+        color = try values.decodeIfPresent(String.self, forKey: .color).map { text in
+            let hex = UInt32(text, radix: 16)
+            try check(text.count == 6 && hex != nil, .color, "Not six hexadecimal digits")
+            func part(_ shift: UInt32) -> Float { Float((hex ?? 0) >> shift & 0xff) / 255 }
+            return Color.Resolved(red: part(16), green: part(8), blue: part(0))
+        }
         pattern = try values.decodeIfPresent(TeamPlate.Pattern.self, forKey: .pattern)
-        try check(bandColor == nil || (pattern ?? .plain) != .plain, .bandColor, "It has no band")
         source = try values.decodeIfPresent(String.self, forKey: .source)
-        try check((self.color == nil) == (source == nil), .source, "A colour needs one, and only a colour")
+        try check((color == nil) == (source == nil), .source, "A colour needs one, and only a colour")
     }
 
     struct List: Decodable {

@@ -181,15 +181,17 @@ From the team marks (Look, part 7), 2026-12-24. Defaults, unless marked as asked
 - **The letters are black or white,** whichever has more contrast: one of them has at least 4.5:1 on every colour.
 - **Grey means that no colour is known.** A team without a line in the list gets its code from its name and its pattern
   from its ID, always the same. So a colour always means that somebody looked it up.
-- **Left grey on purpose:** the sources do not agree on Cooper-Climax, Brabham-Repco and BRM. Tobacco sponsors gave most
-  of the colours of Team Lotus from 1970, McLaren from 1974 to 2005, Williams in the 1990s and others.
+- **Left grey on purpose:** the sources do not agree on Brabham-Repco and BRM. Tobacco sponsors gave most of the colours
+  of Team Lotus from 1970, McLaren from 1974 to 2005, Williams in the 1990s and others. A team keeps its pattern in the
+  seasons without a colour.
+- **Asked for: Cooper-Climax is grey too,** though both sources say green for the works team. A line would change that.
 - **Asked for:** Alpine stays pink and Mercedes teal, though they are sponsors' colours too.
 - **The sources name a colour in words,** and the shade is ours. Both are lists in Wikipedia that ask for more
   citations.
 - **A row shows the season's own marks:** the same team can look different in an old season.
 - **Where it stands:** before the name of a constructor, and in place of the name in the small widget and on the watch,
   which have no room for both. After a driver's name in the widget, in place of the team's name. The small drivers'
-  widget has room only for the front of the plate, without letters.
+  widget has room only for the front of the plate, without letters, and leaves it out where there are no colours.
 - **Not on the Lock Screen or in a complication:** two rows of text fill those.
 - **The tests know every team since 1950,** from Jolpica: only IDs, names and seasons, under Jolpica's licence.
 
@@ -276,7 +278,7 @@ From PR 5, 2026-12-24. Defaults, unless marked as asked for by the owner.
   dashes, so the choice is never silently dropped.
 - **"None" is a choice of its own,** because iOS has no way to clear one.
 - **All teams of a driver are shown,** because the API does not say which is the current one.
-- **Every team has a mark:** see "From the team marks" below.
+- **Every team has a mark:** see "From the team marks" above.
 - **No pattern under the table,** because text covers the whole widget: only the theme's field.
 - **Made for reading at a glance:** the rows are at body size and share the height, and nothing is under 13 pt at the
   default text size. At that size 4 or 5 rows fit in small and medium, and 11 to 14 in large. Without room for all, the

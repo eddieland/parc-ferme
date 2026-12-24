@@ -39,13 +39,13 @@ public struct TeamMark: View {
     }
 }
 
-/// The marks of a driver's teams, or a constructor's own: the last two, because there is no room for more.
+/// The marks of a driver's teams, or a constructor's own: only the last ones, because there is no room for more.
 public struct TeamMarks: View {
     let plates: [TeamPlate]
     let axis: Axis
 
-    public init(_ plates: [TeamPlate], axis: Axis = .horizontal) {
-        self.plates = plates
+    public init(_ plates: [TeamPlate], most: Int = 2, axis: Axis = .horizontal) {
+        self.plates = plates.suffix(most)
         self.axis = axis
     }
 
@@ -54,20 +54,22 @@ public struct TeamMarks: View {
             axis == .horizontal
             ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 4)) : AnyLayout(VStackLayout(spacing: 3))
         layout {
-            ForEach(plates.suffix(2), id: \.self) { TeamMark($0) }
+            ForEach(plates, id: \.self) { TeamMark($0) }
         }
     }
 }
 
 /// Only the front of the plate, with its colour and its band, for a row without room for the letters. Two teams share
-/// the height. It only repeats what the row says to VoiceOver.
+/// the height. Without colours it is left out, because the patterns alone do not tell all teams apart. It only repeats
+/// what the row says to VoiceOver.
 struct TeamMarkFront: View {
     let plates: [TeamPlate]
 
     @ScaledMetric(relativeTo: .body) private var height = 17.0
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     var body: some View {
-        if !plates.isEmpty {
+        if renderingMode == .fullColor {
             VStack(spacing: 0) {
                 ForEach(plates.suffix(2), id: \.self) { plate in
                     Band(plate: plate)
@@ -77,6 +79,8 @@ struct TeamMarkFront: View {
             }
             .frame(width: height * 0.48, height: height)
             .modifier(Outline(height: height))
+            // A favourite without a result this season has no team yet, but keeps the place, so that the codes line up.
+            .opacity(plates.isEmpty ? 0 : 1)
             .accessibilityHidden(true)
         }
     }
@@ -119,7 +123,7 @@ private struct Band: View {
         BandShape(pattern: plate.pattern)
             .fill(
                 renderingMode == .fullColor
-                    ? AnyShapeStyle(plate.bandColor ?? plate.ink) : AnyShapeStyle(.foreground))
+                    ? AnyShapeStyle(plate.ink) : AnyShapeStyle(.foreground))
     }
 }
 

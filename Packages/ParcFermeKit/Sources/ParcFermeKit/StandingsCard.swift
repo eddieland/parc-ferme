@@ -8,6 +8,8 @@ public struct StandingsCard: View {
     private struct Details: OptionSet {
         static let mark = Self(rawValue: 1)
         static let gap = Self(rawValue: 2)
+        /// Both marks of a driver who changed teams. Without it, only the last one.
+        static let bothMarks = Self(rawValue: 4)
 
         let rawValue: Int
     }
@@ -60,7 +62,10 @@ public struct StandingsCard: View {
             header(label)
             // Without room for all, the least important goes first.
             ViewThatFits(in: .horizontal) {
-                if size != .small { lines(rows, showing: [.mark, .gap]) }
+                if size != .small {
+                    lines(rows, showing: [.mark, .gap, .bothMarks])
+                    lines(rows, showing: [.mark, .gap])
+                }
                 lines(rows, showing: .mark)
                 lines(rows, showing: [])
             }
@@ -124,7 +129,9 @@ public struct StandingsCard: View {
                     // One long name must not cost every row a column.
                     .frame(idealWidth: size == .small ? nil : nameWidth, maxWidth: .infinity, alignment: .leading)
             }
-            if outlook.championship == .drivers, size != .small, details.contains(.mark) { TeamMarks(row.plates) }
+            if outlook.championship == .drivers, size != .small, details.contains(.mark) {
+                TeamMarks(row.plates, most: details.contains(.bothMarks) ? 2 : 1)
+            }
             column(row.pointsText, widest: widest.points)
                 .fontWeight(.semibold)
             if details.contains(.gap) {

@@ -24,7 +24,7 @@ public struct StandingsOutlook: Equatable, Sendable {
         /// A driver's teams this season, in the order of the first race for each. For a constructor, itself.
         public let teams: [Team]
         /// Their marks, as they were in the table's season.
-        public var plates: [TeamPlate] = []
+        public let plates: [TeamPlate]
         public let points: Double?
         /// How many points it is behind the leader: 0 for the leader, and for one with as many points.
         public let gap: Double?

@@ -168,6 +168,8 @@ public struct WatchStandingsRow: View {
                 if championship == .constructors, !row.plates.isEmpty {
                     // There is no room for the name as well.
                     TeamMarks(row.plates)
+                        // Its letters are large enough then, and it cannot shrink as text can.
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 } else {
                     ViewThatFits(in: .horizontal) {
                         Text(row.name)

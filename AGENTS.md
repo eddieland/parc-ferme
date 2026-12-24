@@ -44,8 +44,8 @@ One after the other: two `make` commands at once clash over the project file.
   team without a line there gets a grey mark from its ID and name, so a new team needs nothing. To give it a colour, add
   one line: the API's ID, the first season, the last one if it is over, the code, the pattern, the colour, and the
   source that names it. When a team changes its name, owner or colours, end its line and add another. Leave the colour
-  out if the sources do not agree, or if it was a tobacco sponsor's. The tests refuse two teams of one season that look
-  alike.
+  out if the sources do not agree, or if it was a tobacco sponsor's. The tests refuse two teams of one season with the
+  same code, or with colours and patterns that look alike.
 - `App`, `Widgets`: the iPhone's targets. `Watch`, `WatchWidgets`: the watch app and its complications, which the iPhone
   app carries. `AppTests`: only what the running app alone can tell. A test that can run on the Mac goes in the package,
   also one of the app's property lists: `BuiltAppTests`.
