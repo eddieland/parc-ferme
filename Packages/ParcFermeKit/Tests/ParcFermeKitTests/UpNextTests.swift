@@ -21,7 +21,7 @@ struct UpNextTests {
         KnownSeasons(seasons: [Season(year: 2030, races: races, source: .bundled(Day("2029-12-01")!))])
     }
 
-    /// One line for each entry: when, what leads, and how it counts.
+    /// One line for each change: when, what leads, and how it counts.
     private func lines(
         _ seasons: KnownSeasons, _ bigRaces: [BigRace], from now: String, in timeZone: TimeZone = .gmt,
         limit: Int = 100
@@ -29,7 +29,7 @@ struct UpNextTests {
         let outlooks: [UpNext] = .timeline(from: date(now), limit: limit) { now in
             seasons.upNext(at: now, bigRaces: bigRaces, in: timeZone)
         }
-        return outlooks.map { outlook in
+        let lines = outlooks.map { outlook in
             let time = outlook.now.formatted(.iso8601).dropLast(4)
             guard let big = outlook.bigRace else { return "\(time) Grand Prix" }
             let state =
@@ -44,13 +44,14 @@ struct UpNextTests {
                 }
             return "\(time) \(big.race.name), \(state)"
         }
+        // At midnight only the days that are left to the Grand Prix change.
+        return zip(lines, [""] + lines).filter { $0.dropFirst(16) != $1.dropFirst(16) }.map(\.0)
     }
 
     @Test func leadsFromTheEndOfOneGrandPrixUntilTheWeekOfTheNext() {
         #expect(
-            lines(seasons(Self.spring, Self.summer), [Self.long], from: "2030-05-05T14:00:00Z", limit: 9) == [
+            lines(seasons(Self.spring, Self.summer), [Self.long], from: "2030-05-05T14:00:00Z", limit: 13) == [
                 "2030-05-05T14:00 Grand Prix",
-                "2030-05-05T15:00 Grand Prix",
                 "2030-05-06T00:00 Long, days",
                 "2030-05-10T00:00 Long, hours",
                 "2030-05-11T00:00 Long, clock",
@@ -59,6 +60,22 @@ struct UpNextTests {
                 "2030-05-11T16:00 Long, hour 3 of 3",
                 "2030-05-11T17:00 Grand Prix",
             ])
+    }
+
+    /// The line of the Grand Prix is plain text that says how many days are left.
+    @Test func changesAtEachMidnightWhileABigRaceLeads() throws {
+        let known = seasons(Self.spring, Self.summer)
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        for zone in [TimeZone.gmt, newYork] {
+            var now = date("2030-05-06T12:00:00Z")
+            while now < Self.long.span.end {
+                let outlook = known.upNext(at: now, bigRaces: [Self.long], in: zone)
+                #expect(outlook.bigRace != nil)
+                let change = try #require(outlook.nextChange)
+                #expect(change > now && change <= Day(now, in: zone).end(in: zone))
+                now = change
+            }
+        }
     }
 
     /// Even on the Monday, when its first session is days away.
@@ -95,7 +112,7 @@ struct UpNextTests {
     @Test func aRaceWithoutATimeShowsOnlyItsDay() {
         let race = BigRace.sample("Quiet", start: "2030-05-11", length: .about(hours: 4), zone: "America/New_York")
         #expect(
-            lines(seasons(Self.spring, Self.summer), [race], from: "2030-05-06T00:00:00Z", limit: 3) == [
+            lines(seasons(Self.spring, Self.summer), [race], from: "2030-05-06T00:00:00Z", limit: 9) == [
                 "2030-05-06T00:00 Quiet, days",
                 "2030-05-10T00:00 Quiet, -",
                 // The day ends at the venue.
@@ -107,7 +124,7 @@ struct UpNextTests {
         let testing = BigRace.sample(
             "Testing", start: "2030-02-20", length: .until(Day("2030-02-22")!), zone: "Asia/Bahrain")
         #expect(
-            lines(seasons(Self.spring), [testing], from: "2030-02-01T00:00:00Z", limit: 6) == [
+            lines(seasons(Self.spring), [testing], from: "2030-02-01T00:00:00Z", limit: 40) == [
                 "2030-02-01T00:00 Testing, days",
                 "2030-02-19T00:00 Testing, -",
                 "2030-02-19T21:00 Testing, day 1 of 3",

@@ -68,23 +68,44 @@ public struct UpNext: Outlook {
 
     public var now: Date { session.now }
 
-    public var nextChange: Date? { [session.nextChange, bigRace?.nextChange, handover].compactMap(\.self).min() }
+    public var nextChange: Date? {
+        // The second line says how many days are left to the Grand Prix, and is plain text.
+        let midnight = bigRace.map { Day(now, in: $0.timeZone).end(in: $0.timeZone) }
+        return [session.nextChange, bigRace?.nextChange, handover, midnight].compactMap(\.self).min()
+    }
 }
 
 extension SeasonStore {
     /// What to show at this moment. It never uses the network. Without big races, it is only the next session.
-    public func upNext(at now: Date, bigRaces: [BigRace], in timeZone: TimeZone = .current) -> UpNext {
+    public func upNext(at now: Date, bigRaces: [BigRace] = BigRaceStore.shared.races, in timeZone: TimeZone = .current)
+        -> UpNext
+    {
         seasons(around: now).upNext(at: now, bigRaces: bigRaces, in: timeZone)
     }
 
     /// What to show from now on, one for each change: a widget's timeline.
     ///
-    /// The default covers a race of 24 hours from the day before it.
+    /// The default covers a race weekend from the week before it, and a race of 24 hours from the day before.
     public func upNexts(
-        from now: Date, bigRaces: [BigRace], in timeZone: TimeZone = .current, limit: Int = 30
+        from now: Date, bigRaces: [BigRace] = BigRaceStore.shared.races, in timeZone: TimeZone = .current,
+        limit: Int = 30
     ) -> [UpNext] {
         let seasons = seasons(around: now)
         return .timeline(from: now, limit: limit) { seasons.upNext(at: $0, bigRaces: bigRaces, in: timeZone) }
+    }
+
+    /// The same with one more at each midnight, for text that says how many days are left and cannot count by itself.
+    public func dailyUpNexts(
+        from now: Date, bigRaces: [BigRace] = BigRaceStore.shared.races, in timeZone: TimeZone = .current,
+        limit: Int = 30
+    ) -> [UpNext] {
+        let seasons = seasons(around: now)
+        var upNexts = [seasons.upNext(at: now, bigRaces: bigRaces, in: timeZone)]
+        while upNexts.count < limit, let last = upNexts.last, let change = last.nextChange {
+            let midnight = Day(last.now, in: timeZone).end(in: timeZone)
+            upNexts.append(seasons.upNext(at: min(change, midnight), bigRaces: bigRaces, in: timeZone))
+        }
+        return upNexts
     }
 }
 

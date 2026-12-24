@@ -7,7 +7,7 @@ struct WatchHome: View {
     let choices: PhoneChoices
 
     @Environment(\.scenePhase) private var scenePhase
-    @State private var outlook = SeasonStore.shared.outlook(at: .now)
+    @State private var upNext = SeasonStore.shared.upNext(at: .now)
     @State private var standings = Self.readStandings()
     @State private var page = Page.next
     /// The table that is open in full.
@@ -18,13 +18,13 @@ struct WatchHome: View {
     var body: some View {
         NavigationStack(path: $path) {
             TabView(selection: $page) {
-                WatchNextSession(outlook: outlook, theme: choices.theme)
+                WatchUpNext(upNext: upNext, theme: choices.theme)
                     .padding(.horizontal)
                     .containerBackground(for: .tabView) { ThemeBackground(theme: choices.theme, hasCar: true) }
                     // The clock is white by itself, which cannot be read on a light field.
                     .toolbarColorScheme(choices.theme.isLight ? .light : .dark, for: .navigationBar)
                     .tag(Page.next)
-                WeekendScreen(outlook: outlook)
+                WeekendScreen(outlook: upNext.session)
                     .tag(Page.weekend)
                 StandingsScreen(outlooks: standings)
                     .tag(Page.standings)
@@ -36,7 +36,7 @@ struct WatchHome: View {
         }
         // The other screens are on black.
         .tint(choices.theme.tint(for: .dark))
-        .environment(\.timeZone, outlook.timeZone)
+        .environment(\.timeZone, upNext.session.timeZone)
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in read() }
         .onOpenURL(perform: open)
         .task(id: Trigger(phase: scenePhase, choices: choices)) {
@@ -53,11 +53,11 @@ struct WatchHome: View {
                 WidgetCenter.shared.reloadAllTimelines()
             }
         }
-        .task(id: outlook) {
-            guard let change = outlook.nextChange,
+        .task(id: upNext) {
+            guard let change = upNext.nextChange,
                 (try? await Task.sleep(for: .seconds(change.timeIntervalSinceNow))) != nil
             else { return }
-            outlook = SeasonStore.shared.outlook(at: max(change, .now))
+            upNext = SeasonStore.shared.upNext(at: max(change, .now))
         }
     }
 
@@ -68,7 +68,7 @@ struct WatchHome: View {
     }
 
     private func read() {
-        outlook = SeasonStore.shared.outlook(at: .now)
+        upNext = SeasonStore.shared.upNext(at: .now)
         standings = Self.readStandings()
     }
 

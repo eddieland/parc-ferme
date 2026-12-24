@@ -1,0 +1,139 @@
+import SwiftUI
+
+extension BigRaceOutlook.Progress {
+    /// Such as "Hour 9 of 24", or short "9/24".
+    func text(short: Bool) -> LocalizedStringResource {
+        switch self {
+        case .hour(let hour, let count): short ? "\(hour)/\(count)" : "Hour \(hour) of \(count)"
+        case .day(let day, let count): short ? "Day \(day)" : "Day \(day) of \(count)"
+        case .unknown: short ? "Now" : "Under way"
+        }
+    }
+}
+
+extension BigRaceOutlook {
+    /// The largest text: the countdown, how far the race is, or without a start time the day it is run.
+    ///
+    /// Short is "26 hours" instead of "26 hours, 12 minutes", "9/24" and "Sun".
+    func headline(short: Bool) -> Text {
+        if let countdown { return countdown.text(in: timeZone, short: short) }
+        if let progress { return Text(progress.text(short: short)) }
+        return dayText(style.weekday(short ? .abbreviated : .wide))
+    }
+
+    var headline: Text { headline(short: false) }
+
+    /// In one unit, for the round complication.
+    var briefHeadline: Text {
+        // Without seconds, also on the day.
+        if case .clock(let start) = countdown {
+            SessionOutlook.Countdown.hoursAndMinutes(to: start).text(in: timeZone, short: true)
+        } else {
+            headline(short: true)
+        }
+    }
+
+    /// Where a watch bends the text: see `SessionOutlook.curvedHeadline`.
+    var curvedHeadline: Text {
+        switch countdown {
+        case .days(let day): Text(verbatim: SessionOutlook.Countdown.days(to: day).shortText(at: now, in: timeZone))
+        case .hoursAndMinutes(let start), .clock(let start):
+            Text(timerInterval: min(now, start)...start, countsDown: true)
+        case nil: headline
+        }
+    }
+
+    /// When it starts for the viewer, such as "Sat, Jun 12, 4:00 PM", or how long it goes on.
+    ///
+    /// The time is formatted when it is drawn, so that it follows the device's 12 or 24 hour setting.
+    var when: Text {
+        let date = style.month(.abbreviated).day()
+        let dateAndDay = date.weekday(.abbreviated)
+        guard let start = race.start.start else {
+            guard case .until(let last) = race.length else { return venueDay(countdown == nil ? date : dateAndDay) }
+            let end = Text(last.noon(in: timeZone), format: dateAndDay)
+            return progress == nil
+                ? Text("\(dayText(date)) to \(Text(last.noon(in: timeZone), format: date))")
+                : Text("Until \(end)")
+        }
+        let time = style.hour().minute()
+        return switch (progress, countdown) {
+        // The hours are counted from the start, so the end is known too.
+        case (.hour, _): Text("Until \(Text(race.span.end, format: time.weekday(.abbreviated)))")
+        case (_?, _): Text("Started \(Text(start, format: time))")
+        case (nil, .hoursAndMinutes): Text("Tomorrow, \(Text(start, format: time))")
+        case (nil, .clock): Text("Today, \(Text(start, format: time))")
+        case (nil, _): Text(start, format: dateAndDay.hour().minute())
+        }
+    }
+
+    /// The same without what the countdown says already: the date in the last week, and before that the
+    /// weekday.
+    var shortWhen: Text {
+        guard progress == nil, case .days(let day) = countdown else { return when }
+        let isSoon = day.days(since: Day(now, in: timeZone)) <= 6
+        let date = isSoon ? style.weekday(.abbreviated) : style.month(.abbreviated).day()
+        if let start = race.start.start { return Text(start, format: date.hour().minute()) }
+        return race.hasKnownStart ? when : venueDay(date)
+    }
+
+    /// The same beside the name, the longest first: the day and time in the last week, and before that the date. None
+    /// when the headline says it.
+    var briefWhens: [Text] {
+        guard progress == nil, let countdown else { return [] }
+        if case .days(let day) = countdown, day.days(since: Day(now, in: timeZone)) > 6 {
+            return [dayText(style.month(.abbreviated).day())]
+        }
+        let weekday = style.weekday(.abbreviated)
+        return [race.start.start.map { Text($0, format: weekday.hour().minute()) }, dayText(weekday)]
+            .compactMap(\.self)
+    }
+
+    /// The day of a race without a start time. It is the venue's: elsewhere it can begin or end on the day beside it.
+    private func venueDay(_ style: Date.FormatStyle) -> Text {
+        let day = dayText(style)
+        let noon = race.day.noon(in: race.timeZone)
+        return race.timeZone.secondsFromGMT(for: noon) == timeZone.secondsFromGMT(for: noon)
+            ? day : Text("\(day) at the track")
+    }
+
+    /// The first day, for the viewer if the time is known.
+    private func dayText(_ style: Date.FormatStyle) -> Text {
+        Text(race.start.day(in: timeZone).noon(in: timeZone), format: style)
+    }
+
+    private var style: Date.FormatStyle { Date.FormatStyle(timeZone: timeZone) }
+}
+
+extension SessionOutlook {
+    /// The Grand Prix in a small line below a big race, such as "Bahrain GP in 78 days", and the same without its name.
+    /// None if no Grand Prix is known.
+    ///
+    /// It is plain text, right until midnight: `UpNext` changes then.
+    var secondLines: [LocalizedStringResource] {
+        guard let race = session?.race else { return [] }
+        // The race itself, as people count, and not the first practice. It is always days away while a big race leads.
+        // Nobody can count down to one that is not confirmed.
+        guard race.status == .scheduled, let day = race.raceTime?.day(in: timeZone) else {
+            return ["Then \(race.shortName)"]
+        }
+        let days = Countdown.days(to: day).shortText(at: now, in: timeZone)
+        return ["\(race.shortName) in \(days)", "Grand Prix in \(days)"]
+    }
+}
+
+/// The Grand Prix below a big race: with its name where there is room for it.
+struct GrandPrixLine: View {
+    let outlook: SessionOutlook
+
+    var body: some View {
+        let lines = outlook.secondLines
+        if let line = lines.first {
+            ViewThatFits(in: .horizontal) {
+                ForEach(lines.indices, id: \.self) { Text(lines[$0]) }
+            }
+            .accessibilityElement()
+            .accessibilityLabel(Text(line))
+        }
+    }
+}

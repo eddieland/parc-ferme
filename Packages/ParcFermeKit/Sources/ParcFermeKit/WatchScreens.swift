@@ -20,12 +20,7 @@ public struct WatchNextSession: View {
             VStack(alignment: .leading, spacing: 0) {
                 text.fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                ThemeCar(theme: theme, stage: outlook.stage)
-                    .frame(minHeight: 44, idealHeight: 44, maxHeight: .infinity)
-                    .background {
-                        if let disc = theme.disc { RisingDisc(color: disc) }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                CarBelow(theme: theme, stage: outlook.stage, height: 44)
             }
             // It does not scroll, so very large text is as large as the screen allows.
             ForEach(DynamicTypeSize.allCases.filter { $0 <= textSize }.reversed(), id: \.self) { size in

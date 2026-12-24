@@ -2,7 +2,7 @@ import ParcFermeKit
 import WatchConnectivity
 import WidgetKit
 
-/// Receives the theme and the favourites from the iPhone, and keeps them for the app and its complications.
+/// Receives the theme and the other choices from the iPhone, and keeps them for the app and its complications.
 @Observable @MainActor
 final class PhoneLink: NSObject {
     private(set) var choices = PhoneChoicesStore.shared.choices

@@ -11,10 +11,10 @@ struct OutlookEntry<Content: Outlook>: TimelineEntry {
 
 /// The timeline of every widget that shows the calendar.
 struct OutlookProvider<Content: Outlook>: TimelineProvider {
-    /// What to show from this moment on, for a viewer in this time zone, in at most so many steps.
-    let outlooks: @Sendable (Date, TimeZone, Int) -> [Content]
     /// The default covers a race weekend from the week before it.
     var limit = 20
+    /// What to show from this moment on, for a viewer in this time zone, in at most so many steps.
+    let outlooks: @Sendable (Date, TimeZone, Int) -> [Content]
 
     private func entries(from now: Date, limit: Int) -> [OutlookEntry<Content>] {
         let theme = ThemeStore.shared.theme

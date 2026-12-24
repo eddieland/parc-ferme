@@ -33,7 +33,7 @@ extension View {
 
 extension View {
     /// Bends the content along the corner of the screen, with a label on the curve inside it. Only a watch has that.
-    fileprivate func inCorner(@ViewBuilder label: () -> some View) -> some View {
+    func inCorner(@ViewBuilder label: () -> some View) -> some View {
         #if os(watchOS)
             widgetCurvesContent().widgetLabel(label: label)
         #else
@@ -84,7 +84,7 @@ public struct StandingsComplication: View {
 
 /// The wide shape is 57 points high on the smallest watch, which the Lock Screen's sizes just fill. A larger watch gets
 /// larger type.
-private struct FittedToWatch<Content: View>: View {
+struct FittedToWatch<Content: View>: View {
     @ViewBuilder let content: (_ scale: Double) -> Content
 
     var body: some View {

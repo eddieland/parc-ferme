@@ -37,7 +37,7 @@ public struct SeasonStore: Sendable {
 
     /// The next session and when it starts, or nil when the season is over and the next one is not known yet.
     ///
-    /// It never uses the network. A widget's timeline comes from `outlooks(from:in:limit:)`.
+    /// It never uses the network. A widget's timeline comes from `upNexts(from:bigRaces:in:limit:)`.
     public func nextSession(after now: Date) -> NextSession? { seasons(around: now).nextSession(after: now) }
 
     /// The season to show: the one being run, or, once its last race has ended, the next one as soon as it is known.

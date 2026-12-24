@@ -1,5 +1,6 @@
 import ParcFermeKit
 import SwiftUI
+import WidgetKit
 
 /// What the app may send, for which sessions, and when.
 struct SettingsView: View {
@@ -15,6 +16,7 @@ struct SettingsView: View {
             }
             WakingHoursSection()
             AlarmSettingsSection()
+            BigRaceSection()
             #if DEBUG
                 DebugSection()
             #endif
@@ -66,6 +68,26 @@ private struct NotificationSection: View {
             Text("Notifications")
         } footer: {
             if reminders.settings.notifies, reminders.permission == .allowed { PlannedText(plan: reminders.plan) }
+        }
+    }
+}
+
+private struct BigRaceSection: View {
+    @State private var isOn = BigRaceStore.shared.isOn
+
+    var body: some View {
+        Section {
+            Toggle("Great races of other series", isOn: $isOn)
+        } header: {
+            Text("Weeks without a Grand Prix")
+        } footer: {
+            Text(
+                "The widgets and the watch then count down to a race such as Le Mans. A Grand Prix always comes first.")
+        }
+        .onChange(of: isOn) {
+            BigRaceStore.shared.isOn = isOn
+            WidgetCenter.shared.reloadAllTimelines()
+            Task { await WatchLink.shared.send() }
         }
     }
 }

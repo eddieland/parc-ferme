@@ -3,8 +3,8 @@
 An iPhone app for the Formula 1 season: the calendar, a live countdown to the next session, and the standings, mostly as
 Home Screen and Lock Screen widgets. It is a personal project, and "Parc Ferme" is a working name.
 
-**This app is unofficial. It is not associated with, endorsed by or sponsored by Formula 1, the FIA, or any team.** F1,
-FORMULA 1 and related marks belong to their owners.
+**This app is unofficial. It is not associated with, endorsed by or sponsored by Formula 1, the FIA, any other series or
+race, or any team.** F1, FORMULA 1 and the names of races and series belong to their owners.
 
 It is at an early stage. Today it has:
 
@@ -19,6 +19,9 @@ It is at an early stage. Today it has:
   both standings as rectangular.
 - **A small Apple Watch app:** the next session with the car, its weekend and both championships. The watch fetches its
   own data, so it does not need the iPhone nearby.
+- **The big ones:** in weeks without a Grand Prix, the next-session widget and the watch count down to a great race of
+  another series, such as Le Mans, and say which hour it is in. A Grand Prix always comes first, and a switch in the
+  settings turns it off.
 - **Notifications before sessions,** for the kinds of session you choose.
 - **Twelve colour themes** for the widgets and the icon.
 
