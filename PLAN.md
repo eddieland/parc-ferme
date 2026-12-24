@@ -51,6 +51,10 @@ The owner's last picks, 2026-12-24, are all done:
    right; a start of one's own.
 3. **The result under the sheet.** Whoever has not watched a race yet does not learn its result from this app.
 
+**A proposal that waits for the owner:** following whole series besides Formula 1, the World Endurance Championship
+first, in [docs/more-series.md](docs/more-series.md). Nothing of it is decided. Do not build it before the owner has
+answered its questions.
+
 ## Rules for all of them
 
 - Countdowns use system-updating date text, not frequent timeline reloads.

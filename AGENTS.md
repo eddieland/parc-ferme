@@ -31,6 +31,7 @@ One after the other: two `make` commands at once clash over the project file.
 - `design`: original artwork at full quality, not built into the app. `design/CATALOGUE.md` shows what there is. To skip
   downloading it, clone with `--filter=blob:none --sparse`, then run
   `git sparse-checkout set --no-cone '/*' '!/design/'`.
+- `docs`: proposals that wait for the owner. `PLAN.md` says what was decided.
 - Themes: colours and names in `Theme.swift` in the package; the icons and the Lime cars are made by
   `design/recolor.py`, never by hand. `CarImage.swift` repaints the cars for the other themes.
 - Notifications and alarms: `Reminders` in the package decides what is pending, and `App/Reminders` passes it to iOS.
