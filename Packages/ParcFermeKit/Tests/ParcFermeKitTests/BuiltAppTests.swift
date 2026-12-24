@@ -68,10 +68,11 @@ struct BuiltAppTests {
         #expect(try #require(app["NSAlarmKitUsageDescription"] as? String).isEmpty == false)
     }
 
-    private static func info(of bundle: String) throws -> [String: Any] {
-        let file = try #require(builtApp).appending(path: bundle).appending(path: "Info.plist")
-        let list = try PropertyListSerialization.propertyList(from: Data(contentsOf: file), format: nil)
-        return try #require(list as? [String: Any])
+    /// Of the app itself, if the path is empty.
+    private static func info(of path: String) throws -> [String: Any] {
+        let app = try #require(builtApp)
+        let bundle = try #require(Bundle(url: path.isEmpty ? app : app.appending(path: path)))
+        return try #require(bundle.infoDictionary)
     }
 
     private static func extensionPoint(of info: [String: Any]) -> String? {
