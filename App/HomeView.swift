@@ -220,12 +220,16 @@ private struct RaceRow: View {
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
         VStack(alignment: .leading, spacing: 2) {
             layout {
-                Text(race.name)
-                    .font(.headline)
-                    .strikethrough(race.status == .cancelled)
-                    // In a list, the inner stack would cut a long name at the largest text size.
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                FlaggedText(
+                    Text(race.name).strikethrough(race.status == .cancelled),
+                    country: race.status == .cancelled ? nil : race.country
+                )
+                .font(.headline)
+                // In a list, the inner stack would cut a long name at the largest text size.
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement()
+                .accessibilityLabel(race.spokenName(withPlace: true))
                 if race.isSprintWeekend {
                     Text("Sprint")
                         .foregroundStyle(Color.secondary)
@@ -233,6 +237,7 @@ private struct RaceRow: View {
             }
             Text("\(race.locality), \(race.country)")
                 .foregroundStyle(Color.secondary)
+                .accessibilityHidden(true)
             switch race.status {
             case .scheduled:
                 Text("\(dates) · Race \(race.raceTimeText(in: timeZone))")

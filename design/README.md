@@ -39,6 +39,8 @@ uv run design/recolor.py
 To add a theme, add its colours to `Theme.swift` in the package, and its car and ground to `recolor.py` too, then run
 the script and `make test`. The two files must match. Do not edit the made files by hand.
 
+The country flags are made in the same way, by a script of their own: see [`flags`](flags/README.md).
+
 ## Where the picture came from
 
 The car and the lettering were drawn with an image model from a written brief, then separated and recoloured in code.

@@ -1,0 +1,12 @@
+<!-- Source: Specification of the National Flag of Malaysia (Jalur Gemilang), government sheet published by ASEAN: 14 by 28 units, and the colours of its own picture (it names Pantone 199, 2768 and 108). The sheet gives no radius for the inner arc of the crescent: 2 2/3 units, from the construction sheet on Wikimedia Commons. Officially 2:1; nothing adapted or simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <g transform="scale(71.42857)">
+    <rect width="28" height="14" fill="#fff"/>
+    <path d="M0,0H28V1H0ZM0,2H28V3H0ZM0,4H28V5H0ZM0,6H28V7H0ZM0,8H28V9H0ZM0,10H28V11H0ZM0,12H28V13H0Z" fill="#cc0001"/>
+    <rect width="14" height="8" fill="#010066"/>
+    <g fill="#ffcc00">
+      <path d="M7.5,1.563A3,3 0 1 0 7.5,6.437A2.667,2.667 0 1 1 7.5,1.563Z"/>
+      <polygon points="8.75,1.5 8.973,3.025 9.835,1.748 9.373,3.218 10.705,2.441 9.651,3.566 11.187,3.444 9.75,4 11.187,4.556 9.651,4.434 10.705,5.559 9.373,4.782 9.835,6.252 8.973,4.975 8.75,6.5 8.527,4.975 7.665,6.252 8.127,4.782 6.795,5.559 7.849,4.434 6.313,4.556 7.75,4 6.313,3.444 7.849,3.566 6.795,2.441 8.127,3.218 7.665,1.748 8.527,3.025"/>
+    </g>
+  </g>
+</svg>

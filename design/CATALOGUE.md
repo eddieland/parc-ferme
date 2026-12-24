@@ -37,6 +37,11 @@ and scaled the same way and the car stays in place.
 The covered car's sheet is a slightly greyer white than the others, which `recolor.py` evens out in the copy. In
 `4-nearly-off` the back of the car sits a little differently.
 
+## Country flags
+
+In [`flags`](flags/README.md): one blank cloth flag and the flat design of each country, which a script prints on it.
+Like the sheet, the flags keep their own colours in every theme.
+
 ## Race settings
 
 In [`race-settings`](race-settings): three samples of a setting for each race in the calendar. None shows a real place.

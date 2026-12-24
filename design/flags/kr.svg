@@ -1,0 +1,25 @@
+<!-- Source: National Flag Act of the Republic of Korea, enforcement decree, articles 6 to 8 (Ministry of the Interior and Safety): construction and the CIE colours, in their usual sRGB values. Adapted: the field is 2:1, not 3:2, with more white at both ends; the taegeuk and the trigrams keep their size, angle and distance. Nothing simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <rect width="2000" height="1000" fill="#fff"/>
+  <!-- 48 units high, centred on the taegeuk; the angle is the diagonal of a 3:2 flag -->
+  <g transform="translate(1000,500) scale(20.83333)">
+    <g transform="rotate(33.69)">
+      <!-- the slightly smaller disc closes the seam between the halves -->
+      <g fill="#cd2e3a">
+        <circle r="11.8"/>
+        <path d="M-12,0A6,6 0 0 0 0,0A6,6 0 0 1 12,0A12,12 0 0 0 -12,0Z"/>
+      </g>
+      <path d="M-12,0A6,6 0 0 0 0,0A6,6 0 0 1 12,0A12,12 0 0 1 -12,0Z" fill="#0047a0"/>
+      <!-- geon, upper left: three whole bars -->
+      <path d="M-26,-6h2v12h-2zM-23,-6h2v12h-2zM-20,-6h2v12h-2z"/>
+      <!-- gon, lower right: three split bars -->
+      <path d="M18,-6h2v5.5h-2zM18,.5h2v5.5h-2zM21,-6h2v5.5h-2zM21,.5h2v5.5h-2zM24,-6h2v5.5h-2zM24,.5h2v5.5h-2z"/>
+    </g>
+    <g transform="rotate(-33.69)">
+      <!-- ri, lower left: whole, split, whole -->
+      <path d="M-26,-6h2v12h-2zM-23,-6h2v5.5h-2zM-23,.5h2v5.5h-2zM-20,-6h2v12h-2z"/>
+      <!-- gam, upper right: split, whole, split -->
+      <path d="M18,-6h2v5.5h-2zM18,.5h2v5.5h-2zM21,-6h2v12h-2zM24,-6h2v5.5h-2zM24,.5h2v5.5h-2z"/>
+    </g>
+  </g>
+</svg>

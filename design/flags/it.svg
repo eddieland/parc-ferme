@@ -1,0 +1,6 @@
+<!-- Italy: Constitution art. 12 and the government's flag colours (Pantone 17-6153, 11-0601 and 18-1662 TCX). Adapted from 2:3 to 2:1; nothing simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <rect width="2000" height="1000" fill="#F4F5F0"/>
+  <rect width="666.67" height="1000" fill="#008C45"/>
+  <rect x="1333.33" width="666.67" height="1000" fill="#CD212A"/>
+</svg>

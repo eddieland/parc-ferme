@@ -1,0 +1,14 @@
+<!-- China. Source: the National Flag Law and its annexed construction note (each small star points one tip at the centre of the large one), and the standard picture of the National People's Congress (#ee1c25, #ffff00). Adapted from 2:3 to 1:2 by a longer fly only; nothing simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <defs>
+    <polygon id="star" points="0,-50 11.2,-15.5 47.6,-15.5 18.2,5.9 29.4,40.5 0,19.1 -29.4,40.5 -18.2,5.9 -47.6,-15.5 -11.2,-15.5"/>
+  </defs>
+  <rect width="2000" height="1000" fill="#ee1c25"/>
+  <g fill="#ff0">
+    <use href="#star" transform="translate(250,250) scale(3)"/>
+    <use href="#star" transform="translate(500,100) rotate(23.04)"/>
+    <use href="#star" transform="translate(600,200) rotate(45.87)"/>
+    <use href="#star" transform="translate(600,350) rotate(69.95)"/>
+    <use href="#star" transform="translate(500,450) rotate(20.66)"/>
+  </g>
+</svg>

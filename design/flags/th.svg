@@ -1,0 +1,6 @@
+<!-- Source: Flag Act of 1979 (stripes 1:1:2:1:1) and the Office of the Prime Minister's colour standard of 30 September 2017 (CIELAB), with the sRGB values published by the national science agency NSTDA. Adapted: the field is 2:1, not 3:2. Nothing simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <rect width="2000" height="1000" fill="#A51931"/>
+  <rect y="166.67" width="2000" height="666.67" fill="#F4F5F8"/>
+  <rect y="333.33" width="2000" height="333.33" fill="#2D2A4A"/>
+</svg>

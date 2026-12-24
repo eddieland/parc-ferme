@@ -1,0 +1,6 @@
+<!-- Source: Constitution of 1958, article 2 (blue, white, red), and the dark navy flag flown by the presidency since 2020. The law gives no colour values: these are the RGB values of the flag book of the navy's hydrographic service (SHOM), Album des pavillons 2023, as quoted by Flags of the World. Adapted: the field is 2:1, not 3:2; three equal stripes. Nothing simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <rect width="2000" height="1000" fill="#fff"/>
+  <rect width="666.67" height="1000" fill="#002654"/>
+  <rect x="1333.33" width="666.67" height="1000" fill="#E1000F"/>
+</svg>

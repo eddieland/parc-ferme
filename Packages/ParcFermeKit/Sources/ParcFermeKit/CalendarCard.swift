@@ -69,9 +69,10 @@ public struct CalendarCard: View {
             } else {
                 // The name matters most: without room for all, the least important goes first.
                 ViewThatFits(in: .horizontal) {
-                    wideHeading(race, hasSprintMark: race.isSprintWeekend, hasTitle: true)
-                    wideHeading(race, hasSprintMark: race.isSprintWeekend, hasTitle: false)
-                    wideHeading(race, hasSprintMark: false, hasTitle: false)
+                    wideHeading(race, hasFlag: true, hasSprintMark: race.isSprintWeekend, hasTitle: true)
+                    wideHeading(race, hasFlag: false, hasSprintMark: race.isSprintWeekend, hasTitle: true)
+                    wideHeading(race, hasFlag: false, hasSprintMark: race.isSprintWeekend, hasTitle: false)
+                    wideHeading(race, hasFlag: false, hasSprintMark: false, hasTitle: false)
                 }
             }
         }
@@ -88,11 +89,12 @@ public struct CalendarCard: View {
         .accessibilityAddTraits(.isLink)
     }
 
-    private func wideHeading(_ race: Race, hasSprintMark: Bool, hasTitle: Bool) -> some View {
+    private func wideHeading(_ race: Race, hasFlag: Bool, hasSprintMark: Bool, hasTitle: Bool) -> some View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     headingName(race)
+                    if hasFlag { CountryFlag(race.country) }
                     if hasSprintMark { SprintMark() }
                 }
                 let dates = race.dateText(in: outlook.next.timeZone)
@@ -219,7 +221,7 @@ public struct CalendarCard: View {
     private var isLargeText: Bool { size == .large && textSize.isAccessibilitySize }
 
     private func description(_ race: Race) -> Text {
-        let text = Text("\(race.name), \(race.dateText(in: outlook.next.timeZone))")
+        let text = Text("\(race.spokenName(withPlace: false)), \(race.dateText(in: outlook.next.timeZone))")
         if let status = race.statusText { return Text("\(text), \(status)") }
         return race.isSprintWeekend ? Text("\(text), Sprint weekend") : text
     }

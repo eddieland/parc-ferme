@@ -72,7 +72,8 @@ public struct NextSessionCard: View {
 
     private var text: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(outlook.title)
+            // Only this line has room for the flag beside every name.
+            FlaggedText(Text(outlook.title), country: outlook.session?.race.country)
                 .font(.headline)
             headline
                 .monospacedDigit()
@@ -112,12 +113,14 @@ public struct NextSessionCard: View {
         case .small, .large:
             smallRaceName(race)
                 .accessibilityElement()
-                .accessibilityLabel([race.name, race.place].compactMap(\.self).joined(separator: ", "))
+                .accessibilityLabel(race.spokenName(withPlace: true))
         case .medium:
             Text(race.name)
                 .font(.subheadline.weight(.semibold))
+                .accessibilityLabel(race.spokenName(withPlace: true))
             Text(race.place.map { "\($0), \(race.country)" } ?? race.country)
                 .font(.footnote)
+                .accessibilityHidden(true)
         }
     }
 

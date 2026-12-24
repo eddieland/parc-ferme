@@ -1,0 +1,9 @@
+<!-- Source: Constitution of South Africa, Schedule 1 (as proclaimed in 1994): green band 1/5 of the height, each white or gold edge 1/15, measured across the band; its centre lines run from the hoist corners to the centre of the flag. Colours: the Pantone equivalents on gov.za (179, reflex blue, 3415, 1235) in sRGB. Adapted: the field is 2:1, not 3:2, so the arms are flatter; the widths are unchanged. Nothing simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <rect width="2000" height="500" fill="#E03C31"/>
+  <rect y="500" width="2000" height="500" fill="#001489"/>
+  <path d="M0,0H372.68L1039.35,333.33H2000V666.67H1039.35L372.68,1000H0Z" fill="#fff"/>
+  <path d="M0,0H223.61L1023.61,400H2000V600H1023.61L223.61,1000H0Z" fill="#007749"/>
+  <path d="M0,111.8L776.39,500L0,888.2Z" fill="#FFB81C"/>
+  <path d="M0,186.34L627.32,500L0,813.66Z" fill="#000"/>
+</svg>

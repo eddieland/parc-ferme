@@ -1,0 +1,89 @@
+<!-- Real Decreto 441/1981 (flag colours), 2964/1981 (arms 2/5 of the height, half a height off the hoist), 2267/1982 (arms colours), CIELAB made sRGB. 2:1, not 3:2: the arms keep their size and place to the height. Simplified: crowns, masonry, chain links. Lion: public domain, Wikimedia Commons, "Flag of Spain.svg". -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <defs>
+    <path id="fleur" d="M0-11C5-6 4-2 2 1 5-5 9-5 10-1 10 3 7 4 5 2 6 5 4 5 3 5H2L4 11H-4L-2 5H-3C-4 5-6 5-5 2-7 4-10 3-10-1-9-5-5-5-2 1-4-2-5-6 0-11z"/>
+    <path id="leaf" d="M0-13C5-9 5-6 3-3 7-7 12-6 14-2 12 3 7 4 3 2L4 6H-4L-3 2C-7 4-12 3-14-2-12-6-7-7-3-3-5-6-5-9 0-13z"/>
+    <g id="pillar">
+      <path fill="#004173" d="M-175 168q10-4 20 0t20 0 21 0V196q-10 4-20 0t-20 0-21 0z"/>
+      <path fill="none" stroke="#BDC1C6" stroke-width="4.5" d="M-174 178q10-4 20 0t20 0 19 0M-174 189q10-4 20 0t20 0 19 0"/>
+      <path fill="#BDC1C6" d="M-161-24h32V144h-32z"/>
+      <path fill="#C1A967" d="M-167-50h44v13h-4l-3 13h-30l-3-13h-4zM-163 144h36l5 13v11h-46v-11z"/>
+      <path fill="#AD1519" d="M-158-54C-172-70-164-78-145-78S-118-70-132-54z"/>
+      <path fill="#C1A967" d="M-160-59q15 5 30 0v8q-15 4-30 0zM-147-84h4v26h-4z"/>
+    </g>
+    <path id="ribbon" fill="#AD1519" d="M-98 15C-130 10-176 14-183 34L-175 59C-172 51-166 47-160 45V37C-150 30-120 32-98 38zM-129 48-116 51-115 70C-126 86-160 88-171 100-168 106-168 115-170 121-180 114-178 109-180 102L-180 92C-172 74-140 72-129 60z"/>
+    <path id="links" d="M14 79H84V120L79 156 49 174 19 156 14 120zM14 79 79 156M84 79 19 156M49 79V174M14 120H84"/>
+    <path id="rings" stroke-linecap="round" d="M31 79h0M49 79h0M67 79h0M84 79h0M84 99h0M84 120h0M82 138h0M79 156h0M64 165h0M49 174h0M34 165h0M19 156h0M16 138h0M14 120h0M14 99h0M31 120h0M67 120h0M49 147h0M66 99h0M64 138h0M34 138h0"/>
+    <path id="arches" d="M-92-106C-112-140-80-156-52-150M92-106C112-140 80-156 52-150M-42-104C-66-150-30-162 0-160M42-104C66-150 30-162 0-160M0-160V-110"/>
+    <path id="pearls" stroke-linecap="round" stroke-dasharray="0 6.5" d="M-99-107C-119-144-82-164-55-157M99-107C119-144 82-164 55-157M-50-126C-60-154-32-170-10-166M50-126C60-154 32-170 10-166M0-152V-128"/>
+    <path id="field" d="M-98 66H0V137a49 49 0 0 1-98 0z"/>
+  </defs>
+  <rect width="2000" height="1000" fill="#AD1519"/>
+  <path fill="#FABD00" d="M0 250h2000v500H0z"/>
+  <g id="arms" transform="translate(500 500)" stroke="#1B1B1B" stroke-width="1.5" stroke-linejoin="round">
+    <use href="#pillar"/>
+    <use href="#pillar" transform="scale(-1 1)"/>
+    <use href="#ribbon"/>
+    <use href="#ribbon" transform="scale(-1 1)"/>
+    <path id="motto" fill="none" stroke="#C1A967" stroke-width="2.4" d="M-166 41V27q9-4 9 1 0 5-8 5M-151 23V36l8-2M-139 20l5 13 4-14M-119 19q-6-2-6 2t4 4 3 6-7 2M109 18l5 13 4-13M123 19l-1 13 8 1M130 20l12 3M136 22l-3 13M140 36l3-12q9 2 7 6-2 3-8 1l6 8M151 39 162 26l1 15M154 35l8 1"/>
+    <path fill="#BDC1C6" d="M-98-52H98V137A98 62 0 0 1-98 137z"/>
+    <path fill="#AD1519" d="M-98-52H0V66H-98z"/>
+    <g id="castle" fill="#C1A967">
+      <path d="M-77 52V36H-70L-68 5H-73V-10H-69V-18H-71V-26H-67V-23H-64V-26H-60V-18H-62V-10H-55V-27H-57V-37H-52V-34H-50V-37H-48V-34H-46V-37H-41V-27H-43V-10H-36V-18H-38V-26H-34V-23H-31V-26H-27V-18H-29V-10H-25V5H-30L-28 36H-21V52z"/>
+      <path fill="#004173" d="M-54 52V43a5 5 0 0 1 10 0V52zM-63 22V15a2.5 2.5 0 0 1 5 0V22zM-40 22V15a2.5 2.5 0 0 1 5 0V22z"/>
+    </g>
+    <g id="lion" transform="scale(.5)" stroke-width="2">
+      <path fill="#C54C79" d="M49 -23l-4 1-5 2 4 0 8 3-6 3 15 5 8 8-12 8-3 1-6 0-3-4-3 0-3 7 6 4-6 1 0 7 2 1 5-1-2 4 1 2 2 0 4 1 2-3 0-6 8-2 3-2 0 7 6-6 3-5 0 8 5-7 6-3 3 6 6 8 16 10-8 1-10 0-5 2-4 6 0 11 2 4 2-8 0 11 4-5 0 9-5 1-4 0-4-4-1-5-2 0-6 6 3 4 0 1-7 0 2 8 2 1 3-2 2 0-2 7 7 2 2-1 0-4 3-2 18 3 3-4-3-15 0-6 2-2 9 1-1 8 3 10 7 7-1-8 2 4 3 4 1-8 5 8 0 3-2 2-3 1-4-1-2 2 1 7 2 1 3-1 1 1-4 2-1 4 6 4 3-6 2 6 4-1 4 0 1-1-3-6 0-4 3-10 5-9-3-6-4-2-4-3-1-5 0-5 2-6 2-3 12-5 5-4 2-5 2-12-8-25-1-16 2-4 6-6 4-9 6-8-7 0 7-9 1-10-2 3-9 6-2 4 0-4-4-7 0 8-5 14-3 30 7 35-2 8-2 3-4 2-8 0-6-3-7-10-6-12-3-11 6 6 1-10-2-8 7 8 2-7-3-5 5 2 3 3 0-3-1-4-4-5-2-5 0-4 5 4-2-9 0-12-7-8-11-7-2-1-4 1-5 4-9 2-3 1 1 7 10 4 1 3-1 5-1 1-9 1-2 2 0 2 5 5-1 2-4 2-14 1-19-11-3-4-2-3 1-4 3-5 0-2-5 0-3-2-2 9-4-5-2 0-5 6 6 6-6 1 2 7 2 2 5-1 4 6z
+"/>
+      <path fill="#AD1519" stroke="none" d="M71 85l1 4 4 3 0-4 3-4-7-1zM72 57l-3-1-2 0-5 3 4 1 3 3 5-4zM62 70l-4 3-1 5 4-2 5 1-1-7zM46 -54l6 1 1-2-1-6-5-3 0 0 0 5-2 3zM44 31l2 5 5 1-1-4 1-2 0-1-3-2-4 0zM41 3l-5 0-2 2-2 3 5 0 3 2 3-5zM37 17l-4 2-1 6 3-2 5 1 0-6-1-1zM36 -53l-3-2-3 1-5 4 5 1 2 3 5-5zM30 -38l-3 3-1 6 3-2 6 0-2-7z
+"/>
+      <path fill="#AD1519" d="M100-46C90-39 80-44 66-56 78-53 90-59 100-54z"/>
+      <path fill="#C1A967" d="M109 -79l-1 11 12 7 9 11 11-4 0-1-5-1 0-2-2-1 1-4-4 1-2-2-2 0 1-6-4 2-2-2-2-1 0-2 1 2 3-2 0-3-2 0 2-2-2-2-3 0 0 2-1-1-3 1 0 3 3 0-2 1-4-2 0-8-4-1-1 1z
+"/>
+    </g>
+    <use href="#field" fill="#C1A967"/>
+    <path fill="#AD1519" stroke="none" d="M-87 67h11V178q-7-6-11-18zM-65 67h11V185q-6 0-11-2zM-44 67h11V183q-5 2-11 2zM-22 67h11V160q-4 12-11 18z"/>
+    <use href="#field" x="98" fill="#AD1519"/>
+    <g id="chains" fill="none">
+      <use href="#links" stroke-width="6"/>
+      <use href="#links" stroke="#C1A967" stroke-width="3.5"/>
+      <use href="#rings" stroke-width="9"/>
+      <use href="#rings" stroke="#C1A967" stroke-width="6.5"/>
+      <use href="#rings" stroke="#AD1519" stroke-width="2"/>
+      <circle cx="49" cy="120" r="5" fill="#005737"/>
+    </g>
+    <path fill="#005737" d="M0 188q-10 4-22-4 14-4 22 4 10-8 24-3-12 8-24 3z"/>
+    <path fill="#D9A15B" d="M-6 165l3 3 3-4 3 4 4-3-1 5q5 4 4 9-3 7-10 7t-9-7q-1-5 4-9z"/>
+    <ellipse cx="1" cy="177" rx="3" ry="6" fill="#AD1519"/>
+    <path fill="none" stroke-width="2.5" d="M-98-52H98V137A98 62 0 0 1-98 137z"/>
+    <ellipse cy="65.5" rx="31.5" ry="38.5" fill="#AD1519"/>
+    <ellipse cy="65.5" rx="22.5" ry="28.5" fill="#004173"/>
+    <g fill="#C1A967" stroke-width=".7">
+      <use href="#fleur" x="-10" y="58"/>
+      <use href="#fleur" x="10" y="58"/>
+      <use href="#fleur" y="78"/>
+    </g>
+    <g id="crown">
+      <path fill="#AD1519" d="M-68-76-98-112C-90-130-65-136-46-130-30-144 30-144 46-130 65-136 90-130 98-112L68-76z"/>
+      <g fill="none">
+        <use href="#arches" stroke-width="9"/>
+        <use href="#arches" stroke="#C1A967" stroke-width="6"/>
+        <use href="#pearls" stroke-width="5.5"/>
+        <use href="#pearls" stroke="#FFF" stroke-width="4"/>
+      </g>
+      <g fill="#C1A967">
+        <use href="#leaf" transform="translate(-83-97) rotate(-28)"/>
+        <use href="#leaf" transform="translate(83-97) rotate(28)"/>
+        <use href="#leaf" transform="translate(-44-105) rotate(-8)"/>
+        <use href="#leaf" transform="translate(44-105) rotate(8)"/>
+        <use href="#leaf" x="0" y="-109"/>
+        <path d="M-90-96Q0-74 90-96L68-76V-73L62-57Q0-49-62-57L-68-73V-76z"/>
+      </g>
+      <path fill="#AD1519" d="M-54-60Q0-72 54-60 0-51-54-60z"/>
+      <path stroke="#005737" stroke-width="5" d="M-38-76l12-1M26-77l12 1"/>
+      <path stroke="#AD1519" stroke-width="5" d="M-7-78H7"/>
+      <circle cy="-175" r="8.5" fill="#004173"/>
+      <path fill="#C1A967" d="M-2.5-200h5v5h5v5h-5v13h6v4h-17v-4h6v-13h-5v-5h5z"/>
+    </g>
+  </g>
+</svg>

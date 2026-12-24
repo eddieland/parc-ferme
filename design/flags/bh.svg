@@ -1,0 +1,7 @@
+<!-- Bahrain: Decree-Law 4 of 2002 (five points, 3:5) with Pantone 485 C, as the national flag guide is reported to give. Adapted to 2:1: the white part keeps its size to the height. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <rect width="2000" height="1000" fill="#FFFFFF"/>
+  <polygon fill="#DA291C" points="
+    2000,0 416.67,0 666.67,100 416.67,200 666.67,300 416.67,400 666.67,500
+    416.67,600 666.67,700 416.67,800 666.67,900 416.67,1000 2000,1000"/>
+</svg>

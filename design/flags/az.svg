@@ -1,0 +1,15 @@
+<!-- Azerbaijan: Constitutional Law 1331-VKQ of 2018, its table of measures (crescent, eight-pointed star) and colours (Pantone 306 C, Red 032 C, 362 C), 1:2. Nothing adapted or simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <rect width="2000" height="1000" fill="#EF3340"/>
+  <rect width="2000" height="333.33" fill="#00B5E2"/>
+  <rect y="666.67" width="2000" height="333.33" fill="#509E2F"/>
+  <circle cx="965" cy="500" r="143" fill="#FFFFFF"/>
+  <circle cx="1000" cy="500" r="110" fill="#EF3340"/>
+  <!-- the horns end at the star's circle, as in the law's drawing -->
+  <circle cx="1105" cy="500" r="83" fill="#EF3340"/>
+  <polygon fill="#FFFFFF" points="
+    1105,417 1119.92,463.97 1163.69,441.31 1141.03,485.08
+    1188,500 1141.03,514.92 1163.69,558.69 1119.92,536.03
+    1105,583 1090.08,536.03 1046.31,558.69 1068.97,514.92
+    1022,500 1068.97,485.08 1046.31,441.31 1090.08,463.97"/>
+</svg>

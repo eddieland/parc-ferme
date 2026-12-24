@@ -1,0 +1,10 @@
+<!-- United Kingdom. Source: the Flag Institute's Union Flag specification (diagonals white 3, red 2, white 1; cross 6 with 2 of white; height 30; Pantone 280 C and 186 C). Drawn in its 1:2 form; nothing simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <!-- the half of each arm that is red: below the diagonal at the hoist, above it at the fly -->
+  <clipPath id="red-half"><path d="M1000,500H2000V1000z M1000,500V1000H0z M1000,500H0V0z M1000,500V0H2000z"/></clipPath>
+  <rect width="2000" height="1000" fill="#012169"/>
+  <path d="M0,0L2000,1000M2000,0L0,1000" stroke="#fff" stroke-width="200"/>
+  <path d="M0,0L2000,1000M2000,0L0,1000" stroke="#c8102e" stroke-width="133.3" clip-path="url(#red-half)"/>
+  <path d="M1000,0V1000M0,500H2000" stroke="#fff" stroke-width="333.3"/>
+  <path d="M1000,0V1000M0,500H2000" stroke="#c8102e" stroke-width="200"/>
+</svg>

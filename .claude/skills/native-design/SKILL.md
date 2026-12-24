@@ -30,10 +30,12 @@ the drawn car. Everything else should feel like part of iOS.
    Where a letter can still touch a stripe, add `liftedOffPattern(of:)`. It does not replace the contrast.
 8. **The car is in the middle** of its frame and of the disc behind it, by what is drawn, without the shadow:
    `CarPlaceTests` measures it. Use `ThemeCar`, or `CarOnDisc` in a corner, and no offsets of your own.
-9. **Margins** are the system's. Only a filled row may reach into them, so that its text lines up with the rest.
-10. **A tap** opens the app at what was tapped. Apple's limit for a target is 28 pt high. The rows of a medium widget
+9. **A flag** stands right after a text, with `FlaggedText`: only if both fit, only in colour, and not in every row. The
+   text's label is `Race.spokenName`, so that VoiceOver says the country once.
+10. **Margins** are the system's. Only a filled row may reach into them, so that its text lines up with the rest.
+11. **A tap** opens the app at what was tapped. Apple's limit for a target is 28 pt high. The rows of a medium widget
     may be 24 pt, because a wrong tap there only opens the row beside it.
-11. **The gallery** gets one description for all sizes, which starts with a verb.
+12. **The gallery** gets one description for all sizes, which starts with a verb.
 
 ## Live text
 
