@@ -1,0 +1,129 @@
+import ParcFermeKit
+import SwiftUI
+
+extension View {
+    /// Puts a screen on the theme's field, with the bar and the system's own parts in colours that fit it.
+    func posterScreen() -> some View { modifier(PosterScreen()) }
+
+    /// The screen's title, which gets smaller where the bar has no room for it, instead of being cut.
+    func posterTitle(_ title: String) -> some View {
+        navigationTitle(title).toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(title)
+                    .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityAddTraits(.isHeader)
+            }
+        }
+    }
+
+    /// A row of a poster's list: on the field, between the same margins as the poster.
+    func posterRow(_ theme: Theme) -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .listRowBackground(theme.field)
+            .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 20))
+            .listRowSeparatorTint(theme.text.opacity(0.3))
+            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+            .alignmentGuide(.listRowSeparatorTrailing) { $0.width }
+    }
+
+    /// Text that steps back, as pale as every theme can still be read.
+    func quiet() -> some View { opacity(Theme.quietOpacity) }
+}
+
+private struct PosterScreen: ViewModifier {
+    @Environment(ThemeModel.self) private var themes
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        let theme = themes.theme.onScreen(in: colorScheme)
+        content
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(theme.field)
+            .foregroundStyle(theme.text)
+            .tint(theme.accent)
+            .environment(\.colorScheme, theme.colorScheme)
+            .toolbarColorScheme(theme.colorScheme, for: .navigationBar)
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A heading between the rows of a poster.
+struct PosterHeading: View {
+    let text: LocalizedStringKey
+
+    var body: some View {
+        Text(text)
+            .font(.posterTitle)
+            .padding(.top, 14)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A day in tall figures, and beside it what is on that day.
+struct PosterDayRow<Content: View>: View {
+    /// Nil if it is not known.
+    let day: Date?
+    var country: String?
+    @ViewBuilder let content: Content
+
+    @Environment(\.timeZone) private var timeZone
+    @Environment(\.dynamicTypeSize) private var textSize
+    @ScaledMetric(relativeTo: .largeTitle) private var size = 64
+
+    var body: some View {
+        HStack(spacing: 14) {
+            // Very large text needs the width, and says the date itself.
+            if !textSize.isAccessibilitySize {
+                Group {
+                    if let day {
+                        Text(day, format: Date.FormatStyle(timeZone: timeZone).day())
+                    } else {
+                        Text(verbatim: "?")
+                    }
+                }
+                .font(.poster(size: size))
+                .fixedSize()
+                // Without the room that the font leaves above and below its figures.
+                .frame(width: size, height: size * 0.8, alignment: .leading)
+            }
+            VStack(alignment: .leading, spacing: 1) { content }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let country { CountryFlag(country, height: 34) }
+        }
+    }
+}
+
+/// A button of a poster: filled with the accent, or only its outline for the lesser one of two.
+struct PosterButtonStyle: ButtonStyle {
+    let isFilled: Bool
+
+    @Environment(ThemeModel.self) private var themes
+    @Environment(\.colorScheme) private var colorScheme
+
+    func makeBody(configuration: Configuration) -> some View {
+        let theme = themes.theme.onScreen(in: colorScheme)
+        configuration.label
+            .font(.body.weight(.semibold))
+            .foregroundStyle(isFilled ? theme.field : theme.accent)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 8)
+            .frame(minHeight: 44)
+            .background {
+                if isFilled {
+                    Capsule().fill(theme.accent)
+                } else {
+                    Capsule().strokeBorder(theme.accent, lineWidth: 2)
+                }
+            }
+            .contentShape(.capsule)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+extension ButtonStyle where Self == PosterButtonStyle {
+    static var poster: Self { Self(isFilled: true) }
+    static var posterOutline: Self { Self(isFilled: false) }
+}

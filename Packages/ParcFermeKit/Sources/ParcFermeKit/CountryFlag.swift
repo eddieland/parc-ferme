@@ -13,10 +13,14 @@ public struct CountryFlag: View {
     @Environment(\.widgetRenderingMode) private var renderingMode
     @Environment(\.dynamicTypeSize) private var textSize
     /// Up to 27, at the largest size before the accessibility sizes.
-    @ScaledMetric(relativeTo: .headline) private var height = 20.0
+    @ScaledMetric private var height: Double
 
-    public init(_ country: String) {
+    /// - Parameters:
+    ///   - country: where the race is held.
+    ///   - height: at the default text size.
+    public init(_ country: String, height: Double = 20) {
         self.country = country
+        _height = ScaledMetric(wrappedValue: height, relativeTo: .headline)
     }
 
     public var body: some View {

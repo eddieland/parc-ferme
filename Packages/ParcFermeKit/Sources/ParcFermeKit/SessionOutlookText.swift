@@ -184,7 +184,7 @@ extension SessionOutlook {
         }
     }
 
-    var isUnderWay: Bool {
+    public var isUnderWay: Bool {
         if case .underWay = content { true } else { false }
     }
 
