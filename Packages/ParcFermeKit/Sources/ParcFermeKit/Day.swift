@@ -34,6 +34,15 @@ public struct Day: Hashable, Comparable, Sendable {
         return date
     }
 
+    /// The moment at which the clocks there show this time, such as `13:40`. Nil if they never do on this day.
+    func date(at time: String, in timeZone: TimeZone) -> Date? {
+        guard let match = time.wholeMatch(of: /(\d{2}):(\d{2})/), let hour = Int(match.1), let minute = Int(match.2)
+        else { return nil }
+        let parts = DateComponents(
+            calendar: .gregorian(in: timeZone), year: year, month: month, day: day, hour: hour, minute: minute)
+        return parts.isValidDate ? parts.date : nil
+    }
+
     public func start(in timeZone: TimeZone) -> Date {
         Calendar.gregorian(in: timeZone).startOfDay(for: noon(in: timeZone))
     }
@@ -54,6 +63,12 @@ public struct Day: Hashable, Comparable, Sendable {
     func days(since other: Self) -> Int {
         Int(noon(in: .gmt).timeIntervalSince(other.noon(in: .gmt)) / 86400)
     }
+
+    /// From 1 for Sunday to 7 for Saturday.
+    var weekday: Int { Calendar.gregorian(in: .gmt).component(.weekday, from: noon(in: .gmt)) }
+
+    /// The Monday of its week. A race weekend belongs to one such week, wherever the viewer's own week starts.
+    var monday: Self { adding(days: -((weekday + 5) % 7)) }
 
     public static func < (a: Self, b: Self) -> Bool {
         (a.year, a.month, a.day) < (b.year, b.month, b.day)

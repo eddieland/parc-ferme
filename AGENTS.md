@@ -35,6 +35,10 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
   `design/recolor.py`, never by hand. `CarImage.swift` repaints the cars for the other themes.
 - Notifications and alarms: `Reminders` in the package decides what is pending, and `App/Reminders` passes it to iOS.
   Change the rules only in `ReminderPlan`.
+- Great races of other series: `big-races.json` in the package's resources. Once a year, replace it with the next
+  year's. Read each date and time on the organiser's own page and write it as it stands there, with that page and the
+  day you read it. Leave out what you cannot confirm: a wrong date is worse than none. `BigRace` refuses an entry that
+  is incomplete or cannot be right, and a test refuses one in the week of a Grand Prix.
 - `App`, `Widgets`: the iPhone's targets. `Watch`, `WatchWidgets`: the watch app and its complications, which the iPhone
   app carries. `AppTests`: checks of the built bundles only.
 - `.claude/skills/native-design`: what a widget or a screen must look like, from Apple's published guidelines. Read it
