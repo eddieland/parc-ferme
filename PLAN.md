@@ -39,7 +39,9 @@ The owner's picks, 2026-12-24, in this order:
 
 1. **The big ones.** In weeks without a Grand Prix, the widgets, the watch and the app count down to a few great races
    of other series, so that the winter and August are not empty. A Grand Prix always comes first.
-2. **The start has moved.** When a session gets another start time, the app says so.
+2. **The start has moved.** When a session gets another start time, the app says so. In parts: the history of the
+   starts, with more requests in a race week (done); the old time struck through; saying it once; the widget keeps the
+   alarms right; a start of one's own.
 3. **The result under the sheet.**
 4. **Then nothing new** until after the fourth race of the season, on 11 April 2027.
 
@@ -223,8 +225,8 @@ From PR 3, 2026-12-23. Defaults, unless marked as asked for by the owner.
   widget that needs its app to be opened would then be wrong exactly when it matters. A file lock around the note of the
   last attempt keeps the app and the widgets to one request between them. The lock is never held during a request: iOS
   ends an app that is suspended while it holds one. An app that wakes up with an old answer does not overwrite what the
-  widget has saved since. The widget waits 8 seconds for each answer, and asks iOS for a new timeline at most every 6
-  hours for this.
+  widget has saved since. The widget waits 8 seconds for each answer, and asks iOS for a new timeline when the calendar
+  is due again.
 - **The Lock Screen shapes use fixed text sizes,** because their space is fixed. Very large text on the Home Screen
   leaves out the car and the town.
 - **On a square widget the pattern fades higher up,** so that the date line stays readable over it.
@@ -285,14 +287,38 @@ From PR 2, 2026-12-23. Defaults, unless marked as asked for by the owner.
   nothing is added.
 - **Cancelled means that the API's own flag says so.** A race that is only missing from the list is shown as "Not
   confirmed". The app asks for the flag only while a race that is still to come is missing, as one more request.
-- **How often it asks:** once a day, or twice from four days before a session. After a failure it waits six hours, or
-  longer if `Retry-After` says so, up to a week. After no answer at all, as on a weak signal, it waits 15 minutes, so
-  that a widget's failure does not hold up the app. Being offline does not count. The time is on disk, so launches do
-  not add requests.
+- **How often it asks:** see the start that has moved. After a failure it waits as long as after an answer, but 6 hours
+  at most, or longer if `Retry-After` says so, up to a week. A refusal without it counts as one hour. After no answer at
+  all, as on a weak signal, it waits 15 minutes, so that a widget's failure does not hold up the app. Being offline does
+  not count. The time is on disk, so launches do not add requests.
 - **The cache keeps the API's answer as it came**, in the App Group, and the published calendar is added when it is
   read. A new version of the app can so correct its own calendar. A damaged file counts as no file.
 - **After the last race** the finished season stays on screen until the next one is known.
 - **Dates in the list are the viewer's**, except for a session without a time, which has the date at the venue.
+
+From the start that has moved, 2026-12-24. Defaults, unless marked as asked for by the owner.
+
+- **Asked for:** the old start and the moment of the change are kept, only sessions of the next seven days are
+  announced, the calendar in the app gives way to the API's without a crowd of changes, and the API is asked more often
+  in a race week.
+- **A move is found by comparing** the season as it was shown with the season after an answer, race by race. It is saved
+  with the season, for a week. The time of a move is when this device got the answer: the API does not say when it
+  changed something. A session that moves to another day without a time counts too.
+- **The first time of a session is not a move,** unless it is on another day or the session had a time in the last week.
+- **When the API's list takes over from the calendar in the app,** at once or in steps, only a difference in the next
+  seven days counts. Two sources that disagree about July is not news, but tomorrow's start is, whoever was wrong.
+- **A time that the API takes back is unknown.** The published one, which it had replaced, does not come back.
+- **A cancelled race is held after all** only when it is in the API's list again, not when the flag is gone.
+- **How often it asks:** once a day, every 6 hours from a week before a session, every hour from a day before until a
+  day after, and every 30 minutes from 3 hours before until an hour after the start. The day after counts because a late
+  start is often published only then, and a race that could not be run is put off to the next morning. A session without
+  a time counts from the beginning to the end of its day. Whoever opens the app in those two days gets a new answer if
+  the last one is 10 minutes old. That is about 30 requests on a day of a race weekend, and iOS gives a widget 40 to 70
+  reloads a day. iOS can always make a widget wait longer, and it decides alone when the app may run in the background.
+- **A cancelled race still counts for this,** because the source can be wrong or change its mind. Which races are
+  cancelled is one more request: when a race goes missing, each time while a near one is not confirmed, and otherwise
+  twice a day.
+- **The API is asked for the next season** from a day after the last session, which can be late too.
 
 From the checks step, 2026-12-23. Asked for: strict and consistent checks, chosen by trying them on this code. Thirteen
 mistakes that an agent could make here were planted, to see which tool finds which.
@@ -329,10 +355,10 @@ From PR 6, 2026-12-23. Defaults, unless marked as asked for by the owner.
 - **Never twice:** a session that was announced is not announced again, unless it has another start time.
 - **A race that is not confirmed is announced, and says so.** A cancelled one and one without a time are not.
 - **Refilling.** The usual choices need 58 for the whole 2027 season, so nothing is left out. With every session on it
-  is 120, and 64 last more than four months. The app plans again each time it opens and in a background refresh, about
-  twice a day if iOS allows it, also while the iPhone is locked. That refresh asks the API and reloads the widget too.
-  The last notification planned says that it is the last, at the end of the season too, because the next season may not
-  be known.
+  is 120, and 64 last more than four months. The app plans again each time it opens and in a background refresh, which
+  it asks for whenever the calendar is due again, also while the iPhone is locked. That refresh asks the API and reloads
+  the widget too. The last notification planned says that it is the last, at the end of the season too, because the next
+  season may not be known.
 - **What iOS holds counts, not only the app's own record.** They can differ if the app is ended at a bad moment or iOS
   refuses a change. Before the first unlock after a restart no file can be read, and then nothing is changed.
 - **Damaged settings stop nothing.** What is pending stays until the person has read that the settings are reset.
@@ -406,8 +432,8 @@ From the two PRs of step 7, 2026-12-23. Defaults, unless marked as asked for by 
   that arrives twice, and no flags.
 - **The watch fetches for itself,** with the same client, cache, schedule and limits, in the watch's own App Group. That
   is the simplest way, because there is no second code path, and the most reliable: a copy from the iPhone would be as
-  old as the iPhone app's last run, and the system decides when it arrives. The price is a few more requests a day.
-  Until the first fetch the calendar in the app shows.
+  old as the iPhone app's last run, and the system decides when it arrives. The price is as many requests again as the
+  iPhone makes. Until the first fetch the calendar in the app shows.
 - **The iPhone sends the theme and the favourites,** as the application context of WatchConnectivity, which keeps only
   the latest. The theme goes when it changes, and both when the app opens and in its background refresh.
 - **A favourite belongs to a widget,** and the app reads it from the installed ones. If they differ, the one that was

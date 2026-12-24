@@ -168,10 +168,13 @@ public struct Season: Equatable, Sendable {
     public let year: Int
     public let races: [Race]
     public let source: Source
+    /// What the source has changed about the starts in the last days, oldest first.
+    let moves: [StartMove]
 
-    init(year: Int, races: [Race], source: Source) {
+    init(year: Int, races: [Race], source: Source, moves: [StartMove] = []) {
         self.year = year
         self.source = source
+        self.moves = moves
         self.races = races.map { race in
             var race = race
             race.sessions = race.sessionsInOrder

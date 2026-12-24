@@ -44,7 +44,10 @@ extension Race {
 
     /// The API's race, with what only the published calendar knows added: nothing the API says is changed.
     /// At another circuit nothing published holds, not even the times.
-    func filled(from published: Race) -> Race {
+    ///
+    /// `timed` are the sessions for which the API has had a time once. A published time is older than that one, so it
+    /// does not come back when the API takes its own away.
+    func filled(from published: Race, timed: Set<SessionKind> = []) -> Race {
         guard circuitID == published.circuitID else { return self }
         var race = self
         race.timeZoneID = race.timeZoneID ?? published.timeZoneID
@@ -52,7 +55,7 @@ extension Race {
         // A published time still holds if the API has only the date and the date is the same, at the venue or in UTC:
         // the API's dates are in UTC, but it does not say so for a date without a time.
         race.sessions = sessions.map { session in
-            guard case .toBeConfirmed(let day) = session.time,
+            guard case .toBeConfirmed(let day) = session.time, !timed.contains(session.kind),
                 let known = published.sessions.first(where: { $0.kind == session.kind }),
                 [published.timeZone ?? .gmt, .gmt].contains(where: { known.time.day(in: $0) == day })
             else { return session }
@@ -60,7 +63,7 @@ extension Race {
         }
         // The API can list the race alone before it has the rest of the weekend.
         if sessions.count == 1, let day = race.day, day == published.day {
-            race.sessions = published.sessions.filter { $0.kind != .race } + race.sessions
+            race.sessions = published.sessions.filter { $0.kind != .race && !timed.contains($0.kind) } + race.sessions
         }
         return race
     }
@@ -80,6 +83,29 @@ struct SeasonRecord: Codable, Equatable {
     var dropped: [Race] = []
     /// The races that the API says are cancelled.
     var cancelled: [CancelledRace] = []
+    /// When the API last said which ones those are.
+    var askedForCancellations: Date?
+    /// The sessions for which an older list had a time.
+    var timed: Set<SessionReference> = []
+    /// What the API has changed about the sessions' starts in the last days, oldest first.
+    var moves: [StartMove] = []
+}
+
+extension SeasonRecord {
+    /// Without the last three it is a file of an older version, or a newer one that says them in another way. The
+    /// calendar itself still holds then.
+    init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        version = try values.decode(Int.self, forKey: .version)
+        year = try values.decode(Int.self, forKey: .year)
+        fetchedAt = try values.decode(Date.self, forKey: .fetchedAt)
+        races = try values.decode([Race].self, forKey: .races)
+        dropped = try values.decode([Race].self, forKey: .dropped)
+        cancelled = try values.decode([CancelledRace].self, forKey: .cancelled)
+        askedForCancellations = try? values.decode(Date.self, forKey: .askedForCancellations)
+        timed = (try? values.decode(Set<SessionReference>.self, forKey: .timed)) ?? []
+        moves = (try? values.decode([StartMove].self, forKey: .moves)) ?? []
+    }
 }
 
 struct CancelledRace: Codable, Equatable {
@@ -94,11 +120,18 @@ extension SeasonRecord {
     static func updated(_ old: SeasonRecord?, year: Int, races: [Race], at now: Date) -> SeasonRecord {
         let known = (old?.races ?? []) + (old?.dropped ?? [])
         let found = Race.matches(of: known, in: races)
+        let timed = known.enumerated().flatMap { index, race in
+            SessionKind.allCases.filter { kind in
+                race.sessions.contains { $0.kind == kind && $0.time.start != nil }
+                    || old?.timed.contains(SessionReference(year: year, race: race, kind: kind)) == true
+            }.map { SessionReference(year: year, race: found[index].map { races[$0] } ?? race, kind: $0) }
+        }
         return SeasonRecord(
             year: year, fetchedAt: now, races: races,
             dropped: known.indices.filter { found[$0] == nil }.map { known[$0] },
             // A race that is back is not cancelled any more, also if it goes missing again.
-            cancelled: (old?.cancelled ?? []).filter { flagged in !races.contains { $0.event == flagged.event } })
+            cancelled: (old?.cancelled ?? []).filter { flagged in !races.contains { $0.event == flagged.event } },
+            askedForCancellations: old?.askedForCancellations, timed: Set(timed))
     }
 
     /// The season to show: the API's races, then those that only an older list or the published calendar has.
@@ -107,7 +140,11 @@ extension SeasonRecord {
         let found = Race.matches(of: published, in: known)
         var result = known
         for (publishedIndex, index) in found {
-            result[index] = known[index].filled(from: published[publishedIndex])
+            let race = known[index]
+            let kinds = SessionKind.allCases.filter { kind in
+                timed.contains(SessionReference(year: year, race: race, kind: kind))
+            }
+            result[index] = race.filled(from: published[publishedIndex], timed: Set(kinds))
         }
         result += published.indices.filter { found[$0] == nil }.map { published[$0] }
         for index in result.indices.dropFirst(races.count) {
@@ -119,6 +156,6 @@ extension SeasonRecord {
             }
             result[index].status = isCancelled ? .cancelled : .notConfirmed
         }
-        return Season(year: year, races: result, source: .api(fetchedAt))
+        return Season(year: year, races: result, source: .api(fetchedAt), moves: moves)
     }
 }
