@@ -61,7 +61,7 @@ struct ReminderSyncTests {
 
     private func run(_ season: Season, at now: Date? = nil) async throws {
         try await ReminderSync(store: store, system: system)
-            .run(season: season, now: now ?? self.now, timeZone: zone("Europe/London"), isOpen: false)
+            .run(season: season, bigRaces: [], now: now ?? self.now, timeZone: zone("Europe/London"), isOpen: false)
     }
 
     private func season(_ times: String...) -> Season {
@@ -272,8 +272,24 @@ struct ReminderSyncTests {
         try await run(season)
         let change = try #require(try store.record().changes.first)
         try await ReminderSync(store: store, system: system).run(
-            season: season, now: now, timeZone: zone("Europe/London"), isOpen: true, dismissed: [change.id])
+            season: season, bigRaces: [], now: now, timeZone: zone("Europe/London"), isOpen: true,
+            dismissed: [change.id])
         #expect(try store.record().changes.isEmpty)
+    }
+
+    @Test func turningTheBigRacesOffCancelsTheirAlarms() async throws {
+        let race = BigRace.sample("Long", start: "2030-05-09T15:00:00Z", length: .hours(24))
+        var settings = ReminderSettings()
+        settings.setReminder(.alarm, for: race)
+        try store.save(settings)
+        let sync = ReminderSync(store: store, system: system)
+        let season = season("2030-06-10T13:00:00Z")
+        for (bigRaces, count) in [([race], 1), ([], 0), ([race], 1)] {
+            try await sync.run(
+                season: season, bigRaces: bigRaces, now: now, timeZone: zone("Europe/London"), isOpen: false)
+            #expect(await system.alarms.count == count)
+            #expect(try store.record().changes.isEmpty)
+        }
     }
 
     @Test func settingsFromAnOlderVersionKeepWhatTheyHave() throws {

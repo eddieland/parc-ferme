@@ -22,7 +22,7 @@ It is at an early stage. Today it has:
 - **The big ones:** in weeks without a Grand Prix, the next-session widget and the watch count down to a great race of
   another series, such as Le Mans, and say which hour it is in. The app has the whole list, with the organisers' pages.
   A Grand Prix always comes first, and a switch in the settings turns it off.
-- **Notifications before sessions,** for the kinds of session you choose.
+- **Notifications before sessions,** for the kinds of session you choose, and before a big race if you ask for it.
 - **Twelve colour themes** for the widgets and the icon.
 
 [PLAN.md](PLAN.md) has what comes next.

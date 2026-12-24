@@ -32,6 +32,7 @@ plan's, not GitHub's.
 | The big ones, part 1 | The list of great races of other series, and the rule for who comes first | Done |
 | The big ones, part 2 | They show in the next-session widget and on the watch, with a switch in the settings | Done |
 | The big ones, part 3 | A row in the app, a screen for each big race with the organiser's page, and the whole list | Done |
+| The big ones, part 4 | A notification or an alarm for a big race, for whoever asks | Done |
 | Checks | A strict compiler, SwiftLint, and one `make lint` for every file | Done |
 
 ## The next pull requests
@@ -417,7 +418,8 @@ From part 2 of PR 6, 2026-12-23. Defaults, unless marked as asked for by the own
   alarm's time instead, and says that the alarm could not be set. The app says why.
 - **Changes are told** in the app until they are dismissed, or for a week after the session. If the app was closed, a
   notification tells them too, in waking hours, if notifications are allowed. A yes to an alarm does not ask for that
-  permission, because it is asked only when someone turns on notifications or the evening question. The settings say so.
+  permission, because it is asked only when someone turns on notifications or the evening question, or asks for a
+  notification for a big race. The settings say so.
 - **What happened is saved, not the sentence.** The text is written again in each run, so it never names an old time. If
   an alarm was removed and the reason changes, such as a race moved to the day that is then cancelled, that is told as a
   new change.
@@ -543,6 +545,24 @@ From the big ones, part 3, 2026-12-24. Defaults.
   comes first there.
 - **The whole list is behind the switch in the settings,** also while it is off.
 - **A widget opens what it shows.** The link is `big-race:?id=`, and the watch app opens its first page.
+
+From the big ones, part 4, 2026-12-24. Defaults, unless marked as asked for by the owner.
+
+- **Asked for: nothing comes for a big race unless somebody asks.** The choice is on the race's own screen: no, a
+  notification or an alarm. The switch for notifications before sessions, the rules for a whole season and the offers of
+  an alarm do not count for these races.
+- **An alarm rings by day too,** because it was asked for this very race. For a session, the notification is enough
+  while the person is awake.
+- **Both come as long before the start as those for a session.** An alarm is in the list of alarms too, and can have its
+  own time there.
+- **Only a race with a known start time can have one.** When a later version of the app has the time, the choice is
+  there.
+- **A big race's notification does not say that it is the last one,** unless some are planned for the season too: it was
+  asked for by itself.
+- **The three choices are on the race's screen itself,** not behind a row. A pushed picker hung the app there.
+- **With the switch off, none comes,** and the app says nothing about it. The choices stay for when it is on again.
+- **`ReminderPlan` still decides everything.** A big race goes in as a session with a reference of its own, so that the
+  limit of 64, moved starts and refused alarms work as before.
 
 ## Open
 

@@ -42,6 +42,10 @@ struct BigRaceView: View {
     @Environment(\.dynamicTypeSize) private var textSize
     /// The home screen's clock is not enough: that one follows what comes first there, and not each race.
     @State private var now = Date.now
+    @Environment(ReminderModel.self) private var reminders
+
+    /// Its time was taken back after somebody asked for a reminder. They can still change their mind.
+    private var isWaitingForTime: Bool { race.start.start == nil && reminders.settings.reminder(for: race) != .off }
 
     var body: some View {
         let outlook = BigRaceOutlook(race: race, now: now, timeZone: timeZone)
@@ -80,6 +84,7 @@ struct BigRaceView: View {
                     Text("This app has no confirmed start time.")
                 }
             }
+            if race.isAhead(at: now) || isWaitingForTime { ReminderSection(race: race) }
             Section {
                 ForEach(race.sources, id: \.self) { page in
                     Link(page.host() ?? page.absoluteString, destination: page)
@@ -110,6 +115,56 @@ struct BigRaceView: View {
 private struct Moment: Equatable {
     let phase: ScenePhase
     let timeZone: TimeZone
+}
+
+/// Asks for a notification or an alarm before this race.
+private struct ReminderSection: View {
+    let race: BigRace
+
+    @Environment(ReminderModel.self) private var reminders
+
+    var body: some View {
+        Section {
+            if BigRaceStore.shared.isOn {
+                // All three at once: a screen of its own for three words would only be one more step.
+                Picker("Remind me", selection: reminder) {
+                    Text("No").tag(BigRaceReminder.off)
+                    Text("Notification").tag(BigRaceReminder.notification)
+                    Text("Alarm").tag(BigRaceReminder.alarm)
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+                if reminder.wrappedValue == .notification { NotificationPermissionRow() }
+                if reminders.plan?.isUnset(race) == true { AlarmPermissionRow() }
+            } else {
+                Text("Great races of other series are off in Settings, so no reminder can come.")
+                    .foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Remind me")
+        } footer: {
+            // What is planned, and not what was just chosen: iOS may still be asking for permission.
+            if let start = race.start.start, let plan = reminders.plan {
+                if let time = plan.alarmDate(for: race)?.ringText(before: start, in: reminders.timeZone) {
+                    Text(
+                        "Rings at \(time), through silent mode and a Focus."
+                    )
+                } else if let time = plan.notificationDate(for: race)?.ringText(before: start, in: reminders.timeZone) {
+                    Text("Comes at \(time).")
+                }
+            } else if race.start.start == nil, reminder.wrappedValue != .off {
+                Text("It can only come once the start time is known.")
+            }
+        }
+    }
+
+    private var reminder: Binding<BigRaceReminder> {
+        Binding {
+            reminders.settings.reminder(for: race)
+        } set: { reminder in
+            reminders.setReminder(reminder, for: race)
+        }
+    }
 }
 
 /// Every race of the list that is not over.
