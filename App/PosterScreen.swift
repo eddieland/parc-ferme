@@ -41,6 +41,8 @@ private struct PosterScreen: ViewModifier {
         content
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            // Rows fade out under the bar. A hard edge is a brighter band across the field.
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .background(theme.field)
             .foregroundStyle(theme.text)
             .tint(theme.accent)
@@ -128,4 +130,43 @@ struct PosterButtonStyle: ButtonStyle {
 extension ButtonStyle where Self == PosterButtonStyle {
     static var poster: Self { Self(isFilled: true) }
     static var posterOutline: Self { Self(isFilled: false) }
+}
+
+/// Smaller text that explains the rows above it.
+struct PosterNote<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .font(.footnote)
+            .quiet()
+    }
+}
+
+/// A fact on a poster: what it is on the left, and its value on the right, or below in very large text.
+struct PosterFactStyle: LabeledContentStyle {
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    func makeBody(configuration: Configuration) -> some View {
+        let isLarge = textSize.isAccessibilitySize
+        let layout =
+            isLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        layout {
+            configuration.label
+                .quiet()
+            configuration.content
+                .multilineTextAlignment(isLarge ? .leading : .trailing)
+                // In a list, an inner stack cuts long text at the largest size.
+                .fixedSize(horizontal: false, vertical: true)
+                .fontWeight(.semibold)
+                .frame(maxWidth: .infinity, alignment: isLarge ? .leading : .trailing)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension LabeledContentStyle where Self == PosterFactStyle {
+    static var poster: Self { Self() }
 }

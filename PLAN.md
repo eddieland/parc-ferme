@@ -29,7 +29,7 @@ plan's, not GitHub's.
 | Look, part 3 | The car's sheet comes off as race day gets closer: five stages in every theme | Done |
 | Look, part 4 | A banner for each theme on the app's home screen | Done |
 | Look, part 5 | Drawn country flags beside the race's name | Done |
-| Look, part 6 | The app as a poster: its first screen, then a race, the big races and themes, and the rest | Part 2 of 4 |
+| Look, part 6 | The app as a poster: its first screen, then a race, the big races and themes, and the rest | Part 3 of 4 |
 | Look, part 7 | A mark for every team, from one rule and a list | Done |
 | The big ones, part 1 | The list of great races of other series, and the rule for who comes first | Done |
 | The big ones, part 2 | They show in the next-session widget and on the watch, with a switch in the settings | Done |
@@ -188,14 +188,18 @@ From the poster (Look, part 6), 2026-12-24. It took the place of the banner of p
   the field's colour, at full strength. The days have tall figures, like the season's rows.
 - **The car on a race's screen follows the widgets only for the race that is next.** Before that it is covered, and
   after it has no sheet. For a race that is cancelled or not confirmed it is always covered.
-- **A new screen that is not a poster yet** gets the system's look and the theme's tint, in `HomeView.destination`.
+- **Where only the accent would mark a button or a link, it has an outline or a line under it too:** in Tangerine the
+  accent is the colour of the text.
+- **A big race's screen has its town as the large word,** but no car: that is not the car of its series.
+- **The theme screen has the theme's name as the large word,** so a tap changes the whole screen at once.
+- **A new screen that is not a poster yet** gets the system's look and the theme's tint, from the `NavigationStack`.
 
 From the flags (Look, part 5), 2026-12-23.
 
 - **Asked for: a drawn flag instead of an emoji.** It says where the race is held, so it follows the circuit's country.
   It stands right after the first line of the next-session card, the next race in the calendar, and the poster and the
-  coming races in the app, there at the right edge, or under the town on a race's screen. In small and medium that line
-  is the session's name: beside the longer races' names there is no room.
+  coming races in the app, there at the right edge, or under the town on the screen of a race or a big race. In small
+  and medium that line is the session's name: beside the longer races' names there is no room.
 - **The text never gives way:** without room for both at full size there is no flag, such as beside "Sprint Qualifying"
   in small. The calendar's other rows have none: a column of flags drew the eye away from the next race.
 - **No flag without its colours,** so none on tinted and clear Home Screens: Italy, France and Belgium look alike there.

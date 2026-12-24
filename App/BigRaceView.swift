@@ -25,19 +25,6 @@ struct BigRaceRow: View {
     }
 }
 
-private struct BigRaceName: View {
-    let race: BigRace
-
-    var body: some View {
-        FlaggedText(Text(race.name), country: race.country)
-            .font(.headline)
-            // In a list, the inner stack would cut a long name at the largest text size.
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement()
-            .accessibilityLabel("\(race.name), \(race.country)")
-    }
-}
-
 /// One big race: when it is, where, and the organiser's page that says so.
 struct BigRaceView: View {
     let race: BigRace
@@ -48,64 +35,42 @@ struct BigRaceView: View {
     /// The home screen's clock is not enough: that one follows what comes first there, and not each race.
     @State private var now = Date.now
     @Environment(ReminderModel.self) private var reminders
+    @Environment(ThemeModel.self) private var themes
+    @Environment(\.colorScheme) private var colorScheme
 
     /// Its time was taken back after somebody asked for a reminder. They can still change their mind.
     private var isWaitingForTime: Bool { race.start.start == nil && reminders.settings.reminder(for: race) != .off }
 
     var body: some View {
         let outlook = BigRaceOutlook(race: race, now: now, timeZone: timeZone)
+        let theme = themes.theme.onScreen(in: colorScheme)
         List {
-            Section {
-                VStack(alignment: .leading, spacing: 2) {
-                    FlaggedText(Text("\(race.locality), \(race.country)"), country: race.country)
-                        .font(.headline)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityElement()
-                        .accessibilityLabel("\(race.locality), \(race.country)")
-                    if !outlook.isOver {
-                        outlook.headline
-                            .monospacedDigit()
-                            .fontWeight(.semibold)
-                            .foregroundStyle(.tint)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-            }
-            Section {
-                LabeledContent("Date") { race.dateText(in: timeZone) }
-                if let start = race.startTimeText(in: timeZone) {
-                    LabeledContent("Start") {
-                        VStack(alignment: textSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
-                            start
-                            if let there = race.trackTimeText(in: timeZone) {
-                                Text(there).font(.footnote)
-                            }
-                        }
-                    }
-                }
-                if let length = race.lengthText { LabeledContent("Length") { Text(length) } }
-            } footer: {
-                if race.isMissingTime {
-                    Text("This app has no confirmed start time.")
-                }
-            }
-            if race.isAhead(at: now) || isWaitingForTime { ReminderSection(race: race) }
-            Section {
+            Group {
+                BigRaceHeader(race: race, headline: outlook.isOver ? nil : outlook.headline, theme: theme)
+                    .listRowSeparator(.hidden, edges: .top)
+                facts
+                if race.isAhead(at: now) || isWaitingForTime { ReminderSection(race: race) }
+                PosterHeading(text: "From the organiser")
                 ForEach(race.sources, id: \.self) { page in
                     Link(page.host() ?? page.absoluteString, destination: page)
+                        .fontWeight(.semibold)
+                        // One theme's accent is its text's colour.
+                        .underline()
+                        .foregroundStyle(.tint)
                 }
-            } header: {
-                Text("From the organiser")
-            } footer: {
-                Text(
-                    """
-                    Read on \(race.read.noon(in: .current), format: .dateTime.day().month().year()). The date can \
-                    change after that. Unofficial, and not associated with the organiser.
-                    """)
+                PosterNote {
+                    Text(
+                        """
+                        Read on \(race.read.noon(in: .current), format: .dateTime.day().month().year()). The date can \
+                        change after that. Unofficial, and not associated with the organiser.
+                        """)
+                }
+                .listRowSeparator(.hidden, edges: .bottom)
             }
+            .posterRow(theme)
         }
-        .navigationTitle(race.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .posterTitle(race.name)
+        .posterScreen()
         .task(id: Moment(phase: scenePhase, timeZone: timeZone)) {
             guard scenePhase == .active else { return }
             now = .now
@@ -114,6 +79,58 @@ struct BigRaceView: View {
                 now = max(change, .now)
             }
         }
+    }
+}
+
+extension BigRaceView {
+    @ViewBuilder fileprivate var facts: some View {
+        Group {
+            LabeledContent("Date") { race.dateText(in: timeZone) }
+            if let start = race.startTimeText(in: timeZone) {
+                LabeledContent("Start") {
+                    VStack(alignment: textSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
+                        start
+                        if let there = race.trackTimeText(in: timeZone) {
+                            Text(there).font(.footnote)
+                        }
+                    }
+                    // Or VoiceOver reads the label again before the second time.
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            if let length = race.lengthText { LabeledContent("Length") { Text(length) } }
+        }
+        .labeledContentStyle(.poster)
+        if race.isMissingTime {
+            PosterNote { Text("This app has no confirmed start time.") }
+        }
+    }
+}
+
+/// Where the race is, and how long it is until then.
+private struct BigRaceHeader: View {
+    let race: BigRace
+    /// Nil if the race is over.
+    let headline: Text?
+    let theme: Theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            headline?
+                .font(.title3.bold())
+                .monospacedDigit()
+                .foregroundStyle(theme.accent)
+            PosterName(race.locality)
+            HStack {
+                Text(race.country)
+                    .font(.title3.bold())
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                CountryFlag(race.country, height: 44)
+            }
+        }
+        .padding(.bottom, 8)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -129,38 +146,39 @@ private struct ReminderSection: View {
     @Environment(ReminderModel.self) private var reminders
 
     var body: some View {
-        Section {
-            if BigRaceStore.shared.isOn {
-                // All three at once: a screen of its own for three words would only be one more step.
-                Picker("Remind me", selection: reminder) {
-                    Text("No").tag(BigRaceReminder.off)
-                    Text("Notification").tag(BigRaceReminder.notification)
-                    Text("Alarm").tag(BigRaceReminder.alarm)
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
+        PosterHeading(text: "Remind me")
+        if BigRaceStore.shared.isOn {
+            // All three at once: a screen of its own for three words would only be one more step.
+            Picker("Remind me", selection: reminder) {
+                Text("No").tag(BigRaceReminder.off)
+                Text("Notification").tag(BigRaceReminder.notification)
+                Text("Alarm").tag(BigRaceReminder.alarm)
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            Group {
                 if reminder.wrappedValue == .notification { NotificationPermissionRow() }
                 if reminders.plan?.isUnset(race) == true { AlarmPermissionRow() }
-            } else {
-                Text("Great races of other series are off in Settings, so no reminder can come.")
-                    .foregroundStyle(.secondary)
             }
-        } header: {
-            Text("Remind me")
-        } footer: {
-            // What is planned, and not what was just chosen: iOS may still be asking for permission.
-            if let start = race.start.start, let plan = reminders.plan {
-                if let time = plan.alarmDate(for: race)?.ringText(before: start, in: reminders.timeZone) {
-                    Text(
-                        "Rings at \(time), through silent mode and a Focus."
-                    )
-                } else if let time = plan.notificationDate(for: race)?.ringText(before: start, in: reminders.timeZone) {
-                    Text("Comes at \(time).")
-                }
-            } else if race.start.start == nil, reminder.wrappedValue != .off {
-                Text("It can only come once the start time is known.")
-            }
+            .buttonStyle(.posterOutline)
+        } else {
+            Text("Great races of other series are off in Settings, so no reminder can come.")
         }
+        if let note { PosterNote { Text(note) } }
+    }
+
+    /// What is planned, and not what was just chosen: iOS may still be asking for permission.
+    private var note: LocalizedStringKey? {
+        guard let start = race.start.start else {
+            return reminder.wrappedValue == .off ? nil : "It can only come once the start time is known."
+        }
+        if let time = reminders.plan?.alarmDate(for: race)?.ringText(before: start, in: reminders.timeZone) {
+            return "Rings at \(time), through silent mode and a Focus."
+        }
+        if let time = reminders.plan?.notificationDate(for: race)?.ringText(before: start, in: reminders.timeZone) {
+            return "Comes at \(time)."
+        }
+        return nil
     }
 
     private var reminder: Binding<BigRaceReminder> {
@@ -177,30 +195,49 @@ struct BigRaceList: View {
     let now: Date
 
     @Environment(\.timeZone) private var timeZone
+    @Environment(ThemeModel.self) private var themes
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        let theme = themes.theme.onScreen(in: colorScheme)
         let races = BigRace.bundled.filter { !$0.isOver(at: now) }
         List {
-            Section {
+            Group {
                 ForEach(races) { race in
-                    NavigationLink(value: HomeView.Screen.bigRace(race.id)) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            BigRaceName(race: race)
-                            race.dateText(in: timeZone)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
+                    NavigationLink(value: HomeView.Screen.bigRace(race.id)) { BigRaceListRow(race: race) }
+                        .navigationLinkIndicatorVisibility(.hidden)
+                        .listRowSeparator(race.id == races.first?.id ? .hidden : .automatic, edges: .top)
                 }
-            } footer: {
-                if !races.isEmpty { Text("In the week of a Grand Prix, only the Grand Prix shows.") }
+                if !races.isEmpty {
+                    PosterNote { Text("In the week of a Grand Prix, only the Grand Prix shows.") }
+                        .listRowSeparator(.hidden, edges: .bottom)
+                }
             }
+            .posterRow(theme)
         }
         .overlay {
             if races.isEmpty { ContentUnavailableView("No more races in this list", systemImage: "calendar") }
         }
-        .navigationTitle("Weeks without a Grand Prix")
-        .navigationBarTitleDisplayMode(.inline)
+        .posterTitle(String(localized: "Weeks without a Grand Prix"))
+        .posterScreen()
+    }
+}
+
+private struct BigRaceListRow: View {
+    let race: BigRace
+
+    @Environment(\.timeZone) private var timeZone
+
+    var body: some View {
+        PosterDayRow(day: race.start.day(in: timeZone).noon(in: timeZone), country: race.country) {
+            Text(race.name)
+                .font(.posterTitle)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel("\(race.name), \(race.country)")
+            race.dateText(in: timeZone)
+                .font(.subheadline)
+                .quiet()
+        }
+        .accessibilityElement(children: .combine)
     }
 }

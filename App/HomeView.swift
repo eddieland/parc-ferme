@@ -43,25 +43,26 @@ struct HomeView: View {
                 }
             }
             .toolbar {
-                // On the theme's field. The screens behind the links have the system's background, and the other tint.
-                let accent = themes.theme.onScreen(in: colorScheme).accent
+                // On the theme's field. The settings and the standings have the system's background and the other tint.
+                // Like the back button, not in the accent: glass can be brighter than the field.
+                let color = themes.theme.onScreen(in: colorScheme).text
                 ToolbarItem(placement: .topBarLeading) {
                     NavigationLink(value: Screen.settings) {
                         Label("Settings", systemImage: "gearshape")
                     }
-                    .tint(accent)
+                    .tint(color)
                 }
                 ToolbarItem {
                     NavigationLink(value: Screen.theme) {
                         Label("Theme", systemImage: "paintpalette")
                     }
-                    .tint(accent)
+                    .tint(color)
                 }
                 ToolbarItem {
                     NavigationLink(value: Screen.standings) {
                         Label("Standings", systemImage: "trophy")
                     }
-                    .tint(accent)
+                    .tint(color)
                 }
             }
             .navigationDestination(for: Screen.self) { screen in

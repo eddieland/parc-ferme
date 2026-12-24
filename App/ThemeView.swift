@@ -4,14 +4,22 @@ import SwiftUI
 /// Chooses the theme, with a preview of the widget and a switch for the app icon.
 struct ThemeView: View {
     @Environment(ThemeModel.self) private var themes
+    @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .subheadline) private var columnWidth = 88
 
     var body: some View {
         @Bindable var themes = themes
+        let theme = themes.theme.onScreen(in: colorScheme)
         ScrollView {
-            VStack(spacing: 24) {
-                WidgetPreview(theme: themes.theme)
-
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 0) {
+                    PosterName(themes.theme.name)
+                        .padding(.bottom, 6)
+                        .accessibilityAddTraits(.isHeader)
+                    WidgetPreview(theme: themes.theme, outline: theme.text)
+                        .frame(maxWidth: .infinity)
+                }
+                theme.text.frame(height: 3)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: columnWidth), alignment: .top)], spacing: 16) {
                     ForEach(Theme.all) { theme in
                         ThemeButton(theme: theme, isSelected: theme == themes.theme) { themes.select(theme) }
@@ -19,22 +27,23 @@ struct ThemeView: View {
                 }
 
                 if themes.canChangeIcon {
+                    theme.text.frame(height: 3)
                     // A closure, not the method itself: that crashes the compiler in Xcode 26.6.
                     Toggle(isOn: Binding(get: { themes.matchesAppIcon }, set: { themes.setMatchesAppIcon($0) })) {
                         Text("Match the app icon")
+                            .font(.body.bold())
                         Text("Otherwise it stays \(Theme.lime.name).")
+                            .foregroundStyle(theme.text)
+                            .quiet()
                     }
-                    .padding()
-                    .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 24))
                 }
             }
-            .padding()
+            .padding(20)
             .frame(maxWidth: 640)
             .frame(maxWidth: .infinity)
         }
-        .background(Color(.systemGroupedBackground))
-        .navigationTitle("Theme")
-        .navigationBarTitleDisplayMode(.inline)
+        .posterTitle(String(localized: "Theme"))
+        .posterScreen()
         .alert("The app icon did not change", isPresented: $themes.iconChangeFailed) {
             // Empty for the system's own OK button.
         } message: {
@@ -83,6 +92,8 @@ private struct ThemeButton: View {
 /// The small widget, about as it looks on the Home Screen.
 private struct WidgetPreview: View {
     let theme: Theme
+    /// The widget can have the same field as the screen.
+    let outline: Color
 
     var body: some View {
         VStack(spacing: 8) {
@@ -91,11 +102,12 @@ private struct WidgetPreview: View {
                 .frame(width: 170, height: 170)
                 .background { ThemeBackground(theme: theme, hasCar: true) }
                 .clipShape(.rect(cornerRadius: 26))
+                .overlay { RoundedRectangle(cornerRadius: 26).strokeBorder(outline.opacity(0.4), lineWidth: 1) }
                 // The card has a fixed size, as a widget does, so its text must not outgrow it.
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             Text("Widget preview")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .quiet()
         }
         .accessibilityElement(children: .combine)
     }
