@@ -1,0 +1,7 @@
+<!-- UAE: federal flag guidelines (red 1/4 of the width, three equal stripes, Pantone 186 C, 348 C and Black C), 1:2. Nothing adapted or simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <rect width="2000" height="1000" fill="#FFFFFF"/>
+  <rect width="2000" height="333.33" fill="#00843D"/>
+  <rect y="666.67" width="2000" height="333.33" fill="#000000"/>
+  <rect width="500" height="1000" fill="#C8102E"/>
+</svg>

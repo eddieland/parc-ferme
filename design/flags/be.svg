@@ -1,0 +1,6 @@
+<!-- Belgium: three equal bands, Pantone Black, yellow 115 and red 032, as the protocol guide is reported to give. Adapted from 13:15 to 2:1; nothing simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <rect width="2000" height="1000" fill="#FDDA25"/>
+  <rect width="666.67" height="1000" fill="#000000"/>
+  <rect x="1333.33" width="666.67" height="1000" fill="#EF3340"/>
+</svg>

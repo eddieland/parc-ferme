@@ -1,0 +1,10 @@
+<!-- Source: Rwanda, Law 34/2008 on the national flag (the flag of 2001), articles 2, 4 and 6: stripes 2:1:1, sun 42/130 of the height across its 24 rays, 13/130 without them, 13/130 below the top and 14/130 from the fly. Colours: usual sRGB values of its Pantone 299 C and RAL 1023, 1003 and 6029. The width of the blue ring is from the construction sheet on Wikimedia Commons. Adapted: the field is 2:1, not 3:2. Nothing simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <rect width="2000" height="1000" fill="#fad201"/>
+  <rect width="2000" height="500" fill="#00a3e0"/>
+  <rect y="750" width="2000" height="250" fill="#20603d"/>
+  <g transform="translate(1730.8,261.5)" fill="#e5be01">
+    <polygon points="0,-161.5 6.5,-49.6 41.8,-156 19.1,-46.2 80.7,-139.9 30.4,-39.7 114.2,-114.2 39.7,-30.4 139.9,-80.8 46.2,-19.1 156,-41.8 49.6,-6.5 161.5,-0 49.6,6.5 156,41.8 46.2,19.1 139.9,80.7 39.7,30.4 114.2,114.2 30.4,39.7 80.7,139.9 19.1,46.2 41.8,156 6.5,49.6 0,161.5 -6.5,49.6 -41.8,156 -19.1,46.2 -80.7,139.9 -30.4,39.7 -114.2,114.2 -39.7,30.4 -139.9,80.8 -46.2,19.1 -156,41.8 -49.6,6.5 -161.5,0 -49.6,-6.5 -156,-41.8 -46.2,-19.1 -139.9,-80.8 -39.7,-30.4 -114.2,-114.2 -30.4,-39.7 -80.8,-139.9 -19.1,-46.2 -41.8,-156 -6.5,-49.6"/>
+    <circle r="47.1" stroke="#00a3e0" stroke-width="5.8"/>
+  </g>
+</svg>

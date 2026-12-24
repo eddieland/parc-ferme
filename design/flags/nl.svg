@@ -1,0 +1,6 @@
+<!-- Source: Dutch Ministry of Defence, ceremonial and protocol handbook (puc.overheid.nl, PUC_41859_10): three equal bands, bright vermilion X=18.3 Y=10.0 Z=3.0 and cobalt blue X=7.5 Y=6.6 Z=25.3 (illuminant C), converted to sRGB. Adapted: the field is 2:1, not 3:2. Nothing simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <rect width="2000" height="1000" fill="#fff"/>
+  <rect width="2000" height="333.33" fill="#AD1D25"/>
+  <rect y="666.67" width="2000" height="333.33" fill="#1E4785"/>
+</svg>

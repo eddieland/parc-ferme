@@ -1,0 +1,22 @@
+<!-- United States. Source: Executive Order 10834 (13 stripes, 50 stars, union 0.76 by 7/13 of the height) and the State Department's ECA Design Guidelines (RGB 179,25,66 and 10,49,97). Adapted from 10:19 to 1:2 by longer stripes only; nothing simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <defs>
+    <polygon id="star" points="0,-30.8 6.9,-9.5 29.3,-9.5 11.2,3.6 18.1,24.9 0,11.8 -18.1,24.9 -11.2,3.6 -29.3,-9.5 -6.9,-9.5"/>
+    <g id="six"><use href="#star" x="0"/><use href="#star" x="126.7"/><use href="#star" x="253.3"/><use href="#star" x="380"/><use href="#star" x="506.7"/><use href="#star" x="633.3"/></g>
+    <g id="five"><use href="#star" x="0"/><use href="#star" x="126.7"/><use href="#star" x="253.3"/><use href="#star" x="380"/><use href="#star" x="506.7"/></g>
+  </defs>
+  <rect width="2000" height="1000" fill="#b31942"/>
+  <path d="M0,115.4H2000M0,269.2H2000M0,423.1H2000M0,576.9H2000M0,730.8H2000M0,884.6H2000" stroke="#fff" stroke-width="76.9"/>
+  <rect width="760" height="538.5" fill="#0a3161"/>
+  <g fill="#fff">
+    <use href="#six" x="63.3" y="53.8"/>
+    <use href="#five" x="126.7" y="107.7"/>
+    <use href="#six" x="63.3" y="161.5"/>
+    <use href="#five" x="126.7" y="215.4"/>
+    <use href="#six" x="63.3" y="269.2"/>
+    <use href="#five" x="126.7" y="323.1"/>
+    <use href="#six" x="63.3" y="376.9"/>
+    <use href="#five" x="126.7" y="430.8"/>
+    <use href="#six" x="63.3" y="484.6"/>
+  </g>
+</svg>

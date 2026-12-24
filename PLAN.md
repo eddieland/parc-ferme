@@ -27,6 +27,7 @@ plan's, not GitHub's.
 | Look, part 2 | The app icon in each theme, the theme picker and a themed widget | Done |
 | Look, part 3 | The car's sheet comes off as race day gets closer: five stages in every theme | Done |
 | Look, part 4 | A banner for each theme on the app's home screen | Done |
+| Look, part 5 | Drawn country flags beside the race's name | Done |
 | Checks | A strict compiler, SwiftLint, and one `make lint` for every file | Done |
 
 ## The next pull requests
@@ -151,6 +152,15 @@ From the banner (Look, part 4), 2026-12-23.
   agrees with the widgets. A race that is not confirmed gets no number.
 - **Its text is at least 4.5:1 against the pixels behind it,** which a test checks on the drawn banner. The faint words
   are cleared behind the small line. At accessibility text sizes they and the car are left out.
+
+From the flags (Look, part 5), 2026-12-23.
+
+- **Asked for: a drawn flag instead of an emoji.** It says where the race is held, so it follows the circuit's country.
+  It stands right after the first line of the next-session card, the next race in the calendar, and a coming race in the
+  app's list. In small and medium that line is the session's name: beside the longer races' names there is no room.
+- **The text never gives way:** without room for both at full size there is no flag, such as beside "Sprint Qualifying"
+  in small. The calendar's other rows have none: a column of flags drew the eye away from the next race.
+- **No flag without its colours,** so none on tinted and clear Home Screens: Italy, France and Belgium look alike there.
 
 From PR 4, part 2, 2026-12-23. Defaults, unless marked as asked for by the owner.
 

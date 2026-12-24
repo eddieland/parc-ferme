@@ -1,0 +1,68 @@
+<!-- Decreto 150 of 30 June 1911: green 2/5, red 3/5; sphere 1/2 of the height, on the line; shield 7/10 by 6/10 of the sphere. Colours from the Presidency's archive. 2:1, not 3:2: the emblem keeps its size to the height. Simplified: castle windows, rims of the rings. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <defs>
+    <g id="back">
+      <path d="M-215-117C-140-76 140-76 215-117M-240 8C-150 56 150 56 240 8M-212 128C-140 176 140 176 212 128"/>
+    </g>
+    <path id="back-ecliptic" transform="rotate(30.5)" d="M-240 0C-150 43 150 43 240 0"/>
+    <g id="ring">
+      <circle r="235.5"/>
+      <path d="M0-250V250"/>
+    </g>
+    <g id="front">
+      <path d="M-224-111C-140-174 140-174 224-111M-250 5C-150-63 150-63 250 5M-224 133C-140 66 140 66 224 133"/>
+    </g>
+    <path id="front-ecliptic" transform="translate(-5 7) rotate(30.5)" d="M-248 0C-150-43 150-43 251 0"/>
+    <g id="castle">
+      <path d="M-23 25V20H-20L-18 4H-22V-2H-19V-10H-21V-18H-17V-15H-15V-18H-11V-15H-9V-18H-6V-17H-5V-19H-7V-26H-3.5V-23H-1.5V-26H1.5V-23H3.5V-26H7V-19H5V-17H6V-18H9V-15H11V-18H15V-15H17V-18H21V-10H19V-2H22V4H18L20 20H23V25z"/>
+      <path fill="none" d="M-18 4H18M-19-2H19M-20 20H20M-9 20V16a9 9 0 0 1 18 0V20"/>
+    </g>
+    <g id="quina">
+      <path fill="#039" d="M-19-23H19V5a19 19 0 0 1-38 0z"/>
+      <path stroke="#FFF" stroke-width="7.6" stroke-linecap="round" d="M-10-13h0M10-13h0M0-3h0M-10 8h0M10 8h0"/>
+    </g>
+  </defs>
+  <rect width="2000" height="1000" fill="#F00"/>
+  <path fill="#060" d="M0 0h800v1000H0z"/>
+  <g id="sphere" transform="translate(800 500)" fill="none">
+    <use href="#back-ecliptic" stroke="#000" stroke-width="49"/>
+    <use href="#back-ecliptic" stroke="#FF0" stroke-width="45"/>
+    <use href="#back-ecliptic" stroke="#000" stroke-width="34"/>
+    <use href="#back-ecliptic" stroke="#FF0" stroke-width="31"/>
+    <use href="#back" stroke="#000" stroke-width="29"/>
+    <use href="#back" stroke="#FF0" stroke-width="25.5"/>
+    <use href="#back" stroke="#000" stroke-width="17"/>
+    <use href="#back" stroke="#FF0" stroke-width="14.5"/>
+    <use href="#ring" stroke="#000" stroke-width="29"/>
+    <use href="#ring" stroke="#FF0" stroke-width="25.5"/>
+    <use href="#ring" stroke="#000" stroke-width="17"/>
+    <use href="#ring" stroke="#FF0" stroke-width="14.5"/>
+    <use href="#front" stroke="#000" stroke-width="29"/>
+    <use href="#front" stroke="#FF0" stroke-width="25.5"/>
+    <use href="#front" stroke="#000" stroke-width="17"/>
+    <use href="#front" stroke="#FF0" stroke-width="14.5"/>
+    <use href="#front-ecliptic" stroke="#000" stroke-width="49"/>
+    <use href="#front-ecliptic" stroke="#FF0" stroke-width="45"/>
+    <use href="#front-ecliptic" stroke="#000" stroke-width="34"/>
+    <use href="#front-ecliptic" stroke="#FF0" stroke-width="31"/>
+  </g>
+  <g id="shield" transform="translate(800 500)">
+    <path fill="#FFF" stroke="#000" stroke-width="2" d="M-150-175H150V25a150 150 0 0 1-300 0z"/>
+    <path fill="#F00" d="M-143-168H143V25a143 143 0 0 1-286 0z"/>
+    <path fill="#FFF" stroke="#000" stroke-width="1.5" d="M-85-109H85V25a85 85 0 0 1-170 0z"/>
+    <use href="#quina" y="-65"/>
+    <use href="#quina" x="-52"/>
+    <use href="#quina"/>
+    <use href="#quina" x="52"/>
+    <use href="#quina" y="65"/>
+  </g>
+  <g id="castles" transform="translate(800 500)" fill="#FF0" stroke="#000" stroke-width="1.2">
+    <use href="#castle" transform="translate(-114 -138)"/>
+    <use href="#castle" transform="translate(0 -138)"/>
+    <use href="#castle" transform="translate(114 -138)"/>
+    <use href="#castle" transform="translate(-114 -20)"/>
+    <use href="#castle" transform="translate(114 -20)"/>
+    <use href="#castle" transform="translate(-82 107) rotate(-45)"/>
+    <use href="#castle" transform="translate(82 107) rotate(45)"/>
+  </g>
+</svg>

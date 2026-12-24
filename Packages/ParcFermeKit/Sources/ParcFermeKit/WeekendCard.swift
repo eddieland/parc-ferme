@@ -24,9 +24,10 @@ struct WeekendCard: View {
     private var header: some View {
         HStack(spacing: 8 + CarOnDisc.reach) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(race.shortName)
+                FlaggedText(Text(race.shortName), country: race.country)
                     .font(.headline)
-                    .accessibilityLabel(race.name)
+                    .accessibilityElement()
+                    .accessibilityLabel(race.spokenName(withPlace: false))
                 outlook.headline
                     // Words such as "Not confirmed" are longer than a countdown.
                     .font(outlook.countdown == nil && !outlook.isUnderWay ? .title2.bold() : .largeTitle.bold())

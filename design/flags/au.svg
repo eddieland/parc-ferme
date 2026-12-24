@@ -1,0 +1,27 @@
+<!-- Australia. Source: Flags Act 1953, Schedule 1, and the Australian Flags booklet of the Department of the Prime Minister and Cabinet (Pantone 280 and 185). Officially 1:2; nothing adapted or simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <clipPath id="edge"><path d="M0,0H2000V1000H0z"/></clipPath>
+  <!-- the half of each arm that is red: below the diagonal at the hoist, above it at the fly -->
+  <clipPath id="red-half"><path d="M1000,500H2000V1000z M1000,500V1000H0z M1000,500H0V0z M1000,500V0H2000z"/></clipPath>
+  <defs>
+    <polygon id="star" points="0,-71.4 13.8,-28.6 55.8,-44.5 31,-7.1 69.6,15.9 24.8,19.8 31,64.4 0,31.7 -31,64.4 -24.8,19.8 -69.6,15.9 -31,-7.1 -55.8,-44.5 -13.8,-28.6"/>
+  </defs>
+  <rect width="2000" height="1000" fill="#012169"/>
+  <g transform="scale(0.5)" clip-path="url(#edge)">
+    <rect width="2000" height="1000" fill="#012169"/>
+    <path d="M0,0L2000,1000M2000,0L0,1000" stroke="#fff" stroke-width="200"/>
+    <path d="M0,0L2000,1000M2000,0L0,1000" stroke="#e4002b" stroke-width="133.3" clip-path="url(#red-half)"/>
+    <path d="M1000,0V1000M0,500H2000" stroke="#fff" stroke-width="333.3"/>
+    <path d="M1000,0V1000M0,500H2000" stroke="#e4002b" stroke-width="200"/>
+  </g>
+  <g fill="#fff">
+    <!-- the Commonwealth Star, seven points -->
+    <use href="#star" transform="translate(500,750) scale(2.1)"/>
+    <!-- the Southern Cross: Alpha, Beta, Gamma and Delta have seven points, Epsilon five -->
+    <use href="#star" x="1500" y="833.3"/>
+    <use href="#star" x="1250" y="437.5"/>
+    <use href="#star" x="1500" y="166.7"/>
+    <use href="#star" x="1722.2" y="370.8"/>
+    <polygon transform="translate(1600,541.7)" points="0,-41.7 10.9,-15 39.6,-12.9 17.6,5.7 24.5,33.7 0,18.5 -24.5,33.7 -17.6,5.7 -39.6,-12.9 -10.9,-15"/>
+  </g>
+</svg>

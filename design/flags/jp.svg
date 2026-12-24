@@ -1,0 +1,5 @@
+<!-- Japan: Act on National Flag and Anthem, 1999 (centred disc, 3/5 of the height). The law says only deep red: this is the usual sRGB. Adapted from 2:3 to 2:1. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <rect width="2000" height="1000" fill="#FFFFFF"/>
+  <circle cx="1000" cy="500" r="300" fill="#BC002D"/>
+</svg>

@@ -1,0 +1,6 @@
+<!-- Source: Order on the German Flags of 13 November 1996 (three equal bands: black, red, gold) and the national colours for screens in the federal government's style guide (styleguide.bundesregierung.de). Adapted: the field is 2:1, not 5:3. Nothing simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <rect width="2000" height="333.33" fill="#000"/>
+  <rect y="333.33" width="2000" height="333.34" fill="#F00"/>
+  <rect y="666.67" width="2000" height="333.33" fill="#FC0"/>
+</svg>

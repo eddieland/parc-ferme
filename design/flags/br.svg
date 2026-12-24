@@ -1,0 +1,46 @@
+<!-- Lei 5.700/1971, art. 5, and Lei 8.421/1992 (27 stars, five sizes); colours from the Presidency's files. 2:1, not 20:14: the rhombus keeps its shape and size to the height, with more green at the two ends. Left out: the motto, specks at this size. Star positions: public domain, Wikimedia Commons, "Flag of Brazil.svg". -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <defs>
+    <clipPath id="globe"><circle r="250"/></clipPath>
+    <polygon id="s1" points="0.0,-10.7 2.4,-3.3 10.2,-3.3 3.9,1.3 6.3,8.7 0.0,4.1 -6.3,8.7 -3.9,1.3 -10.2,-3.3 -2.4,-3.3"/>
+    <polygon id="s2" points="0.0,-8.9 2.0,-2.8 8.5,-2.8 3.2,1.1 5.2,7.2 0.0,3.4 -5.2,7.2 -3.2,1.1 -8.5,-2.8 -2.0,-2.8"/>
+    <polygon id="s3" points="0.0,-7.1 1.6,-2.2 6.8,-2.2 2.6,0.8 4.2,5.8 0.0,2.7 -4.2,5.8 -2.6,0.8 -6.8,-2.2 -1.6,-2.2"/>
+    <polygon id="s4" points="0.0,-5.1 1.1,-1.6 4.9,-1.6 1.9,0.6 3.0,4.1 0.0,1.9 -3.0,4.1 -1.9,0.6 -4.9,-1.6 -1.1,-1.6"/>
+    <polygon id="s5" points="0.0,-3.6 0.8,-1.1 3.4,-1.1 1.3,0.4 2.1,2.9 0.0,1.4 -2.1,2.9 -1.3,0.4 -3.4,-1.1 -0.8,-1.1"/>
+  </defs>
+  <rect width="2000" height="1000" fill="#009440"/>
+  <path fill="#FFCB00" d="M407.1 500 1000 121.4 1592.9 500 1000 878.6z"/>
+  <g transform="translate(1000 500)">
+    <circle r="250" fill="#302681"/>
+    <circle cx="-142.9" cy="500" r="589.3" fill="none" stroke="#FFF" stroke-width="35.7" clip-path="url(#globe)"/>
+  </g>
+  <g id="stars" fill="#FFF" transform="translate(1000 500)">
+    <use href="#s1" x="-204" y="-45"/>
+    <use href="#s1" x="-182" y="60"/>
+    <use href="#s2" x="-213" y="83"/>
+    <use href="#s4" x="-157" y="45"/>
+    <use href="#s2" x="-130" y="85"/>
+    <use href="#s3" x="-137" y="110"/>
+    <use href="#s1" x="78" y="-78"/>
+    <use href="#s1" x="175" y="88"/>
+    <use href="#s3" x="210" y="90"/>
+    <use href="#s2" x="185" y="110"/>
+    <use href="#s2" x="125" y="162"/>
+    <use href="#s3" x="125" y="187"/>
+    <use href="#s3" x="150" y="143"/>
+    <use href="#s2" x="170" y="130"/>
+    <use href="#s3" x="124" y="138"/>
+    <use href="#s2" x="-95" y="10"/>
+    <use href="#s3" x="68" y="-13"/>
+    <use href="#s1" x="0" y="112"/>
+    <use href="#s2" x="29" y="63"/>
+    <use href="#s2" x="0" y="40"/>
+    <use href="#s3" x="-25" y="63"/>
+    <use href="#s4" x="-13" y="80"/>
+    <use href="#s2" x="75" y="168"/>
+    <use href="#s3" x="96" y="146"/>
+    <use href="#s3" x="55" y="140"/>
+    <use href="#s1" x="-100" y="133"/>
+    <use href="#s5" x="0" y="196"/>
+  </g>
+</svg>

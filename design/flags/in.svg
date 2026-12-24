@@ -1,0 +1,37 @@
+<!-- Source: Indian Standard IS 1:1968 with amendment 2 (stripes, table 6 and figure 4 for the Asoka Chakra). Colours: the usual sRGB values for the CIE colours of IS 1; it gives no numbers for the navy blue. Adapted: the field is 2:1, not 3:2; the wheel keeps its size relative to the height. Nothing simplified. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000">
+  <rect width="2000" height="1000" fill="#fff"/>
+  <rect width="2000" height="333.33" fill="#ff671f"/>
+  <rect y="666.67" width="2000" height="333.33" fill="#046a38"/>
+  <g transform="translate(1000,500)" fill="#06038d">
+    <circle r="143.75" fill="none" stroke="#06038d" stroke-width="20.9"/>
+    <circle r="26.7"/>
+    <g id="spoke">
+      <path d="M0,-135L5,-53L0,-13L-5,-53Z"/>
+      <circle cy="-133.3" r="5.8" transform="rotate(7.5)"/>
+    </g>
+    <use href="#spoke" transform="rotate(15)"/>
+    <use href="#spoke" transform="rotate(30)"/>
+    <use href="#spoke" transform="rotate(45)"/>
+    <use href="#spoke" transform="rotate(60)"/>
+    <use href="#spoke" transform="rotate(75)"/>
+    <use href="#spoke" transform="rotate(90)"/>
+    <use href="#spoke" transform="rotate(105)"/>
+    <use href="#spoke" transform="rotate(120)"/>
+    <use href="#spoke" transform="rotate(135)"/>
+    <use href="#spoke" transform="rotate(150)"/>
+    <use href="#spoke" transform="rotate(165)"/>
+    <use href="#spoke" transform="rotate(180)"/>
+    <use href="#spoke" transform="rotate(195)"/>
+    <use href="#spoke" transform="rotate(210)"/>
+    <use href="#spoke" transform="rotate(225)"/>
+    <use href="#spoke" transform="rotate(240)"/>
+    <use href="#spoke" transform="rotate(255)"/>
+    <use href="#spoke" transform="rotate(270)"/>
+    <use href="#spoke" transform="rotate(285)"/>
+    <use href="#spoke" transform="rotate(300)"/>
+    <use href="#spoke" transform="rotate(315)"/>
+    <use href="#spoke" transform="rotate(330)"/>
+    <use href="#spoke" transform="rotate(345)"/>
+  </g>
+</svg>
