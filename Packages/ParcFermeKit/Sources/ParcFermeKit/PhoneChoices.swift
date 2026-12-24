@@ -1,13 +1,15 @@
 import Foundation
 
 /// What the watch cannot know by itself: the theme, whose row always shows in the standings, whether big races may
-/// show, and the person's own starts. All are chosen on the iPhone, which sends them. Everything else the watch fetches
-/// itself.
+/// show, the series that are followed, and the person's own starts. All are chosen on the iPhone, which sends them.
+/// Everything else the watch fetches itself.
 public struct PhoneChoices: Equatable, Sendable {
     public let theme: Theme
     /// The IDs of the favourites, as in the API.
     public let favourites: [Championship: String]
     public let showsBigRaces: Bool
+    /// The series besides Formula 1 that are followed.
+    public let followedSeries: Set<BigRace.Series>
     /// What is chosen for single sessions. Nil if the iPhone does not say or cannot read it: then the watch keeps what
     /// it has.
     public let sessions: SessionChoices?
@@ -15,12 +17,13 @@ public struct PhoneChoices: Equatable, Sendable {
     public let calendarChange: Date?
 
     public init(
-        theme: Theme, favourites: [Championship: String], showsBigRaces: Bool = true, sessions: SessionChoices? = nil,
-        calendarChange: Date? = nil
+        theme: Theme, favourites: [Championship: String], showsBigRaces: Bool = true,
+        followedSeries: Set<BigRace.Series> = [], sessions: SessionChoices? = nil, calendarChange: Date? = nil
     ) {
         self.theme = theme
         self.favourites = favourites
         self.showsBigRaces = showsBigRaces
+        self.followedSeries = followedSeries
         self.sessions = sessions
         self.calendarChange = calendarChange
     }
@@ -41,6 +44,8 @@ public struct PhoneChoices: Equatable, Sendable {
         favourites = Championship.allCases.reduce(into: [:]) { $0[$1] = message[$1.rawValue] as? String }
         // An older app on the iPhone does not say.
         showsBigRaces = message["bigRaces"] as? String != "off"
+        // Nor of a series that this app does not know yet.
+        followedSeries = Set((message["followedSeries"] as? [String] ?? []).compactMap(BigRace.Series.init))
         sessions = (message["sessions"] as? Data).flatMap { try? JSONDecoder().decode(SessionChoices.self, from: $0) }
         calendarChange = message["calendarChange"] as? Date
     }
@@ -48,6 +53,7 @@ public struct PhoneChoices: Equatable, Sendable {
     public var message: [String: Any] {
         var message: [String: Any] = ["theme": theme.id, "bigRaces": showsBigRaces ? "on" : "off"]
         for (championship, id) in favourites { message[championship.rawValue] = id }
+        message["followedSeries"] = followedSeries.map(\.rawValue).sorted()
         message["sessions"] = sessions.flatMap { try? JSONEncoder().encode($0) }
         message["calendarChange"] = calendarChange
         return message
@@ -74,13 +80,15 @@ public struct PhoneChoicesStore {
             PhoneChoices(
                 theme: ThemeStore(defaults: defaults).theme,
                 favourites: Championship.allCases.reduce(into: [:]) { $0[$1] = defaults.string(forKey: key($1)) },
-                showsBigRaces: BigRaceStore(defaults: defaults).isOn, sessions: try? seasons.choices.choices(),
+                showsBigRaces: BigRaceStore(defaults: defaults).isOn,
+                followedSeries: BigRaceStore(defaults: defaults).followed, sessions: try? seasons.choices.choices(),
                 calendarChange: seasons.phoneChange)
         }
         nonmutating set {
             // Where every widget and screen reads it.
             ThemeStore(defaults: defaults).theme = newValue.theme
             BigRaceStore(defaults: defaults).isOn = newValue.showsBigRaces
+            BigRaceStore(defaults: defaults).followed = newValue.followedSeries
             for championship in Championship.allCases {
                 defaults.set(newValue.favourites[championship], forKey: key(championship))
             }

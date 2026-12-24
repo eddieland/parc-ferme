@@ -29,6 +29,7 @@ final class WatchLink: NSObject {
         // installed again has not seen that.
         let choices = PhoneChoices(
             theme: ThemeStore.shared.theme, favourites: favourites, showsBigRaces: BigRaceStore.shared.isOn,
+            followedSeries: BigRaceStore.shared.followed,
             sessions: try? SeasonStore.shared.choices.choices(),
             calendarChange: SeasonStore.shared.lastCalendarChange(at: .now))
         var message = choices.message

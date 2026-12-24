@@ -260,19 +260,22 @@ struct ReminderSyncTests {
         #expect(try store.record().changes.isEmpty)
     }
 
+    /// All of them, or one series: without the hidden races, that would be news of a race that is gone.
     @Test func turningTheBigRacesOffCancelsTheirAlarms() async throws {
         let race = BigRace.sample("Long", start: "2030-05-09T15:00:00Z", length: .hours(24))
+        let followed = BigRace.sample("Followed", start: "2030-05-20T15:00:00Z", length: .hours(6))
+        let both = [race, followed]
         var settings = ReminderSettings()
-        settings.setReminder(.alarm, for: race)
+        for race in both { settings.setReminder(.alarm, for: race) }
         try store.save(settings)
         let sync = ReminderSync(store: store, system: system)
         let season = season("2030-06-10T13:00:00Z")
-        for (bigRaces, count) in [([race], 1), ([], 0), ([race], 1)] {
+        for (bigRaces, hidden) in [(both, []), ([race], [followed]), ([], both), (both, [])] {
             let now = now
             try await sync.run(timeZone: zone("Europe/London")) {
-                ReminderMoment(season: season, bigRaces: bigRaces, now: now)
+                ReminderMoment(season: season, bigRaces: bigRaces, now: now, hiddenBigRaces: hidden)
             }
-            #expect(await system.alarms.count == count)
+            #expect(await system.alarms.count == bigRaces.count)
             #expect(try store.record().changes.isEmpty)
         }
     }
