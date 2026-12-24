@@ -184,6 +184,40 @@ public struct WatchStandingsRow: View {
     }
 }
 
+/// What is still covered, above the standings from before it: "Monaco GP", and below it "Under the sheet. Below:
+/// 2027, round 4".
+public struct WatchCoverRow: View {
+    let cover: StandingsOutlook.Cover
+    let label: StandingsOutlook.Label?
+
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    public init(cover: StandingsOutlook.Cover, label: StandingsOutlook.Label?) {
+        self.cover = cover
+        self.label = label
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(cover.title)
+                .font(.headline)
+            Group {
+                if let label {
+                    Text("Under the sheet. Below: \(Text(label.text)).")
+                } else {
+                    Text(cover.explanation(hasTable: false))
+                }
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .minimumScaleFactor(textSize.smallestFootnote)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 extension SessionOutlook {
     /// What the weekend screen says when there is no race to show, such as "No 2028 dates yet".
     public var emptyText: Text { headline }

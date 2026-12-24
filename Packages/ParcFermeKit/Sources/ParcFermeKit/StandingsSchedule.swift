@@ -104,15 +104,6 @@ extension SeasonStore {
         return schedule.isDue(standings(year: schedule.year), at: now)
     }
 
-    /// The newest standings on this device: the last season's until this one has a result.
-    func latestStandings(at now: Date) -> StandingsRecord? { knownStandings(at: now).first }
-
-    /// Of the last few seasons, the newest first.
-    func knownStandings(at now: Date) -> [StandingsRecord] {
-        let year = Day(now, in: .gmt).year
-        return (year - 3...year).reversed().compactMap(standings(year:))
-    }
-
     /// When a widget should next make a timeline. The API is asked only after a race or a Sprint. The week is for a
     /// calendar that has changed.
     public func nextStandingsFetch(after now: Date) -> Date {

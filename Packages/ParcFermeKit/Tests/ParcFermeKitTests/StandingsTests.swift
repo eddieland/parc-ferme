@@ -103,7 +103,7 @@ private let published = [PublishedCalendar(year: 2030, published: Day("2029-12-0
 
 /// When the standings are asked for, and which ones are shown.
 struct StandingsUpdaterTests {
-    private func device(_ now: String) -> Device { Device(now, published: published) }
+    private func device(_ now: String) -> Device { Device(now, published: published, showsResults: true) }
 
     private func serve(_ device: Device, _ tables: [Int: (round: Int, points: KeyValuePairs<String, String>)]) {
         device.server.reply { url in

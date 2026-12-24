@@ -4,7 +4,7 @@ import WidgetKit
 
 /// The three screens, one below the other: the next session, its weekend and the standings.
 struct WatchHome: View {
-    let choices: PhoneChoices
+    let phone: PhoneLink
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.isLuminanceReduced) private var isDimmed
@@ -15,6 +15,8 @@ struct WatchHome: View {
     @State private var path: [Championship] = []
 
     private enum Page: Hashable { case next, weekend, standings }
+
+    private var choices: PhoneChoices { phone.choices }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -27,12 +29,14 @@ struct WatchHome: View {
                     .tag(Page.next)
                 WeekendScreen(outlook: upNext.session)
                     .tag(Page.weekend)
-                StandingsScreen(outlooks: standings)
+                StandingsScreen(outlooks: standings, phone: phone)
                     .tag(Page.standings)
             }
             .tabViewStyle(.verticalPage)
             .navigationDestination(for: Championship.self) { championship in
-                if let outlook = standings[championship] { TableScreen(outlook: outlook).id(championship) }
+                if let outlook = standings[championship] {
+                    TableScreen(outlook: outlook, phone: phone).id(championship)
+                }
             }
         }
         // The other screens are on black.
@@ -40,6 +44,8 @@ struct WatchHome: View {
         .environment(\.timeZone, upNext.session.timeZone)
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in read() }
         .onOpenURL(perform: open)
+        // At once, and not after a request that is under way.
+        .onChange(of: phone.liftCount) { read() }
         .task(id: Trigger(phase: scenePhase, choices: choices)) {
             guard scenePhase == .active else { return }
             read()

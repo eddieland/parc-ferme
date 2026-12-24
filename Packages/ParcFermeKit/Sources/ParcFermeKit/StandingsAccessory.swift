@@ -24,15 +24,16 @@ public struct StandingsRectangular: View {
         Group {
             if let label = outlook.label {
                 VStack(alignment: .leading, spacing: 1) {
-                    let title = Text("\(Text(outlook.championship.name)) · \(Text(label.text))")
+                    let season = label.text(with: outlook.cover)
+                    let name = Text(outlook.championship.name)
                     // The rows also tell which table it is, so its name goes before the type gets too small.
                     ViewThatFits(in: .horizontal) {
-                        title
-                        Text(label.text)
+                        Text("\(name) · \(season)")
+                        season
                     }
                     .font(.system(size: 13 * scale, weight: .semibold))
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(title)
+                    .accessibilityLabel(Text("\(name) · \(label.description(with: outlook.cover))"))
                     Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 6, verticalSpacing: 0) {
                         ForEach(outlook.rows(limit: 2)) { line($0) }
                     }
@@ -40,9 +41,9 @@ public struct StandingsRectangular: View {
                 .lineLimit(1)
             } else {
                 VStack(alignment: .leading) {
-                    Text("Nothing fetched yet")
+                    Text(outlook.emptyTitle)
                         .font(.system(size: 15 * scale, weight: .semibold))
-                    Text("Go online and open the app.")
+                    Text(outlook.emptyText)
                         .font(.system(size: 13 * scale))
                 }
                 .accessibilityElement(children: .combine)

@@ -17,6 +17,7 @@ struct SettingsView: View {
             WakingHoursSection()
             AlarmSettingsSection()
             BigRaceSection()
+            ResultsSection()
             #if DEBUG
                 DebugSection()
             #endif
@@ -87,6 +88,26 @@ private struct BigRaceSection: View {
                 await WatchLink.shared.send()
                 await reminders.sync()
             }
+        }
+    }
+}
+
+private struct ResultsSection: View {
+    @Environment(StandingsModel.self) private var standings
+
+    var body: some View {
+        Section {
+            Toggle(
+                "Always show results",
+                isOn: Binding(get: { standings.showsResults }, set: { standings.setShowsResults($0) }))
+        } header: {
+            Text("Results")
+        } footer: {
+            Text(
+                """
+                When this is off, the standings stay as they were before a race or a Sprint, in the widgets and on \
+                the watch too, until you show its result.
+                """)
         }
     }
 }
@@ -222,4 +243,5 @@ private struct ClockPicker: View {
 #Preview {
     NavigationStack { SettingsView() }
         .environment(ReminderModel())
+        .environment(StandingsModel())
 }

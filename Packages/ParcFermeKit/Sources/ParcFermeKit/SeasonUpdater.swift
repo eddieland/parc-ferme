@@ -86,7 +86,7 @@ public actor SeasonUpdater {
         do {
             var hasNews = try await fetchStandings(year: schedule.year, for: schedule.last, at: now)
             // Before the first result of a season, a new device shows the last one.
-            if !hasNews, store.latestStandings(at: now) == nil {
+            if !hasNews, store.standingsOnDevice(at: now).records.isEmpty {
                 hasNews = try await fetchStandings(year: schedule.year - 1, for: nil, at: now)
             }
             guard let last = schedule.last, store.standings(year: schedule.year)?.includes(last) != true else {

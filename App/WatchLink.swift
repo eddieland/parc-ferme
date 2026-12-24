@@ -3,13 +3,16 @@ import WatchConnectivity
 import WidgetKit
 
 /// Sends the theme and the other choices to the watch app, if there is one, and when the calendar last changed. The
-/// watch fetches everything else itself.
+/// watch fetches everything else itself. The results that were lifted go both ways.
 @MainActor
 final class WatchLink: NSObject {
     static let shared = WatchLink()
 
+    private var standings: StandingsModel?
+
     /// Does nothing on a device that cannot have a watch.
-    func start() {
+    func start(_ standings: StandingsModel) {
+        self.standings = standings
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self
         WCSession.default.activate()
@@ -29,6 +32,7 @@ final class WatchLink: NSObject {
             sessions: try? SeasonStore.shared.choices.choices(),
             calendarChange: SeasonStore.shared.lastCalendarChange(at: .now))
         var message = choices.message
+        message.merge(SeasonStore.shared.liftedResults(at: .now).message) { $1 }
         message["sent"] = Date.now
         // It fails only without a watch app. The next launch sends them again.
         try? WCSession.default.updateApplicationContext(message)
@@ -47,9 +51,18 @@ final class WatchLink: NSObject {
 
 extension WatchLink: WCSessionDelegate {
     nonisolated func session(
-        _: WCSession, activationDidCompleteWith _: WCSessionActivationState, error _: (any Error)?
+        _ session: WCSession, activationDidCompleteWith _: WCSessionActivationState, error _: (any Error)?
     ) {
+        // What came while the app was not running.
+        receive(session.receivedApplicationContext)
         Task { await send() }
+    }
+
+    nonisolated func session(_: WCSession, didReceiveApplicationContext message: [String: Any]) { receive(message) }
+
+    nonisolated private func receive(_ message: [String: Any]) {
+        guard let results = LiftedResults(message: message) else { return }
+        Task { @MainActor in standings?.lift(results) }
     }
 
     /// Also when the watch app has just been installed.

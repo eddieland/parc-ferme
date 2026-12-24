@@ -33,19 +33,22 @@ plan's, not GitHub's.
 | The big ones, part 2 | They show in the next-session widget and on the watch, with a switch in the settings | Done |
 | The big ones, part 3 | A row in the app, a screen for each big race with the organiser's page, and the whole list | Done |
 | The big ones, part 4 | A notification or an alarm for a big race, for whoever asks | Done |
+| The result under the sheet | No result shows until the person lifts its cover, on the iPhone and the watch | Done |
 | Checks | A strict compiler, SwiftLint, and one `make lint` for every file | Done |
 
 ## The next pull requests
 
-The owner's picks, 2026-12-24, in this order:
+**Nothing new is planned until after the fourth race of the season, on 11 April 2027.** The app is ready for the season,
+and four race weekends will show what is worth doing next. Until then only what is broken or wrong is repaired.
+
+The owner's last picks, 2026-12-24, are all done:
 
 1. **The big ones.** In weeks without a Grand Prix, the widgets, the watch and the app count down to a few great races
    of other series, so that the winter and August are not empty. A Grand Prix always comes first.
 2. **The start has moved.** When a session gets another start time, the app says so. In parts: the history of the
-   starts, with more requests in a race week (done); the old time struck through (done); saying it once (done); the
-   widget keeps the alarms right; a start of one's own.
-3. **The result under the sheet.**
-4. **Then nothing new** until after the fourth race of the season, on 11 April 2027.
+   starts, with more requests in a race week; the old time struck through; saying it once; the widget keeps the alarms
+   right; a start of one's own.
+3. **The result under the sheet.** Whoever has not watched a race yet does not learn its result from this app.
 
 ## Rules for all of them
 
@@ -387,6 +390,41 @@ From the start that has moved, 2026-12-24. Defaults, unless marked as asked for 
 - **If the file with the choices cannot be read,** as before the first unlock, nothing is planned. An alarm must not go
   back to the official time because of that.
 
+From the result under the sheet, 2026-12-24. Defaults, unless marked as asked for by the owner.
+
+- **Asked for:** results are covered by default, with one switch to show them always. One tap lifts the cover of one
+  race, and it stays lifted. Until then the standings are those from before that race, and say from which round. Each
+  device covers by itself, and only the lifting travels between them. When in doubt, covered.
+- **One gate.** `SeasonStore.standings` and `standingsChoices` are the only ways to the standings for the app, the
+  widgets, the complications, the gallery, VoiceOver and the widgets' settings, and they give only what may show. The
+  rules are in `ResultCover.swift`, and `ResultCoverTests` has a test for each way in which a result could leak.
+- **A table gives away every race and Sprint that had begun when the API first gave it.** The start is the earlier one
+  of the official one and the person's own. The table's round is not enough: the API can renumber the rounds, and does
+  not say whether a Sprint or its race came last. It counts as well, for a race that starts within two days of the
+  table: that one was moved forward, or the device's clock is wrong.
+- **In doubt means:** a calendar that is not known, a damaged file, an app that is new here or has just been updated. A
+  cover never lifts by itself after some time. Only the season before this app's first one shows at once.
+- **Older tables stay as long as they are needed,** in `earlier-standings-<year>.json`: the newest one whose results are
+  all lifted, and every one after it. So somebody who is two races behind lifts one after the other. On a device that
+  was not there in between, one tap lifts them together, and the button says how many they are.
+- **The cover can be lifted once the session's usual length is over,** counted from its latest start. Before that,
+  the result would come later, without a cover.
+- **A second tap within a second does nothing,** because the next race's button then stands in the same place.
+- **A widget does not lift a cover.** Its tap opens the app at the standings. A tap on a widget is too easily a mistake.
+- **The sign is a crossed-out eye beside the round,** in the widgets and complications. It says that there is more, and
+  nothing about what.
+- **While everything is covered, the choices for a favourite are in alphabetical order,** because their order is the
+  table's.
+- **The switch is one device's own** and does not travel. While it is on, the iPhone tells the watch every result as
+  lifted. Turned off again, it covers what was not lifted by hand, except results from before the last weekend.
+- **Between iPhone and watch,** the message has only the results that were lifted, and the receiver only adds them. No
+  message can cover anything, and none can bring standings. The iPhone sends all it knows; the watch only what was
+  lifted on it.
+- **Nothing else in the app knows a result:** not the notifications, the alarms, the race's own screen or the banner.
+- **Known limit:** on a Sprint weekend, if the race is run hours earlier than the calendar says, and the standings are
+  fetched before the calendar, its result counts as the Sprint's.
+- **Still to be seen on a real iPhone and watch:** how soon the watch hears of a lifted cover, and the widgets after it.
+
 From the checks step, 2026-12-23. Asked for: strict and consistent checks, chosen by trying them on this code. Thirteen
 mistakes that an agent could make here were planted, to see which tool finds which.
 
@@ -693,6 +731,9 @@ fixed. Still open, the most bothersome first:
 - **Timeline provider:** use `OutlookProvider`, or do as it does. `SeasonUpdater.refreshCalendar()` comes first, and all
   widgets can share it: callers at the same moment share one request, and the file lock covers the app. Ask for the next
   timeline at the last change or at `nextFetch(after:)`, whichever is first.
+- **Standings come only from `SeasonStore.standings` and `standingsChoices`.** They leave out what is covered. Never
+  read a standings file or `standingsOnDevice` for something that a person can see, and add each new way of showing a
+  result to `ResultCoverTests`.
 - **The app already reloads every widget** when new data arrives or the theme changes, also new kinds.
 - **Give `Text` the time zone through the environment.** `Text(date, format:)` ignores the one in its style. In a widget
   the device's own is already there.

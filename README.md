@@ -14,6 +14,8 @@ It is at an early stage. Today it has:
 - **The season calendar widget,** in medium and large: the coming races, their dates and the Sprint weekends.
 - **The standings widget,** in small, medium, large and the wide Lock Screen shape: drivers or constructors, with a
   favourite that always shows. Its own settings need iOS 27.
+- **No spoilers:** the result of a race or a Sprint stays under a cover, on the iPhone and the watch, until you lift it
+  with one tap. Until then the standings are those from before it. A switch in the settings shows every result at once.
 - **The season as a plain list,** and both championships, also offline.
 - **Apple Watch complications:** the next session and its countdown as circular, corner, rectangular and inline, and
   both standings as rectangular.
@@ -87,7 +89,8 @@ Do this once, with the watch paired to that iPhone, unlocked and near it.
 From then on, running the iPhone app brings the watch app along. If it does not, tap Install beside it in the Watch app
 on the iPhone.
 
-The favourites are those of the standings widgets on the iPhone, and the theme is the iPhone app's.
+The favourites are those of the standings widgets on the iPhone, and the theme is the iPhone app's. A result that you
+show on one of the two shows on the other as well, once they have reached each other.
 
 ## Data
 

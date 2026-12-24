@@ -25,9 +25,11 @@ extension Championship {
 }
 
 extension StandingsOutlook.Label {
-    /// "2026 final", or "2027, round 5" while the season is run. Invented results belong to no season.
+    /// "2026 final", or "2027, round 5" while the season is run. "Round 5, Sprint" has no room for the year. Invented
+    /// results belong to no season.
     public var text: LocalizedStringResource {
         if isExample { return "Example" }
+        if isAfterSprint { return "Round \(round), Sprint" }
         return isFinal ? "\(String(year)) final" : "\(String(year)), round \(round)"
     }
 }
@@ -86,5 +88,52 @@ extension [StandingsOutlook.Row] {
             longest(\.points)?.pointsText ?? Text(verbatim: ""),
             longest { $0.position == 1 ? nil : $0.gap }?.gapText ?? Text(verbatim: "")
         )
+    }
+}
+
+extension StandingsOutlook.Cover {
+    /// What waits: "Monaco GP", "Sprint, Monaco GP", or "3 results, up to Monaco GP".
+    public var title: LocalizedStringResource {
+        guard let race else { return "The latest results" }
+        let name = race.shortName
+        if count > 1 {
+            return isSprint ? "\(count) results, up to the Sprint, \(name)" : "\(count) results, up to \(name)"
+        }
+        return isSprint ? "Sprint, \(name)" : "\(name)"
+    }
+
+    /// What the button says.
+    public var action: LocalizedStringResource { count > 1 ? "Show the results" : "Show the result" }
+
+    /// The same for VoiceOver, where the button can be met without the text above it.
+    public var spokenAction: LocalizedStringResource { "\(String(localized: action)): \(String(localized: title))" }
+
+    /// What the standings beside it are. `hasTable` is false if there are none that may show.
+    public func explanation(hasTable: Bool) -> LocalizedStringResource {
+        if race != nil, !canLift { return "Under the sheet at least until the end of the session." }
+        if hasTable { return "Under the sheet. The standings are from before it." }
+        return "Under the sheet. There are no earlier standings here."
+    }
+}
+
+extension StandingsOutlook.Label {
+    /// The label with a sign if a newer result is covered.
+    func text(with cover: StandingsOutlook.Cover?) -> Text {
+        guard cover != nil else { return Text(text) }
+        return Text("\(Text(text)) \(Image(systemName: "eye.slash"))")
+    }
+
+    /// For VoiceOver: "2027, round 4, without Monaco GP".
+    func description(with cover: StandingsOutlook.Cover?) -> Text {
+        guard let cover else { return Text(text) }
+        return Text("\(Text(text)), without \(Text(cover.title))")
+    }
+}
+
+extension StandingsOutlook {
+    /// Without a table: whether there is one under the cover, or none at all.
+    var emptyTitle: LocalizedStringResource { cover == nil ? "Nothing fetched yet" : "Under the sheet" }
+    var emptyText: LocalizedStringResource {
+        cover == nil ? "Go online and open the app." : "Open the app to show it."
     }
 }

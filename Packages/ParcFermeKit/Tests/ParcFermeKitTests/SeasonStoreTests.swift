@@ -21,11 +21,13 @@ final class Device: @unchecked Sendable {
         set { clock.now = newValue }
     }
 
-    init(_ now: String, published: [PublishedCalendar]) {
+    /// `showsResults` is the switch: `ResultCoverTests` has what happens without it.
+    init(_ now: String, published: [PublishedCalendar], showsResults: Bool = false) {
         let clock = Clock(date(now))
         self.clock = clock
         store = SeasonStore(folder: folder.url, published: published)
         updater = SeasonUpdater(store: store, client: server.client) { clock.now }
+        if showsResults { #expect(throws: Never.self) { try store.setShowsResults(true) } }
     }
 
     func write(_ text: String, to name: String) throws {

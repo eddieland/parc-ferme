@@ -8,7 +8,7 @@ struct WatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            WatchHome(choices: phone.choices)
+            WatchHome(phone: phone)
         }
         // The iPhone's choices also arrive while the app is closed.
         .backgroundTask(.watchConnectivity) { await phone.receivePending() }

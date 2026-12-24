@@ -4,21 +4,22 @@ import SwiftUI
 /// Both championships as a plain list, with the same data and labels as the widget.
 struct StandingsView: View {
     @Binding var championship: Championship
-    /// Read by the season screen, which also fetches it.
-    let outlooks: [Championship: StandingsOutlook]
     let isFetching: Bool
+
+    @Environment(StandingsModel.self) private var standings
 
     var body: some View {
         Group {
-            if let outlook = outlooks[championship], let label = outlook.label {
+            if let outlook = standings.outlooks[championship], let label = outlook.label {
                 List {
+                    if let cover = outlook.cover { CoverSection(cover: cover, hasTable: true) }
                     Section {
                         ForEach(outlook.rows) { StandingsRow(row: $0, championship: championship) }
                     } header: {
                         Text(label.text)
                     } footer: {
                         VStack(alignment: .leading, spacing: 8) {
-                            if label.isFinal {
+                            if label.isFinal, outlook.cover == nil {
                                 Text("The next season appears here after its first result.")
                             }
                             if let date = outlook.fetchedAt { SourceText(source: .api(date)) }
@@ -28,6 +29,8 @@ struct StandingsView: View {
                 }
                 // Each table opens at its top, where the label says which season it is.
                 .id(championship)
+            } else if let cover = standings.outlooks[championship]?.cover {
+                List { CoverSection(cover: cover, hasTable: false) }
             } else if isFetching {
                 ProgressView("Fetching the standings")
             } else {
@@ -45,6 +48,42 @@ struct StandingsView: View {
                 }
                 .pickerStyle(.segmented)
                 .fixedSize()
+            }
+        }
+    }
+}
+
+/// What is still covered, and the one button that lifts it.
+private struct CoverSection: View {
+    let cover: StandingsOutlook.Cover
+    let hasTable: Bool
+
+    @Environment(StandingsModel.self) private var standings
+    @Environment(ThemeModel.self) private var themes
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        Section {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(cover.title)
+                        .font(.headline)
+                    Text(cover.explanation(hasTable: hasTable))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // Very large text needs the width.
+                if !textSize.isAccessibilitySize {
+                    ThemeCar(theme: themes.theme, stage: .covered)
+                        .frame(width: 88)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            if cover.canLift {
+                Button(cover.action) { standings.lift(cover) }
+                    .disabled(standings.isResting)
+                    .accessibilityLabel(Text(cover.spokenAction))
             }
         }
     }
