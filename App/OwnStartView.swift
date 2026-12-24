@@ -66,6 +66,8 @@ struct OwnStartView: View {
             }
         }
         .presentationDetents([.medium, .large])
+        // Not the glass of a half-height sheet, through which the poster behind it makes the text hard to read.
+        .presentationBackground(Color(.systemGroupedBackground))
     }
 
     private var official: Text {
