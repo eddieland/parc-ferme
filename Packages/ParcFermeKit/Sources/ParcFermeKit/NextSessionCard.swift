@@ -49,6 +49,9 @@ public struct NextSessionCard: View {
                 Spacer(minLength: 0)
                 ThemeCar(theme: theme, stage: outlook.stage)
                     .frame(minHeight: 38, idealHeight: 38, maxHeight: .infinity)
+                    .background {
+                        if hasBackground, let disc = theme.disc { RisingDisc(color: disc) }
+                    }
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     // Into the margins: the picture has room around the car.
                     .padding(.init(top: 1, leading: 0, bottom: -10, trailing: -8))
@@ -58,11 +61,11 @@ public struct NextSessionCard: View {
     }
 
     private var medium: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 8 + CarOnDisc.reach) {
             text.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             if !isLargeText {
-                ThemeCar(theme: theme, stage: outlook.stage)
-                    .frame(maxWidth: 150)
+                CarOnDisc(theme: theme, stage: outlook.stage, hasBackground: hasBackground)
+                    .layoutPriority(1)
             }
         }
     }

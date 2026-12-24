@@ -28,10 +28,12 @@ the drawn car. Everything else should feel like part of iOS.
 7. **Text never runs over a pattern** if the layout can avoid it. Keep patterns behind the car or fade them out before
    the rows. All text has 4.5:1 against the pixels behind it, in every theme: `CardContrastTests` draws and measures it.
    Where a letter can still touch a stripe, add `liftedOffPattern(of:)`. It does not replace the contrast.
-8. **Margins** are the system's. Only a filled row may reach into them, so that its text lines up with the rest.
-9. **A tap** opens the app at what was tapped. Apple's limit for a target is 28 pt high. The rows of a medium widget may
-   be 24 pt, because a wrong tap there only opens the row beside it.
-10. **The gallery** gets one description for all sizes, which starts with a verb.
+8. **The car is in the middle** of its frame and of the disc behind it, by what is drawn, without the shadow:
+   `CarPlaceTests` measures it. Use `ThemeCar`, or `CarOnDisc` in a corner, and no offsets of your own.
+9. **Margins** are the system's. Only a filled row may reach into them, so that its text lines up with the rest.
+10. **A tap** opens the app at what was tapped. Apple's limit for a target is 28 pt high. The rows of a medium widget
+    may be 24 pt, because a wrong tap there only opens the row beside it.
+11. **The gallery** gets one description for all sizes, which starts with a verb.
 
 ## Live text
 
@@ -61,20 +63,23 @@ draw it yourself.
    glass, and no backgrounds of our own on bars.
 3. **System colours** for text and backgrounds. The theme is the tint, and the field of a card that shows the car.
 4. **Targets** are at least 44 pt high.
-5. **Section headers** are in title case, not capitals.
+5. **Section headers** are in sentence case, like the rest of the app, not in capitals.
 
 ## Checklist
 
-Look at each at real size, at arm's length, not zoomed in. Run it on the smallest and the largest iPhone.
+**Tests check** contrast in every theme and size, where the car stands, and texts and dates. Trust them, and add to them
+rather than looking at more pictures. Open one yourself only when a test cannot tell, or for a theme known to be hard:
+Tangerine, Workshop, Loaded, and Charge with its disc.
+
+**Look once,** in one theme on one iPhone, at real size and at arm's length:
 
 - [ ] What do you read first? Is that what the widget is for?
 - [ ] Is there empty space beside small text? Is any line too long for its width?
-- [ ] Light and dark, and the clear and tinted Home Screens.
-- [ ] All twelve themes. Tangerine, Workshop and Loaded are the hardest.
-- [ ] The largest text size, and VoiceOver labels that make sense without the picture.
-- [ ] Before, during and after a race weekend, with a time that is TBC and a race that is cancelled or not confirmed.
-- [ ] 12 and 24 hour time.
-- [ ] In the app: Reduce Transparency and Increase Contrast.
+- [ ] If you changed a fill, a picture or a background: the clear or tinted Home Screen.
+- [ ] If you changed a layout: the largest text size on the smallest iPhone, and what VoiceOver reads.
+
+**In the pull request:** a before and an after, in one theme on one iPhone, and one more picture only for a state that
+is really different. Four at most, and none of options you dropped.
 
 ## Sources
 

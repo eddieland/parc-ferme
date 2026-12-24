@@ -28,7 +28,8 @@ struct NextSessionView: View {
         content
             .containerBackground(for: .widget) {
                 ThemeBackground(
-                    theme: entry.theme, isForWeekend: family == .systemLarge && entry.outlook.session != nil)
+                    theme: entry.theme, isForWeekend: family == .systemLarge && entry.outlook.session != nil,
+                    hasCar: true)
             }
             .widgetURL(entry.outlook.session?.race.link)
     }

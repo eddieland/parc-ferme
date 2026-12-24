@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// How far the sheet has come off the car: further as race day gets closer.
 ///
@@ -14,6 +14,17 @@ public enum CoverStage: String, CaseIterable, Sendable {
     case nearlyOff
     /// Race day.
     case uncovered
+
+    /// The middle of what is drawn in the picture, without its shadow, as a part of its width and height.
+    var middle: UnitPoint {
+        switch self {
+        case .covered: UnitPoint(x: 0.467, y: 0.536)
+        case .nose: UnitPoint(x: 0.486, y: 0.489)
+        case .halo: UnitPoint(x: 0.487, y: 0.488)
+        case .nearlyOff: UnitPoint(x: 0.509, y: 0.524)
+        case .uncovered: UnitPoint(x: 0.439, y: 0.538)
+        }
+    }
 
     /// The stage on the date that it is in this time zone.
     public init(for next: NextSession?, at now: Date, in timeZone: TimeZone = .current) {

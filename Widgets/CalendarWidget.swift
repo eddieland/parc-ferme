@@ -29,7 +29,8 @@ private struct CalendarView: View {
         )
         .containerBackground(for: .widget) {
             if entry.outlook.race == nil {
-                ThemeBackground(theme: entry.theme)
+                // The card is then a `NextSessionCard`.
+                ThemeBackground(theme: entry.theme, hasCar: true)
             } else {
                 // Text covers the whole widget, so no pattern.
                 entry.theme.field

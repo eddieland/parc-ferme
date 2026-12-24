@@ -89,7 +89,7 @@ private struct WidgetPreview: View {
             NextSessionCard(outlook: SeasonStore.shared.outlook(at: .now), theme: theme)
                 .padding(16)
                 .frame(width: 170, height: 170)
-                .background { ThemeBackground(theme: theme) }
+                .background { ThemeBackground(theme: theme, hasCar: true) }
                 .clipShape(.rect(cornerRadius: 26))
                 // The card has a fixed size, as a widget does, so its text must not outgrow it.
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
