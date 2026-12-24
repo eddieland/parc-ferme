@@ -63,7 +63,7 @@ struct WeekendCard: View {
                     // "23h 47m" where "23 hr, 47 min" does not fit, before the text gets smaller.
                     .textVariant(.sizeDependent)
                     .minimumScaleFactor(outlook.countdown == nil ? 0.7 : 0.85)
-                    .foregroundStyle(hasBackground ? theme.accent : .primary)
+                    .painted(hasBackground ? theme.accent : .primary)
                     .widgetAccentable()
                 Text(outlook.title)
                     .font(.subheadline.weight(.medium))

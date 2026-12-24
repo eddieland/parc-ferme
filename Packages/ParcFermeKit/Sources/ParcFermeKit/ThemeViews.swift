@@ -78,6 +78,18 @@ extension View {
     }
 }
 
+extension View {
+    /// Colours live text, such as a countdown, in a widget: it paints the shape of the letters.
+    ///
+    /// The system sometimes draws `Text(.currentDate, format:)` in black there, whatever its `foregroundStyle`, and
+    /// goes on until the process that draws the widgets ends.
+    func painted(_ color: Color) -> some View {
+        foregroundStyle(color)
+            .overlay { color.blendMode(.sourceAtop) }
+            .compositingGroup()
+    }
+}
+
 /// The car under its sheet, in the theme's colour. What is drawn, without its shadow, is in the middle at every stage.
 public struct ThemeCar: View {
     let theme: Theme

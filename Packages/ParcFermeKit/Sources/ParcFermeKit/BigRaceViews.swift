@@ -25,7 +25,7 @@ struct BigRaceText: View {
                 .monospacedDigit()
                 // "23h 47m" where "23 hr, 47 min" does not fit, before the text gets smaller.
                 .textVariant(.sizeDependent)
-                .foregroundStyle(accent)
+                .painted(accent)
                 .widgetAccentable()
             if isWide {
                 ViewThatFits(in: .horizontal) {

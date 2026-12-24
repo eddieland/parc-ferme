@@ -46,6 +46,8 @@ not show that.
 - Never measure it with `ViewThatFits`. Put a hidden plain copy in the layout and the live text over it, as
   `CalendarCard` does.
 - Never give it `fixedSize()`: the system then stops drawing what comes after it.
+- Colour it with `painted(_:)`, not with `foregroundStyle`. A widget sometimes draws it in black, in every size at once,
+  for as long as its process runs. To see it, install the app anew and swipe to another size in the gallery.
 
 ## Clear, tinted and StandBy
 

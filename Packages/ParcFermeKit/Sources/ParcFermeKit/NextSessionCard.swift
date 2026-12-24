@@ -71,7 +71,7 @@ public struct NextSessionCard: View {
                 .font(.headline)
             headline
                 .monospacedDigit()
-                .foregroundStyle(hasBackground ? theme.accent : .primary)
+                .painted(hasBackground ? theme.accent : .primary)
                 .widgetAccentable()
             if let race = outlook.session?.race {
                 raceName(race)

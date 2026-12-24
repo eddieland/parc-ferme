@@ -532,9 +532,11 @@ From the big ones, part 2, 2026-12-24. Defaults, unless marked as asked for by t
   long wait in the App Group's `Library/Application Support/Season`, then install the app again: that reloads the
   widgets. Boot the simulator with `SIMCTL_CHILD_TZ=Europe/London xcrun simctl boot <id>`, so that the Home Screen does
   not show your own time zone.
-- **Check countdowns on iOS 26.5.** In the iOS 27.2 simulator every live text in a widget stands still while the page
-  stays on screen, Apple's own timer too. The Lock Screen gives text styles other sizes than an app does, so look at the
-  real thing there and do not trust a rendered picture.
+- **A countdown is painted** (`painted(_:)`), because the system sometimes drew it black. That was seen and fixed in the
+  iOS 27.2 simulator only; whether an iPhone keeps the colour too is still to be seen.
+- **Look at a moving countdown on a phone.** In the iOS 27.2 simulator every live text in a widget stands still while
+  the page stays on screen, Apple's own timer too. The Lock Screen gives text styles other sizes than an app does, so
+  look at the real thing there and do not trust a rendered picture.
 
 ## Notes for a widget's look
 

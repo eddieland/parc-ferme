@@ -132,6 +132,7 @@ public struct CalendarCard: View {
                         .font(headingFont)
                         .monospacedDigit()
                         .multilineTextAlignment(isLargeText ? .leading : .trailing)
+                        .painted(hasBackground ? theme.field : .primary)
                 }
         } else {
             // "Not confirmed" is longer than any countdown.
