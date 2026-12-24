@@ -51,7 +51,7 @@ public struct ReminderSync: Sendable {
         let pending = await system.pendingNotifications()
         var record = try store.record().corrected(by: pending)
         record.changes.removeAll { dismissed.contains($0.id) }
-        for news in read { record.told.formUnion(news.tells) }
+        record.read(news: read)
         var access = ReminderAccess(canNotify: await system.canNotify(), canSetAlarms: await system.canSetAlarms())
         var pendingAlarms = try await system.pendingAlarms()
 
@@ -72,13 +72,11 @@ public struct ReminderSync: Sendable {
                 plan = makePlan()
             }
         }
-        record = record.advanced(to: now).renamed(for: season)
+        record = record.advanced(to: now, canNotify: access.canNotify).renamed(for: season)
         record.alarms = plan.alarms
         record.changes = plan.changes
         record.suspended = plan.suspended
         record.told = plan.told
-        record.shown = plan.shown
-        record.announcing = plan.announcing
         // Saved before the old alarms go. If the app is ended in between, none that is gone can pass for one that rang.
         try store.save(record)
         for id in pendingAlarms.subtracting(plan.alarms.map(\.id)) { await system.cancelAlarm(id) }

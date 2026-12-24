@@ -11,25 +11,41 @@ extension ReminderPlanner {
         for old in record.alarms { compare(old, &changes) }
         for alarm in plan.alarms where record.suspended.contains(alarm.session) {
             changes.removeAll { $0.id == alarm.session.id }
-            let change = change(.setAgain, of: alarm)
-            changes.insert(change, at: 0)
-            noteTold(change)
+            if let change = changeBack(to: alarm) { changes.insert(change, at: 0) }
         }
         // A change that the person removed the alarm for themselves is settled.
         changes.removeAll { change in !isWanted(change.session) && season.race(of: change.session) != nil }
-        for index in changes.indices {
-            guard let date = changes[index].notifiesAt, date > now else { continue }
-            if isOpen {
-                changes[index].notifiesAt = nil
-            } else if access.canNotify {
-                let change = changes[index]
-                plan.notifications.append(
-                    PlannedNotification(
-                        id: "\(PlannedNotification.idPrefix)change, \(change.id)", kind: .change, fireDate: date,
-                        title: change.title, body: change.text, marks: []))
-            }
+        plan.changes = changes.map { tell($0) }
+    }
+
+    /// Shows a change that nobody has heard of yet, or plans the notification that says it.
+    private mutating func tell(_ change: AlarmChange) -> AlarmChange {
+        guard let planned = change.notifiesAt else { return change }
+        var change = change
+        // It says what has moved too, so that needs no other word.
+        let starts = change.tellsStart ? starts(toldWith: change.session) : []
+        if isOpen {
+            told.learn(starts, isRead: true)
+            change.notifiesAt = nil
+            return change
         }
-        plan.changes = changes
+        toldByAlarm.formUnion(starts.map(\.session))
+        // If its moment has passed, no notification has come: iOS did not take it, or the app may not send any.
+        let date = planned > now ? planned : moment(isUrgent: change.isUrgent)
+        change.notifiesAt = date
+        if access.canNotify {
+            plan.notifications.append(
+                PlannedNotification(
+                    id: change.notificationID, kind: .change, fireDate: date, title: change.title, body: change.text,
+                    marks: [], tells: starts))
+        }
+        return change
+    }
+
+    /// When to say something. Not at once if the person sleeps, unless it cannot wait until they get up.
+    private func moment(isUrgent: Bool) -> Date {
+        let soon = now.addingTimeInterval(2 * ReminderPlan.shortestNotice)
+        return isUrgent ? soon : hours.firstAwake(from: soon, in: timeZone) ?? soon
     }
 
     /// The changes that the person has not dismissed yet, as they have to be told now.
@@ -38,7 +54,6 @@ extension ReminderPlanner {
         for old in record.changes where old.expires > now {
             guard let change = updated(old) else { continue }
             changes.append(change)
-            if change.reason != old.reason { noteTold(change) }
         }
         return changes
     }
@@ -52,12 +67,15 @@ extension ReminderPlanner {
         // It is back before anyone has heard that it had moved.
         if change.event == .moved, change.oldStart == new?.start { return }
         changes.insert(change, at: 0)
-        noteTold(change)
     }
 
-    /// A change to an alarm says what has moved too, so that needs no other word.
-    private mutating func noteTold(_ change: AlarmChange) {
-        if change.event != .notConfirmed, change.reason != .refused { toldByAlarm.insert(change.session) }
+    /// An alarm that was gone is set again. If nobody has heard that it was gone, it has only moved, or nothing has
+    /// happened at all.
+    private func changeBack(to alarm: SessionAlarm) -> AlarmChange? {
+        guard let removal = record.changes.first(where: { $0.id == alarm.session.id && $0.event == .removed }),
+            removal.notifiesAt != nil
+        else { return change(.setAgain, of: alarm, oldStart: told[alarm.session]?.state.date) }
+        return removal.oldStart == alarm.start ? nil : change(.moved, of: alarm, oldStart: removal.oldStart)
     }
 
     /// An earlier change as it has to be told now, or nil if it is not true any more.
@@ -67,18 +85,20 @@ extension ReminderPlanner {
             if change.event == .removed || change.event == .notConfirmed && alarm.isConfirmed { return nil }
             change.name = alarm.name
             change.text = text(for: change.event, alarm, oldStart: change.oldStart)
-        } else if change.event == .removed, let (reason, text) = removal(of: change.session, name: change.name) {
+        } else if change.event == .removed,
+            let (reason, text) = removal(of: change.session, name: change.name, oldStart: change.oldStart)
+        {
             // Another reason is news: what the person was told is not true any more.
             guard reason == change.reason else {
                 return self.change(
                     .removed, of: change.session, name: change.name, text: text, until: change.expires,
-                    reason: reason)
+                    reason: reason, oldStart: change.oldStart)
             }
             change.text = text
         }
         // The person may sleep at other hours by now, or be somewhere else.
-        change.notifiesAt = change.notifiesAt.flatMap { [hours, timeZone] date in
-            date > now ? hours.firstAwake(from: date, in: timeZone) : date
+        if let date = change.notifiesAt, date > now, !change.isUrgent {
+            change.notifiesAt = hours.firstAwake(from: date, in: timeZone) ?? date
         }
         return change
     }
@@ -96,27 +116,29 @@ extension ReminderPlanner {
     }
 
     private func change(of old: SessionAlarm) -> AlarmChange? {
+        // The start that the person knows is the one before a change that nobody has told them of yet.
+        let untold = record.changes.first { change in
+            change.id == old.session.id && change.notifiesAt != nil && [.moved, .setAgain].contains(change.event)
+        }
+        let known = untold.map(\.oldStart) ?? old.start
         if let new = plan.alarms.first(where: { $0.session == old.session }) {
             let event: AlarmChange.Event
             if new.start != old.start {
-                event = .moved
+                event = untold?.event ?? .moved
             } else if old.isConfirmed, !new.isConfirmed {
                 event = .notConfirmed
             } else {
                 return nil
             }
-            // The start that the person knows is the one before a move that nobody has told them of yet.
-            let untold = record.changes.first { change in
-                change.id == old.session.id && change.event == .moved && change.notifiesAt.map { $0 > now } == true
-            }
-            return change(event, of: new, oldStart: event == .moved ? untold?.oldStart ?? old.start : nil)
+            return change(event, of: new, oldStart: event == .notConfirmed ? nil : known)
         }
         guard isWanted(old.session) || season.race(of: old.session) == nil else { return nil }
-        let (reason, text) = removal(of: old.session, name: old.name) ?? (nil, missedRemoval(of: old))
+        let (reason, text) =
+            removal(of: old.session, name: old.name, oldStart: known) ?? (nil, missedRemoval(of: old))
         // Long enough for someone who gets no notifications and does not open the app every day.
         return change(
             .removed, of: old.session, name: old.name, text: text,
-            until: old.start.addingTimeInterval(7 * 24 * 3600), reason: reason)
+            until: old.start.addingTimeInterval(7 * 24 * 3600), reason: reason, oldStart: known)
     }
 
     private func change(
@@ -131,13 +153,10 @@ extension ReminderPlanner {
         _ event: AlarmChange.Event, of session: SessionReference, name: String, text: String,
         until expires: Date, reason: AlarmChange.Reason? = nil, oldStart: Date? = nil
     ) -> AlarmChange {
-        // Not at once if the person sleeps: the change can wait until they get up.
-        let soon = now.addingTimeInterval(2 * ReminderPlan.shortestNotice)
-        let awake = hours.firstAwake(from: soon, in: timeZone)
+        let moment = moment(isUrgent: event == .removed && reason == nil)
         return AlarmChange(
             session: session, event: event, reason: reason, oldStart: oldStart, name: name, text: text,
-            notifiesAt: isOpen ? nil : awake,
-            expires: max(expires, (awake ?? soon).addingTimeInterval(24 * 3600)))
+            notifiesAt: moment, expires: max(expires, moment.addingTimeInterval(24 * 3600)))
     }
 
     private func text(for event: AlarmChange.Event, _ alarm: SessionAlarm, oldStart: Date?) -> String {
@@ -153,7 +172,9 @@ extension ReminderPlanner {
     }
 
     /// Why a session has no alarm although it has a yes, or nil if it is only too late for one.
-    private func removal(of reference: SessionReference, name: String) -> (AlarmChange.Reason, String)? {
+    private func removal(
+        of reference: SessionReference, name: String, oldStart: Date?
+    ) -> (AlarmChange.Reason, String)? {
         func because(_ reason: AlarmChange.Reason, _ text: String) -> (AlarmChange.Reason, String) {
             (reason, "\(name): \(text)")
         }
@@ -177,7 +198,9 @@ extension ReminderPlanner {
         let isNotified = plan.notifications.contains { $0.id == PlannedNotification.id(of: reference) }
         let time = start.nightText(in: timeZone, locale: locale)
         let instead = isNotified ? ", so you get a notification instead" : ""
-        return because(.byDay, "it now starts \(time), while you are awake\(instead).")
+        let shift = oldStart.flatMap { start.shift(from: $0, in: timeZone, locale: locale) }
+        return because(
+            .byDay, "it now starts \(shift.map { "\($0), " } ?? "")\(time), while you are awake\(instead).")
     }
 
     /// What to say of an alarm that is gone because it is too late for it.

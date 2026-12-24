@@ -112,6 +112,7 @@ struct HomeView: View {
             // The season is over: the next one follows, if it is known.
             self.season = SeasonStore.shared.season(at: now)
         }
+        .onChange(of: path.isEmpty) { reminders.setShowsList(path.isEmpty) }
         .keepsReminders(reminders)
     }
 

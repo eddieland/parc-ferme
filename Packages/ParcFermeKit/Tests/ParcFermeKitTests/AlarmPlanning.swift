@@ -38,8 +38,6 @@ extension AlarmPlanning {
         record.changes = plan.changes
         record.suspended = plan.suspended
         record.told = plan.told
-        record.shown = plan.shown
-        record.announcing = plan.announcing
         return record
     }
 

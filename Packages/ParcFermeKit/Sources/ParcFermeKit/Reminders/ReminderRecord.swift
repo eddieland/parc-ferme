@@ -23,6 +23,8 @@ public struct PlannedNotification: Hashable, Codable, Sendable, Identifiable {
     public internal(set) var body: String
     /// The sessions it is about.
     let marks: [SessionMark]
+    /// What the person knows about starts once it has come.
+    var tells: Set<ToldStart> = []
 
     /// The sessions it asks about.
     public var offered: [SessionReference] { marks.map(\.session) }
@@ -67,8 +69,6 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
     var changes: [AlarmChange] = []
     var suspended: Set<SessionReference> = []
     var told: Set<ToldStart> = []
-    var shown: Set<ToldStart> = []
-    var announcing: Set<ToldStart> = []
 
     public init() {
         // Nothing is pending yet.
@@ -89,17 +89,25 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
         return record
     }
 
-    /// The record at a later moment: what was due by then has come.
-    func advanced(to now: Date) -> Self {
+    /// The record at a later moment: what was due by then has come. If iOS does not let the app notify, nobody has read
+    /// in a notification what has changed, so that the app still has to say it.
+    func advanced(to now: Date, canNotify: Bool) -> Self {
         var record = self
+        var told: [SessionReference: ToldStart] = [:]
+        told.learn(self.told, isRead: false)
         for notification in notifications where notification.fireDate <= now {
             switch notification.kind {
             case .session: record.announced.formUnion(notification.marks)
             case .offer, .offers: record.offered.formUnion(notification.marks)
-            case .news: record.told.formUnion(announcing)
-            case .change: break
+            case .news, .change:
+                guard canNotify else { continue }
+                told.learn(notification.tells, isRead: true)
+                for index in changes.indices where changes[index].notificationID == notification.id {
+                    record.changes[index].notifiesAt = nil
+                }
             }
         }
+        record.told = Set(told.values)
         record.notifications.removeAll { $0.fireDate <= now }
         record.rang.formUnion(alarms.filter { $0.fireDate <= now }.map(\.mark))
         record.alarms.removeAll { $0.fireDate <= now }
@@ -109,6 +117,14 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
         record.rang = record.rang.filter { $0.start > old }
         record.offered = record.offered.filter { $0.start > old }
         return record
+    }
+
+    /// The person has read this in the app.
+    mutating func read(news: [StartNews]) {
+        var known: [SessionReference: ToldStart] = [:]
+        known.learn(told, isRead: false)
+        for item in news { known.learn(item.tells, isRead: true) }
+        told = Set(known.values)
     }
 
     /// The record with each race under the name it has now. A race that is gone keeps its old one.
@@ -121,14 +137,12 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
         record.rang = current(rang)
         record.offered = current(offered)
         record.suspended = Set(suspended.map { season.current($0) ?? $0 })
-        for set in [\Self.told, \.shown, \.announcing] {
-            record[keyPath: set] = Set(
-                self[keyPath: set].map { told in
-                    var told = told
-                    told.session = season.current(told.session) ?? told.session
-                    return told
-                })
-        }
+        record.told = Set(
+            told.map { told in
+                var told = told
+                told.session = season.current(told.session) ?? told.session
+                return told
+            })
         for index in changes.indices {
             let session = changes[index].session
             record.changes[index].session = season.current(session) ?? session
@@ -152,6 +166,7 @@ extension PlannedNotification {
         title = try values.decode(String.self, forKey: .title)
         body = try values.decode(String.self, forKey: .body)
         marks = try values.decode([SessionMark].self, forKey: .marks)
+        tells = try values.decodeIfPresent(Set<ToldStart>.self, forKey: .tells) ?? []
     }
 }
 
@@ -167,7 +182,5 @@ extension ReminderRecord {
         changes = try values.decodeIfPresent([AlarmChange].self, forKey: .changes) ?? []
         suspended = try values.decodeIfPresent(Set<SessionReference>.self, forKey: .suspended) ?? []
         told = try values.decodeIfPresent(Set<ToldStart>.self, forKey: .told) ?? []
-        shown = try values.decodeIfPresent(Set<ToldStart>.self, forKey: .shown) ?? []
-        announcing = try values.decodeIfPresent(Set<ToldStart>.self, forKey: .announcing) ?? []
     }
 }

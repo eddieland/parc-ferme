@@ -73,19 +73,24 @@ public struct AlarmChange: Hashable, Codable, Sendable, Identifiable {
     let event: Event
     /// Of a removal, unless it was only too late for the alarm.
     let reason: Reason?
-    /// The start that the person knew, if it has moved.
+    /// The start that the person knew before, or nil if they knew none.
     let oldStart: Date?
     /// "Race, Australian Grand Prix"
     public internal(set) var name: String
     /// As of the last plan: it names times, which depend on the choices and on where the person is.
     public internal(set) var text: String
-    /// When a notification says it. Nil if the app was open: it shows the change itself.
+    /// When a notification says it. Nil once one has, or once the app has shown it.
     var notifiesAt: Date?
     /// It is of no use any more from then on.
     let expires: Date
 
     /// One for each session: only the latest change counts.
     public var id: String { session.id }
+    var notificationID: String { "\(PlannedNotification.idPrefix)change, \(id)" }
+    /// Whether it also says that the start is another one, or that there is none.
+    var tellsStart: Bool { event != .notConfirmed && reason != .refused }
+    /// Whether waiting for the morning is too long: there is no alarm, and the session has started or is about to.
+    var isUrgent: Bool { event == .removed && reason == nil }
 
     public var title: String {
         switch event {

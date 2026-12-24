@@ -24,6 +24,8 @@ final class ReminderModel {
     private var isLoaded = false
     private var running: Task<Void, Never>?
     private var isOutdated = false
+    /// Whether the list with the news and the changes is on the screen. Behind another screen nobody reads it.
+    private var showsList = true
     private var dismissed: Set<AlarmChange.ID> = []
     private var read: [StartNews] = []
 
@@ -114,6 +116,13 @@ final class ReminderModel {
         await sync()
     }
 
+    /// Notes whether the list is on the screen. What it shows from then on needs no notification.
+    func setShowsList(_ shows: Bool) {
+        guard shows != showsList else { return }
+        showsList = shows
+        if shows { Task { await sync() } }
+    }
+
     /// Takes a change to an alarm off the screen.
     func dismiss(_ change: AlarmChange) {
         dismissed.insert(change.id)
@@ -162,7 +171,8 @@ final class ReminderModel {
             plan = try await ReminderSync(store: store, system: system)
                 .run(
                     season: season, now: .now, timeZone: timeZone,
-                    isOpen: UIApplication.shared.applicationState == .active, dismissed: dismissed, read: read)
+                    isOpen: showsList && UIApplication.shared.applicationState == .active, dismissed: dismissed,
+                    read: read)
             self.dismissed.subtract(dismissed)
             isUnplanned = false
             self.read.removeAll(where: read.contains)

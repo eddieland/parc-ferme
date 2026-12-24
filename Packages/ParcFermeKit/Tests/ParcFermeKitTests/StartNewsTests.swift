@@ -42,7 +42,8 @@ struct StartNewsTests: AlarmPlanning {
         ),
         (
             "2030-03-11", "Race has no time yet",
-            "Example Grand Prix: it is on Monday, March 11, but the time is not known yet."
+            "Example Grand Prix: it is on Monday, March 11, not Sunday, March 10, at 3:00 PM. "
+                + "The time is not known yet."
         ),
     ])
     func saysOnceWhatMovedAndByHowMuch(new: String, title: String, text: String) throws {
@@ -82,7 +83,7 @@ struct StartNewsTests: AlarmPlanning {
         let told = plan(
             season(old, "2030-03-10T16:00:00Z"), settings(),
             record: applied(plan(season(old, "2030-03-10T16:00:00Z"), settings())), at: "2030-03-08T11:51:00Z")
-        let record = applied(told).advanced(to: date("2030-03-08T12:01:00Z"))
+        let record = applied(told).advanced(to: date("2030-03-08T12:01:00Z"), canNotify: true)
         #expect(
             plan(twice, settings(), record: record, at: "2030-03-08T12:02:00Z").news.map(\.title) == [
                 "Race starts 1 hour later"
@@ -185,6 +186,34 @@ struct StartNewsTests: AlarmPlanning {
         #expect(news(plan).map(\.fireDate) == [date(told)])
     }
 
+    /// Whoever gets up for the old start has to hear of it before that.
+    @Test func theOldStartCountsForTheMomentToo() {
+        let plan = plan(
+            season("2030-03-10T08:10:00Z", old, noticed: "2030-03-10T01:59:00Z"), settings(), at: "2030-03-10T02:00:00Z"
+        )
+        #expect(news(plan).map(\.fireDate) == [date("2030-03-10T02:00:10Z")])
+    }
+
+    /// Without the permission there is a card only. An alarm is reason enough to hear of a session.
+    @Test func whoeverWantsAnAlarmIsToldAlsoWithoutOne() {
+        let moved = season("2030-03-10T03:00:00Z", "2030-03-10T04:00:00Z")
+        let choices = yes(moved) { $0.followed = [.practice] }
+        let plan = plan(moved, choices, access: ReminderAccess(canNotify: false, canSetAlarms: false))
+        #expect(plan.news.map(\.title) == ["Race starts 1 hour later"])
+        #expect(plan.notifications.isEmpty)
+    }
+
+    /// An OK can come late, after the app has shown a newer start.
+    @Test func anOldAnswerDoesNotHideWhatCameLater() {
+        let first = plan(season(old, "2030-03-10T16:00:00Z"), settings(), isOpen: true)
+        let twice = season(old, "2030-03-10T16:00:00Z", "2030-03-10T17:00:00Z")
+        let second = plan(twice, settings(), record: applied(first), isOpen: true)
+        #expect(second.news.map(\.title) == ["Race starts 1 hour later"])
+        var record = applied(second)
+        record.read(news: first.news)
+        #expect(plan(twice, settings(), record: record).news == second.news)
+    }
+
     /// The race is at night and has an alarm.
     @Test func anAlarmSaysItInstead() throws {
         let night = "2030-03-10T03:00:00Z"
@@ -225,7 +254,7 @@ struct StartNewsTests: AlarmPlanning {
     @Test func aNewNameOfTheRaceIsNoNews() throws {
         let first = plan(season(old, "2030-03-10T16:00:00Z"), settings(), isOpen: true)
         var record = applied(first)
-        for news in first.news { record.told.formUnion(news.tells) }
+        record.read(news: first.news)
         var race = Race.sample("Town Grand Prix", times: [.race: "2030-03-10T16:00:00Z"])
         race.status = .scheduled
         let renamed = Season(

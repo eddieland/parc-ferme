@@ -47,12 +47,8 @@ public struct ReminderPlan: Equatable, Sendable {
     public internal(set) var changes: [AlarmChange] = []
     /// The starts that have moved and that the person has not read about yet, the next one first.
     public internal(set) var news: [StartNews] = []
-    /// What the person has been told about starts, by now.
+    /// What the person knows about starts by now.
     var told: Set<ToldStart> = []
-    /// What of the news the app has shown.
-    var shown: Set<ToldStart> = []
-    /// What of the news is in the notification.
-    var announcing: Set<ToldStart> = []
     /// Sessions whose alarm is gone for a reason that can pass, although it still has a yes.
     var suspended: Set<SessionReference> = []
 
@@ -63,7 +59,7 @@ public struct ReminderPlan: Equatable, Sendable {
     ///   - settings: what the person chose.
     ///   - record: what was pending after the last plan. What is due by now counts as sent, or as rung.
     ///   - access: what iOS allows.
-    ///   - isOpen: whether the person is looking at the app, so that it can show a change itself.
+    ///   - isOpen: whether the person sees the list in the app that shows changes.
     ///   - now: the moment to plan for.
     ///   - timeZone: where the person is. Their waking hours are on the clock there.
     ///   - locale: how to write dates and times.
@@ -72,7 +68,8 @@ public struct ReminderPlan: Equatable, Sendable {
         now: Date, timeZone: TimeZone, locale: Locale = .current
     ) {
         var planner = ReminderPlanner(
-            season: season, settings: settings, record: record.advanced(to: now), access: access, isOpen: isOpen,
+            season: season, settings: settings, record: record.advanced(to: now, canNotify: access.canNotify),
+            access: access, isOpen: isOpen,
             now: now, timeZone: timeZone, locale: locale)
         planner.run()
         self = planner.plan
@@ -96,7 +93,9 @@ struct ReminderPlanner {
     let locale: Locale
 
     var plan = ReminderPlan()
-    /// The sessions whose move is told with their alarm.
+    /// What the person knows about starts, by session.
+    var told: [SessionReference: ToldStart] = [:]
+    /// The sessions whose move they will hear of with an alarm.
     var toldByAlarm: Set<SessionReference> = []
     var hours: WakingHours { settings.wakingHours }
 
@@ -108,6 +107,7 @@ struct ReminderPlanner {
         self.settings = settings
         // Under the names that the races have now.
         self.record = record.renamed(for: season)
+        told.learn(self.record.told, isRead: false)
         self.access = access
         self.isOpen = isOpen
         self.now = now
