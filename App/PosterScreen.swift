@@ -18,10 +18,12 @@ extension View {
         }
     }
 
-    /// A row of a poster's list: on the field, between the same margins as the poster.
-    func posterRow(_ theme: Theme) -> some View {
+    /// A row of a poster's list: on the field, between the same margins as the poster. The one row that stands out is
+    /// filled with the accent instead. Its text must not be quiet.
+    func posterRow(_ theme: Theme, isFilled: Bool = false) -> some View {
         frame(maxWidth: .infinity, alignment: .leading)
-            .listRowBackground(theme.field)
+            .foregroundStyle(isFilled ? theme.field : theme.text)
+            .listRowBackground(isFilled ? theme.accent : theme.field)
             .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 20))
             .listRowSeparatorTint(theme.text.opacity(0.3))
             .listSectionSeparator(.hidden, edges: .top)
@@ -55,10 +57,18 @@ private struct PosterScreen: ViewModifier {
 
 /// A heading between the rows of a poster.
 struct PosterHeading: View {
-    let text: LocalizedStringKey
+    let text: Text
+
+    init(text: Text) {
+        self.text = text
+    }
+
+    init(text: LocalizedStringKey) {
+        self.text = Text(text)
+    }
 
     var body: some View {
-        Text(text)
+        text
             .font(.posterTitle)
             .padding(.top, 14)
             .accessibilityAddTraits(.isHeader)
@@ -107,24 +117,28 @@ struct PosterButtonStyle: ButtonStyle {
 
     @Environment(ThemeModel.self) private var themes
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         let theme = themes.theme.onScreen(in: colorScheme)
+        // Round ends for one line. A capsule would cut the corners of two, which very large text needs.
+        let shape = RoundedRectangle(cornerRadius: 22)
         configuration.label
             .font(.body.weight(.semibold))
+            .multilineTextAlignment(.center)
             .foregroundStyle(isFilled ? theme.field : theme.accent)
             .padding(.horizontal, 18)
             .padding(.vertical, 8)
             .frame(minHeight: 44)
             .background {
                 if isFilled {
-                    Capsule().fill(theme.accent)
+                    shape.fill(theme.accent)
                 } else {
-                    Capsule().strokeBorder(theme.accent, lineWidth: 2)
+                    shape.strokeBorder(theme.accent, lineWidth: 2)
                 }
             }
-            .contentShape(.capsule)
-            .opacity(configuration.isPressed ? 0.6 : 1)
+            .contentShape(shape)
+            .opacity(configuration.isPressed || !isEnabled ? 0.6 : 1)
     }
 }
 

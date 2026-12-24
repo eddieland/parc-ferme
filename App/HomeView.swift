@@ -43,7 +43,6 @@ struct HomeView: View {
                 }
             }
             .toolbar {
-                // On the theme's field. The settings and the standings have the system's background and the other tint.
                 // Like the back button, not in the accent: glass can be brighter than the field.
                 let color = themes.theme.onScreen(in: colorScheme).text
                 ToolbarItem(placement: .topBarLeading) {

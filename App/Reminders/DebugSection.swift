@@ -8,16 +8,13 @@
         @Environment(ReminderModel.self) private var reminders
 
         var body: some View {
-            Section {
-                Button("Send a notification in 1 minute") { Task { await sendNotification() } }
-                Button("Ring an alarm in 1 minute") { Task { await setAlarm() } }
-                if let night = reminders.plan?.nights.first {
-                    Button("Offer the next alarm in 1 minute") { Task { await sendOffer(night) } }
-                }
-                Button("Run the background refresh now") { Task { await BackgroundRefresh.run(reminders) } }
-            } header: {
-                Text("Debug build only")
+            PosterHeading(text: "Debug build only")
+            Button("Send a notification in 1 minute") { Task { await sendNotification() } }
+            Button("Ring an alarm in 1 minute") { Task { await setAlarm() } }
+            if let night = reminders.plan?.nights.first {
+                Button("Offer the next alarm in 1 minute") { Task { await sendOffer(night) } }
             }
+            Button("Run the background refresh now") { Task { await BackgroundRefresh.run(reminders) } }
         }
 
         private func sendNotification() async {

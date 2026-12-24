@@ -92,6 +92,7 @@ struct AlarmPermissionRow: View {
             VStack(alignment: .leading, spacing: 8) {
                 Label("iOS has not allowed alarms yet, so none can ring.", systemImage: "exclamationmark.triangle")
                 Button("Allow alarms") { Task { await reminders.askForAlarms() } }
+                    .buttonStyle(.posterOutline)
             }
         } else if reminders.alarmPermission == .refused {
             PermissionRow(
@@ -110,38 +111,36 @@ struct AlarmSettingsSection: View {
     @Environment(ReminderModel.self) private var reminders
 
     var body: some View {
-        Section {
+        PosterHeading(text: "When you are asleep")
+        Toggle(
+            "Offer an alarm",
+            isOn: Binding(
+                get: { reminders.settings.offersAlarms },
+                set: { offers in reminders.change { $0.offersAlarms = offers } }))
+        if reminders.settings.offersAlarms {
             Toggle(
-                "Offer an alarm",
+                "Also ask on the evening before",
                 isOn: Binding(
-                    get: { reminders.settings.offersAlarms },
-                    set: { offers in reminders.change { $0.offersAlarms = offers } }))
-            if reminders.settings.offersAlarms {
-                Toggle(
-                    "Also ask on the evening before",
-                    isOn: Binding(
-                        get: { reminders.settings.offersInEvening }, set: { reminders.setOffersInEvening($0) }))
-                if reminders.settings.offersInEvening, reminders.permission == .refused {
-                    PermissionRow(
-                        text: "Notifications are off for this app, so it can only ask when you open it.",
-                        url: UIApplication.openNotificationSettingsURLString)
-                }
+                    get: { reminders.settings.offersInEvening }, set: { reminders.setOffersInEvening($0) }))
+            if reminders.settings.offersInEvening, reminders.permission == .refused {
+                PermissionRow(
+                    text: "Notifications are off for this app, so it can only ask when you open it.",
+                    url: UIApplication.openNotificationSettingsURLString)
             }
-            LeadPicker(
-                title: "Alarms ring",
-                lead: Binding(
-                    get: { reminders.settings.alarmLead }, set: { lead in reminders.change { $0.alarmLead = lead } }))
-            if reminders.plan?.unset.isEmpty == false { AlarmPermissionRow() }
-            NavigationLink {
-                AlarmList()
-            } label: {
-                LabeledContent("Alarms") {
-                    if let plan = reminders.plan { Text("\(plan.alarms.count) set") }
-                }
+        }
+        LeadPicker(
+            title: "Alarms ring",
+            lead: Binding(
+                get: { reminders.settings.alarmLead }, set: { lead in reminders.change { $0.alarmLead = lead } }))
+        if reminders.plan?.unset.isEmpty == false { AlarmPermissionRow() }
+        NavigationLink {
+            AlarmList()
+        } label: {
+            LabeledContent("Alarms") {
+                if let plan = reminders.plan { Text("\(plan.alarms.count) set") }
             }
-        } header: {
-            Text("When you are asleep")
-        } footer: {
+        }
+        PosterNote {
             Text(
                 """
                 An alarm rings through silent mode and a Focus. The app offers one in the week before a session that \
@@ -226,7 +225,7 @@ struct AlarmView: View {
             Group {
                 if let item = reminders.plan?.items.first(where: { $0.session == session }) {
                     AlarmRow(item: item)
-                    if item.state == .failed { AlarmPermissionRow().buttonStyle(.posterOutline) }
+                    if item.state == .failed { AlarmPermissionRow() }
                     if item.state == .open {
                         Button("Set alarm") { Task { await reminders.setAlarms(for: [session]) } }
                             .buttonStyle(.poster)

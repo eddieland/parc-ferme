@@ -156,11 +156,8 @@ private struct ReminderSection: View {
             }
             .pickerStyle(.inline)
             .labelsHidden()
-            Group {
-                if reminder.wrappedValue == .notification { NotificationPermissionRow() }
-                if reminders.plan?.isUnset(race) == true { AlarmPermissionRow() }
-            }
-            .buttonStyle(.posterOutline)
+            if reminder.wrappedValue == .notification { NotificationPermissionRow() }
+            if reminders.plan?.isUnset(race) == true { AlarmPermissionRow() }
         } else {
             Text("Great races of other series are off in Settings, so no reminder can come.")
         }
