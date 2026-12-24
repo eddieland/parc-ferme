@@ -31,7 +31,9 @@ struct WeekendCard: View {
                     // Words such as "Not confirmed" are longer than a countdown.
                     .font(outlook.countdown == nil && !outlook.isUnderWay ? .title2.bold() : .largeTitle.bold())
                     .monospacedDigit()
+                    // "23h 47m" where "23 hr, 47 min" does not fit, before the text gets smaller.
                     .textVariant(.sizeDependent)
+                    .minimumScaleFactor(outlook.countdown == nil ? 0.7 : 0.85)
                     .foregroundStyle(hasBackground ? theme.accent : .primary)
                     .widgetAccentable()
                 Text(outlook.title)
@@ -119,7 +121,7 @@ struct AccentFill: View {
     var body: some View {
         // Where the system colours the widget, the text keeps its own colour, so the fill must stay pale behind it.
         Self.shape
-            .fill(hasBackground ? theme.accent : Color.primary.opacity(0.3))
+            .fill(hasBackground ? theme.accent : Color.primary.opacity(0.2))
             .widgetAccentable()
     }
 }

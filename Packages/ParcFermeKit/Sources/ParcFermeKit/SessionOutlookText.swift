@@ -66,7 +66,16 @@ extension SessionOutlook.Countdown {
         }
     }
 
-    /// The short text as it is at a moment. It only gets shorter after that.
+    /// The longest that the short text gets from a moment on.
+    func longestShortText(from now: Date, in timeZone: TimeZone) -> String {
+        let text = shortText(at: now, in: timeZone)
+        guard case .hoursAndMinutes(let start) = self else { return text }
+        // "24 hours" ends as "59 minutes".
+        let minutes = shortText(at: max(now, start - 59 * 60), in: timeZone)
+        return minutes.count > text.count ? minutes : text
+    }
+
+    /// The short text as it is at a moment.
     func shortText(at now: Date, in timeZone: TimeZone) -> String {
         switch self {
         case .days(let day): String(Self.daysLeft(to: day, in: timeZone).format(now).characters)

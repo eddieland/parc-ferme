@@ -60,7 +60,7 @@ extension KnownSeasons {
 }
 
 extension Race {
-    /// When no session is left, as `isOver(at:)` says, or nil if that has passed.
+    /// When its last session starts, or its day ends if it has no time, or nil if that has passed.
     func end(after now: Date) -> Date? {
         var end: Date?
         while let next = nextSession(after: end ?? now) { end = next.until }

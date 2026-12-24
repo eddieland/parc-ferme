@@ -102,7 +102,7 @@ struct SeasonOutlookTests {
                 .allSatisfy { $0.state == .over })
     }
 
-    /// The clocks go forward on March 31 in London and back on October 27, and the viewer can be far from the track.
+    /// Some of these viewers are far from the track, and some have a session on another day than the venue.
     @Test(arguments: ["Europe/London", "America/Los_Angeles", "Pacific/Auckland", "Asia/Kolkata"])
     func everyPublishedWeekendIsInOrderForAnyViewer(zoneID: String) throws {
         let store = SeasonStore(folder: folder.url)
@@ -115,11 +115,24 @@ struct SeasonOutlookTests {
             #expect(schedule.map(\.state) == [.next, .later, .later, .later, .later])
             let days = schedule.map { $0.session.time.day(in: zone) }
             #expect(days == days.sorted())
-            #expect(schedule.allSatisfy { $0.session.time.start.map { Day($0, in: zone) } != nil })
+            #expect(schedule.allSatisfy { $0.session.time.start != nil })
         }
     }
 
     // MARK: The calendar
+
+    /// A plain copy holds the place of the live text, so nothing that the text becomes may be longer.
+    @Test(arguments: ["2030-05-01T12:00:00Z", "2030-05-04T00:00:00Z", "2030-05-04T23:01:00Z", "2030-05-05T00:00:00Z"])
+    func theCountdownKeepsItsRoom(from: String) throws {
+        let race = Race.sample(times: [.race: "2030-05-05T00:30:00Z"])
+        let outlook = store(race).outlook(at: date(from), in: .gmt)
+        let countdown = try #require(outlook.countdown)
+        let room = countdown.longestShortText(from: outlook.now, in: .gmt).count
+        let end = try #require(outlook.nextChange)
+        for moment in stride(from: outlook.now, to: end, by: 60) {
+            #expect(countdown.shortText(at: moment, in: .gmt).count <= room)
+        }
+    }
 
     @Test func listsTheRacesThatAreNotOver() {
         let store = store(spring, summer, autumn)

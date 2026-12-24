@@ -95,8 +95,12 @@ public struct CalendarCard: View {
                     headingName(race)
                     if hasSprintMark { SprintMark() }
                 }
-                Text("\(race.dateText(in: outlook.next.timeZone)) · \(race.place ?? race.country)")
-                    .font(size == .large ? .subheadline : .footnote)
+                let dates = race.dateText(in: outlook.next.timeZone)
+                ViewThatFits(in: .horizontal) {
+                    Text("\(dates) · \(race.place ?? race.country)")
+                    Text(dates)
+                }
+                .font(size == .large ? .subheadline : .footnote)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 0) {
@@ -117,7 +121,7 @@ public struct CalendarCard: View {
         let next = outlook.next
         if let countdown = next.countdown {
             // A widget gives live text far more width than it needs, so a plain copy takes its place in the layout.
-            Text(countdown.shortText(at: next.now, in: next.timeZone))
+            Text(countdown.longestShortText(from: next.now, in: next.timeZone))
                 .font(headingFont)
                 .monospacedDigit()
                 .hidden()
@@ -173,13 +177,17 @@ public struct CalendarCard: View {
             }
             .minimumScaleFactor(0.7)
         } else {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                name(race)
-                mark(race)
-                Spacer(minLength: 0)
-                date.layoutPriority(1)
+            // Beside the longest names there is no room for "Not confirmed" and the dates.
+            ViewThatFits(in: .horizontal) {
+                ForEach(race.statusText == nil ? [true] : [true, false], id: \.self) { hasDates in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        name(race).minimumScaleFactor(0.8)
+                        mark(race)
+                        Spacer(minLength: 0)
+                        if hasDates { date.layoutPriority(1) }
+                    }
+                }
             }
-            .minimumScaleFactor(0.8)
             .padding(.vertical, size == .large ? 2.5 : 1)
         }
     }
@@ -193,7 +201,7 @@ public struct CalendarCard: View {
     @ViewBuilder
     private func mark(_ race: Race) -> some View {
         if let status = race.statusText {
-            Text(status).font(.footnote)
+            Text(status).font(.footnote).fixedSize()
         } else if race.isSprintWeekend {
             SprintMark()
                 .foregroundStyle(hasBackground ? theme.accent : .primary)
