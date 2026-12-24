@@ -38,7 +38,7 @@ plan's, not GitHub's.
 | The result under the sheet | No result shows until the person lifts its cover, on the iPhone and the watch | Done |
 | Follow WEC, step 1 | A switch that brings the nine races of the World Endurance Championship | Done |
 | Follow WEC, step 2 | Its season on a screen of its own, and cancelled races | Done |
-| Follow WEC, step 3 | A quiet row below the poster in a shared week, and reminders for Grands Prix stay first | Next |
+| Follow WEC, step 3 | A quiet row below the poster in a shared week, and reminders for Grands Prix stay first | Done |
 | Checks | A strict compiler, SwiftLint, and one `make lint` for every file | Done |
 
 ## The next pull requests
@@ -773,6 +773,18 @@ From following WEC, step 2, 2026-12-24. Defaults, unless marked as asked for by 
 - **`cancelled` is written by hand,** in the entry of a race that will not be run. The entry stays, struck through,
   until the next list. An alarm for it goes with a word that says why, as for a Grand Prix. A notification only goes.
 - **The app knows no result of another series.** The button goes to the organiser's page of results, and says so.
+
+From following WEC, step 3, 2026-12-24. Defaults, unless marked as asked for by the owner.
+
+- **Asked for: a quiet row below the poster** in the week of a Grand Prix, from Monday until that race is over. It has
+  no countdown and no accent. Where the big race leads instead, once race day is over, it has the row that it always
+  had.
+- **Asked for: reminders for Grands Prix stay first** when more are planned than the 64 that iOS keeps.
+- **Never at the price of a race that nobody hears of.** Whoever follows every session has more than 64 planned until
+  the summer, so always giving way would lose Qatar. A race that only followers see gives way until four weeks before
+  it. Its screen says so, and the first notification in those weeks asks to open the app, which plans it. Without one
+  that can say so, it does not give way.
+- **A race that everybody sees keeps its place in that queue,** as before.
 
 ## Open
 

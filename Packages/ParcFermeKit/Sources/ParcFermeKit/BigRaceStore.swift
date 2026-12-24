@@ -37,6 +37,12 @@ public struct BigRaceStore {
         }
     }
 
+    /// The races of the series that somebody follows, also the ones that everybody sees. None while it is off.
+    public var followedRaces: [BigRace] {
+        let followed = followed
+        return races.filter { $0.series.map(followed.contains) == true }
+    }
+
     /// The races in the app that do not show, because of what the person chose. That is no news to them.
     public var hidden: [BigRace] {
         let shown = Set(races)

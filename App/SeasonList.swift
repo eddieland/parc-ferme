@@ -9,6 +9,8 @@ struct SeasonList: View {
     let season: Season
     let now: Date
     let bigRace: BigRaceOutlook?
+    /// In the week of the Grand Prix, a race of a series that somebody follows.
+    let sharedRace: BigRaceOutlook?
     let showsWidgetHint: Bool
 
     var body: some View {
@@ -38,6 +40,11 @@ struct SeasonList: View {
                 if let bigRace {
                     NavigationLink(value: HomeView.Screen.bigRace(bigRace.race.id)) { BigRaceRow(outlook: bigRace) }
                         .navigationLinkIndicatorVisibility(.hidden)
+                } else if let sharedRace {
+                    NavigationLink(value: HomeView.Screen.bigRace(sharedRace.race.id)) {
+                        SharedRaceRow(outlook: sharedRace)
+                    }
+                    .navigationLinkIndicatorVisibility(.hidden)
                 }
                 StartNewsSection()
                 AlarmSection()

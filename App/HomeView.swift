@@ -12,6 +12,7 @@ struct HomeView: View {
     @State private var season = SeasonStore.shared.season(at: .now)
     /// Only for the big race. The season above has everything else.
     @State private var upNext = SeasonStore.shared.upNext(at: .now)
+    @State private var sharedRace: BigRaceOutlook?
     @State private var championship = Championship.drivers
     /// The moment that the screens show. Stored, and not read while drawing: each new moment gives the poster a new
     /// schedule, which draws it again.
@@ -36,7 +37,8 @@ struct HomeView: View {
             Group {
                 if let season {
                     SeasonList(
-                        season: season, now: now, bigRace: upNext.bigRace, showsWidgetHint: !hasWidget)
+                        season: season, now: now, bigRace: upNext.bigRace, sharedRace: sharedRace,
+                        showsWidgetHint: !hasWidget)
                 } else {
                     ContentUnavailableView("No calendar yet", systemImage: "calendar")
                         .posterTitle(themes.theme.line)
@@ -128,10 +130,19 @@ struct HomeView: View {
         // Also after the settings, which can turn the big races off.
         .task(id: BigRaceMoment(phase: scenePhase, season: season, timeZone: timeZone, path: path)) {
             guard scenePhase == .active else { return }
-            upNext = SeasonStore.shared.upNext(at: .now, in: timeZone)
-            while let change = upNext.nextChange {
+            let followed = BigRaceStore.shared.followedRaces
+            @MainActor func show(_ now: Date) {
+                upNext = SeasonStore.shared.upNext(at: now, in: timeZone)
+                sharedRace = season?.sharedRace(at: now, of: followed, in: timeZone)
+            }
+            show(.now)
+            // A week can begin without a change of what comes first.
+            while let change = [
+                upNext.nextChange, sharedRace?.nextChange,
+                followed.isEmpty ? nil : Day(upNext.now, in: timeZone).end(in: timeZone),
+            ].compactMap(\.self).min() {
                 guard (try? await Task.sleep(for: .seconds(change.timeIntervalSinceNow))) != nil else { return }
-                upNext = SeasonStore.shared.upNext(at: max(change, .now), in: timeZone)
+                show(max(change, .now))
             }
         }
         .onChange(of: path.isEmpty) { reminders.setShowsList(path.isEmpty) }

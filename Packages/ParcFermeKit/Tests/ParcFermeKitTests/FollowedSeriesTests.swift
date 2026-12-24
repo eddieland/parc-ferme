@@ -75,6 +75,8 @@ struct FollowedSeriesTests: AlarmPlanning {
         #expect(store.followed.isEmpty)
         #expect(lines(store.races) == Self.everybodys)
         #expect(lines(store.listed) == Self.everybodys)
+        // So nothing is below the poster in the week of a Grand Prix either.
+        #expect(store.followedRaces.isEmpty)
         store.isOn = false
         #expect(store.races.isEmpty)
         // It can still be read in the settings.
@@ -120,7 +122,7 @@ struct FollowedSeriesTests: AlarmPlanning {
 
     @Test func aFollowerHasTheWholeSeason() {
         store.followed = [.wec]
-        #expect(lines(store.races.filter { $0.series == .wec }) == Self.championship)
+        #expect(lines(store.followedRaces) == Self.championship)
         #expect(lines(store.races.filter { !$0.isForFollowersOnly }) == Self.everybodys)
         #expect(store.listed == store.races && store.races == BigRace.bundled && store.hidden.isEmpty)
     }
@@ -129,7 +131,7 @@ struct FollowedSeriesTests: AlarmPlanning {
     @Test func theSeriesNeedsTheBigRaces() {
         store.followed = [.wec]
         store.isOn = false
-        #expect(store.races.isEmpty)
+        #expect(store.races.isEmpty && store.followedRaces.isEmpty)
         #expect(lines(store.listed) == Self.everybodys)
         #expect(store.hidden == BigRace.bundled)
         store.isOn = true

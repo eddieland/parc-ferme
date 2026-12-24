@@ -68,6 +68,19 @@ extension BigRaceOutlook {
         }
     }
 
+    /// When it is beside a Grand Prix, such as "Also on Sunday, 4:30 PM". It does not count, and says no more than that
+    /// once the race has started.
+    public var alsoWhen: Text {
+        // The week is the venue's. East of it, a race on its Sunday can be on the Monday after, a week from now.
+        let isNear = race.start.day(in: timeZone).days(since: Day(now, in: timeZone)) < 7
+        let day = dayText(isNear ? style.weekday(.wide) : style.weekday(.wide).month(.wide).day())
+        guard let start = race.start.start else { return Text("Also on \(day)") }
+        let time = Text(start, format: style.hour().minute())
+        if start <= now { return Text("Also under way, since \(time)") }
+        return race.start.day(in: timeZone) == Day(now, in: timeZone)
+            ? Text("Also today, \(time)") : Text("Also on \(day), \(time)")
+    }
+
     /// The same without what the countdown says already: the date in the last week, and before that the
     /// weekday.
     var shortWhen: Text {

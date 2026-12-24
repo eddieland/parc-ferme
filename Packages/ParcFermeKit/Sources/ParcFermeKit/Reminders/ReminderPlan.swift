@@ -21,6 +21,9 @@ public struct ReminderPlan: Equatable, Sendable {
     static let limit = 64
     /// iOS needs a moment to take something in. What is due sooner could be too late, and then never come.
     static let shortestNotice: TimeInterval = 5
+    /// From this long before a race that only followers see, its notification has a place among the next ones, whatever
+    /// else is planned.
+    static let followedNotice: TimeInterval = 28 * 24 * 3600
     /// How long before the coming race weekend its night sessions are worth a question.
     static let offerTime: TimeInterval = 7 * 24 * 3600
     /// When to ask on the evening before: this long before the person goes to bed, or later if that has passed.
@@ -34,10 +37,15 @@ public struct ReminderPlan: Equatable, Sendable {
     public internal(set) var alarms: [SessionAlarm] = []
     /// The alarms that have a yes, but that iOS does not take. A notification comes in their place, if it can.
     public internal(set) var unset: [SessionAlarm] = []
-    /// Whether each of those has its notification.
+    /// Whether each of those has its notification. One that waits for a place says so on its race's own screen.
     public var isUnsetNotified: Bool {
-        unset.allSatisfy { alarm in notifications.contains { $0.id == PlannedNotification.id(of: alarm.session) } }
+        unset.allSatisfy { alarm in
+            waiting.contains(alarm.session)
+                || notifications.contains { $0.id == PlannedNotification.id(of: alarm.session) }
+        }
     }
+    /// The races of a followed series whose notification iOS has no room for yet.
+    var waiting: Set<SessionReference> = []
 
     /// How long before each session its alarm rings, or would ring, in minutes.
     public internal(set) var alarmLeads: [SessionReference: Int] = [:]
@@ -258,11 +266,14 @@ struct ReminderPlanner {
 
     // MARK: The limit
 
-    /// Keeps the next ones. The last one says that it is the last, because nothing else would: others may be left out,
+    /// Keeps the next ones, but a race that only followers see gives way to the Grands Prix until it is close.
+    ///
+    /// The last one says that it is the last, because nothing else would: others may be left out,
     /// have no time yet, or be in a season that is not out yet.
     private mutating func keepWhatFits() {
         plan.notifications.sort { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
         plan.left = max(0, plan.notifications.count - ReminderPlan.limit)
+        giveWay()
         plan.notifications.removeLast(plan.left)
         guard let last = plan.notifications.lastIndex(where: { $0.kind == .session }) else { return }
         // Big races are asked for one by one. With nothing planned for the season, none has to follow them.
@@ -272,6 +283,36 @@ struct ReminderPlanner {
             plan.left > 0
             ? "\nThis is the last one planned. Open the app to get more."
             : "\nThis is the last one planned for now. Open the app from time to time, so that it can plan more."
+    }
+
+    /// Puts the races that only followers see behind the Grands Prix that would not fit.
+    ///
+    /// Such a race then needs another plan before it comes, and only opening the app is sure to make one. So it gives
+    /// way only if a notification in the weeks before it can say so, and keeps its place otherwise.
+    private mutating func giveWay() {
+        let followed = Set(bigRaces.filter(\.isForFollowersOnly).map(\.reference))
+        func isFollowed(_ notification: PlannedNotification) -> Bool {
+            notification.kind == .session && notification.marks.contains { followed.contains($0.session) }
+        }
+        guard plan.left > 0, !followed.isEmpty else { return }
+        var kept = Array(plan.notifications.prefix(ReminderPlan.limit))
+        var others = Array(plan.notifications.dropFirst(ReminderPlan.limit))
+        for race in kept.reversed() where isFollowed(race) {
+            let notice = race.fireDate.addingTimeInterval(-ReminderPlan.followedNotice)
+            // The first of those weeks, so that there is time to do it.
+            let before = kept.firstIndex { other in
+                other.kind == .session && !isFollowed(other) && other.fireDate >= notice
+                    && other.fireDate < race.fireDate
+            }
+            // Only the very next one may move up: a race between them would be passed over without a word.
+            guard notice > now, let before, let next = others.first, !isFollowed(next) else { continue }
+            kept[before].body += "\nOpen the app, so that it can plan the reminder for \(race.marks[0].session.race)."
+            kept.append(others.removeFirst())
+            kept.removeAll { $0.id == race.id }
+            others.append(race)
+        }
+        plan.waiting = Set(others.filter(isFollowed).flatMap(\.marks).map(\.session))
+        plan.notifications = kept + others
     }
 }
 

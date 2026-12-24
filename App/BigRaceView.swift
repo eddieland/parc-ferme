@@ -25,6 +25,30 @@ struct BigRaceRow: View {
     }
 }
 
+/// A race of a series that somebody follows, in the week of a Grand Prix. It has no countdown and no accent: the week
+/// belongs to the Grand Prix.
+struct SharedRaceRow: View {
+    let outlook: BigRaceOutlook
+
+    var body: some View {
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(outlook.race.name)
+                    .fontWeight(.semibold)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel("\(outlook.race.name), \(outlook.race.country)")
+                outlook.alsoWhen
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.subheadline)
+            .quiet()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            CountryFlag(outlook.race.country, height: 24)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// One big race: when it is, where, and the organiser's page that says so.
 struct BigRaceView: View {
     let race: BigRace
@@ -192,6 +216,10 @@ private struct ReminderSection: View {
         }
         if let time = reminders.plan?.notificationDate(for: race)?.ringText(before: start, in: reminders.timeZone) {
             return "Comes at \(time)."
+        }
+        if reminders.plan?.isWaiting(race) == true {
+            return
+                "iOS has no room for more notifications now. Open the app in the four weeks before the race to get it."
         }
         return nil
     }
