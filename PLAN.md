@@ -28,6 +28,7 @@ plan's, not GitHub's.
 | Look, part 3 | The car's sheet comes off as race day gets closer: five stages in every theme | Done |
 | Look, part 4 | A banner for each theme on the app's home screen | Done |
 | Look, part 5 | Drawn country flags beside the race's name | Done |
+| History | The final standings since 1950 as one file, and the script that makes it. Not in the app | The owner decides |
 | Checks | A strict compiler, SwiftLint, and one `make lint` for every file | Done |
 
 ## The next pull requests
@@ -80,6 +81,11 @@ As of 2026-12-23:
   says RB, Red Bull. Not known: what `round` says between a Sprint and its race.
 - **`date` and `time` are in UTC**, so the Las Vegas race has Sunday's date. What `date` means when `time` is missing is
   not documented.
+- **There is a download of the whole database,** as CSV, at `https://api.jolpi.ca/data/dumps/download/`. The free one is
+  at least 14 days old, and under the same terms.
+  ([docs](https://github.com/jolpica/jolpica-f1/blob/main/docs/database_dumps.md))
+- **Some of its old standings are wrong,** mostly constructors' points before 1978, and 1995 and 2000. No champion is.
+  [data/README.md](data/README.md) lists them.
 
 ## Decisions
 
@@ -303,6 +309,14 @@ mistakes that an agent could make here were planted, to see which tool finds whi
   not have offered the widget.
 - **Nothing checks** for dead code, for text that cannot be translated because it goes through a `String`, or for the
   privacy manifest that the App Store would ask for.
+
+From the standings since 1950, 2026-12-24. Defaults, unless marked as asked for by the owner.
+
+- **Asked for:** an export of every season's standings, from a download and not from thousands of requests, checked with
+  a second source, and with the final tables as one small file here. Whether that file stays is the owner's decision.
+- **The values are the source's,** also where they are probably wrong. What does not agree is listed, not corrected.
+- **The tables after every round are not in the repository:** 4.4 MB as CSV. The script makes them again.
+- **`make lint` tests the file,** in under a second. It needs no Swift, and the app's code does not know the file.
 
 From PR 6, 2026-12-23. Defaults, unless marked as asked for by the owner.
 

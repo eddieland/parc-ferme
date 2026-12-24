@@ -29,6 +29,8 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
 - `design`: original artwork at full quality, not built into the app. `design/CATALOGUE.md` shows what there is. To skip
   downloading it, clone with `--filter=blob:none --sparse`, then run
   `git sparse-checkout set --no-cone '/*' '!/design/'`.
+- `data`: past seasons' final standings, not built into the app, under their own licence. `scripts/export_standings.py`
+  makes them: never edit them by hand.
 - Themes: colours and names in `Theme.swift` in the package; the icons and the Lime cars are made by
   `design/recolor.py`, never by hand. `CarImage.swift` repaints the cars for the other themes.
 - Notifications and alarms: `Reminders` in the package decides what is pending, and `App/Reminders` passes it to iOS.

@@ -14,6 +14,9 @@ DerivedData/
 *.ipa
 *.dSYM
 
+# Python
+__pycache__/
+
 # Personal and signing files: this repository is public
 Config/Local.xcconfig
 *.mobileprovision

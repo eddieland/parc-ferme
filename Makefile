@@ -14,7 +14,7 @@ ZIZMOR := uvx zizmor==1.33.1
 
 # One target for each tool, so that `make lint` shows every tool's findings and not only the first one's.
 LINTS := lint-layout lint-swift lint-identity lint-markdown lint-editorconfig lint-workflows \
-	lint-workflow-security
+	lint-workflow-security lint-data
 
 .PHONY: tools project build test test-kit lint format $(LINTS)
 
@@ -63,6 +63,9 @@ lint-workflows:
 # Offline, so that it needs no GitHub token and gives the same answer on every machine.
 lint-workflow-security:
 	$(ZIZMOR) --offline --quiet .
+
+lint-data:
+	uv run --quiet scripts/test_standings.py
 
 format: .tools/installed ## Fix in place what can be fixed
 	$(SWIFTLINT) lint --fix --quiet
