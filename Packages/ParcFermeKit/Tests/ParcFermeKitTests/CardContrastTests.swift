@@ -28,12 +28,13 @@ struct CardContrastTests {
                 NextSession(
                     race: Self.weekend, session: Self.weekend.sessions[1], until: date("2030-05-03T14:45:00Z"))))
         func pixels(_ drawn: Theme) throws -> [Pixel] {
-            try self.pixels(
+            try ParcFermeKitTests.pixels(
                 of: NextSessionCard(outlook: outlook, theme: drawn, size: card.size)
                     .padding(16)
                     .frame(width: card.area.width, height: card.area.height)
                     .background { ThemeBackground(theme: theme, isForWeekend: card.size == .large) })
         }
+        let front = try pixels(theme)
         var found = 0
         // One at a time: the filled row is in the accent's colour too, and must not go with the text.
         for (color, bare) in [
@@ -42,43 +43,12 @@ struct CardContrastTests {
         ] {
             let expected = color.resolve(in: EnvironmentValues())
             // Only the pixels that a letter fills: its edges are a mix.
-            let behind = try zip(pixels(theme), pixels(bare)).filter { $0 != $1 && isClose($0, to: expected) }.map(\.1)
+            let behind = try zip(front, pixels(bare)).filter { $0 != $1 && isClose($0, to: expected) }.map(\.1)
             found += behind.count
             for pixel in Set(behind) { #expect(contrast(luminance(expected), luminance(pixel)) >= 4.5) }
         }
         #expect(found > 200)
     }
-
-    private typealias Pixel = SIMD4<UInt8>
-
-    private func pixels(of view: some View) throws -> [Pixel] {
-        let image = try #require(ImageRenderer(content: view).cgImage)
-        let (width, height) = (image.width, image.height)
-        let context = try #require(
-            unsafe CGContext(
-                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        let bytes = try unsafe #require(unsafe context.data).assumingMemoryBound(to: Pixel.self)
-        return (0..<width * height).map { unsafe bytes[$0] }
-    }
-
-    private func isClose(_ pixel: Pixel, to color: Color.Resolved) -> Bool {
-        zip([pixel.x, pixel.y, pixel.z], [color.red, color.green, color.blue])
-            .allSatisfy { abs(Float($0) - $1 * 255) <= 2 }
-    }
-
-    private func luminance(_ pixel: Pixel) -> Float {
-        luminance(
-            Color.Resolved(red: Float(pixel.x) / 255, green: Float(pixel.y) / 255, blue: Float(pixel.z) / 255))
-    }
-
-    private func luminance(_ color: Color.Resolved) -> Float {
-        0.2126 * color.linearRed + 0.7152 * color.linearGreen + 0.0722 * color.linearBlue
-    }
-
-    private func contrast(_ a: Float, _ b: Float) -> Float { (max(a, b) + 0.05) / (min(a, b) + 0.05) }
 }
 
 extension Theme {
