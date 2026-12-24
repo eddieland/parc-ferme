@@ -10,13 +10,7 @@ public struct ThemeStore {
     }
 
     /// The store in the App Group, or the bundle's own defaults in a build without that entitlement.
-    public static var shared: Self {
-        let identity = AppIdentity.current
-        guard identity.sharedContainerURL != nil, let defaults = UserDefaults(suiteName: identity.appGroupID) else {
-            return Self(defaults: .standard)
-        }
-        return Self(defaults: defaults)
-    }
+    public static var shared: Self { Self(defaults: AppIdentity.current.sharedDefaults) }
 
     /// The chosen theme, or Lime if the saved ID is not known.
     public var theme: Theme {

@@ -80,6 +80,8 @@ struct HomeView: View {
             season = SeasonStore.shared.season(at: .now)
             standings = Self.readStandings()
             hasWidget = (try? await WidgetCenter.shared.currentConfigurations().isEmpty) != true
+            // A favourite may have been chosen in a widget since the last time.
+            await WatchLink.shared.send()
             await reminders.sync()
             if await SeasonUpdater.live?.refresh() == true {
                 season = SeasonStore.shared.season(at: .now)

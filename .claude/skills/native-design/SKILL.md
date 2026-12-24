@@ -2,8 +2,8 @@
 name: native-design
 description: >-
   How a widget or an app screen in this repository must look and read, from Apple's published guidelines, with a
-  checklist to go through in the simulator. Use it before you add, change or review a widget, a SwiftUI screen, a theme
-  or anything with Liquid Glass.
+  checklist to go through in the simulator. Use it before you add, change or review a widget, a watch complication, a
+  SwiftUI screen, a theme or anything with Liquid Glass.
 ---
 
 # Native design
@@ -57,6 +57,27 @@ draw it yourself.
 - A filled shape turns into one flat colour, so its fill must be pale or its text disappears.
 - Pictures need `widgetAccentedRenderingMode`.
 
+## The watch
+
+A glance lasts a second or two, so a complication says one thing: what is next, and how long until then.
+
+1. **Every shape has its own view,** in `Complications.swift`. Only the wide one is shared with the Lock Screen. Round
+   is 42 points on the smallest watch against 72 there, so it has two lines and a countdown in one unit. Wide is 150 by
+   57.
+2. **Live text and curves.** A face bends the corner's label, and the inline shape too on many faces. There,
+   `Text(.currentDate, format:)` is not drawn, and it can take the whole label with it, without a warning. Use
+   `curvedHeadline`: a `Text(timerInterval:)`, and for days a plain text with a timeline entry at each midnight. Live
+   text does not bend as the corner's main content either, so the session's name goes there.
+3. **Faces decide the colour.** On most, each complication may keep its own; others tint everything. Mark the countdown
+   with `widgetAccentable()`, and use the theme only through `ComplicationColors`, which is nil on a tinted face.
+4. **On a face there is no background;** the text is on black. In the Smart Stack the same view has the
+   `containerBackground` behind it.
+5. **Always On needs no code** here: with the wrist down, the system dims the text and shows `12:33:––` for a timer.
+   Never fill a large area on a face.
+6. **Tests measure the shapes** at the sizes of the smallest and the largest watch: `ComplicationTests`. They run on the
+   Mac, which has no corner and no curves, so look at those two once on a real face if you change their text.
+7. **To reload,** the system allows about 40 to 70 updates a day for a widget that is often seen. Live text costs none.
+
 ## The app
 
 1. **Standard parts first:** `NavigationStack`, `List`, toolbars, sheets, system fonts and SF Symbols. They get Liquid
@@ -91,4 +112,10 @@ is really different. Four at most, and none of options you dropped.
 - [Materials](https://developer.apple.com/design/human-interface-guidelines/materials)
 - [Accented rendering and Liquid Glass in widgets](https://developer.apple.com/documentation/widgetkit/optimizing-your-widget-for-accented-rendering-mode-and-liquid-glass)
 - [Widget backgrounds](https://developer.apple.com/documentation/widgetkit/displaying-the-right-widget-background)
+- [Complications](https://developer.apple.com/design/human-interface-guidelines/complications)
+- [Designing for watchOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-watchos)
+- [Accessory widgets and complications](https://developer.apple.com/documentation/widgetkit/creating-accessory-widgets-and-watch-complications)
+- [The label of a complication](<https://developer.apple.com/documentation/swiftui/view/widgetlabel(label:)>)
+- [Keeping a widget up to date](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date)
+- [Always On](https://developer.apple.com/documentation/watchos-apps/designing-your-app-for-the-always-on-state)
 - [Adopting Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass)

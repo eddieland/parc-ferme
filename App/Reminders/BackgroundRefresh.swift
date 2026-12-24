@@ -32,6 +32,7 @@ enum BackgroundRefresh {
             WidgetCenter.shared.reloadAllTimelines()
         }
         if await fetch(.standings) { WidgetCenter.shared.reloadAllTimelines() }
+        await WatchLink.shared.send()
     }
 
     /// Asks the API, but does not wait longer than iOS allows: then this task is cancelled. The request goes on if it

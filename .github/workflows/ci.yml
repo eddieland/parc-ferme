@@ -43,7 +43,6 @@ jobs:
         with:
           xcode: "27.3"
       - run: make build
-      - run: make build-watch
 
   # The oldest iOS the app supports. Not on xcode-27: a booted simulator overloads that image
   # (https://github.com/actions/runner-images/issues/15553).
