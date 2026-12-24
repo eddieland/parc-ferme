@@ -34,7 +34,7 @@ public struct ThemeBackground: View {
             var area = size
             if isForWeekend {
                 // As in a wide card, but a little smaller, so that it starts to the right of the text.
-                area.width = size.width * 0.88
+                area.width = size.width * 0.84
                 area.height = area.width * ThemePattern.size.height / ThemePattern.size.width
                 fade(&context, size: size, from: (.black, Self.headerHeight * 0.8), to: (.clear, Self.headerHeight))
             } else if size.width < size.height * 1.5 {
