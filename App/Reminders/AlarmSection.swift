@@ -1,6 +1,21 @@
 import ParcFermeKit
 import SwiftUI
 
+/// The starts that have moved, until the person has read it.
+struct StartNewsSection: View {
+    @Environment(ReminderModel.self) private var reminders
+
+    var body: some View {
+        if let news = reminders.plan?.news, !news.isEmpty {
+            Section("The schedule has changed") {
+                ForEach(news) { news in
+                    NoteRow(title: news.title, text: news.text, name: news.title) { reminders.dismiss(news) }
+                }
+            }
+        }
+    }
+}
+
 /// What there is to say about alarms now, above the season: what the app changed by itself, and the sessions at night
 /// of the coming race weekend. It takes no space at any other time.
 struct AlarmSection: View {
@@ -10,7 +25,11 @@ struct AlarmSection: View {
         if let plan = reminders.plan {
             if !plan.changes.isEmpty {
                 Section("Your alarms have changed") {
-                    ForEach(plan.changes) { ChangeRow(change: $0) }
+                    ForEach(plan.changes) { change in
+                        NoteRow(title: change.title, text: change.text, name: change.name) {
+                            reminders.dismiss(change)
+                        }
+                    }
                 }
             }
             let nights = plan.comingNights.filter { $0.answer != .declined }
@@ -32,20 +51,23 @@ struct AlarmSection: View {
     }
 }
 
-private struct ChangeRow: View {
-    let change: AlarmChange
-
-    @Environment(ReminderModel.self) private var reminders
+/// Something to read once.
+private struct NoteRow: View {
+    let title: String
+    let text: String
+    /// What it is about, for VoiceOver.
+    let name: String
+    let dismiss: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(change.title)
+            Text(title)
                 .font(.headline)
-            Text(change.text)
+            Text(text)
                 .font(.subheadline)
-            Button("OK") { reminders.dismiss(change) }
+            Button("OK", action: dismiss)
                 .buttonStyle(.bordered)
-                .accessibilityLabel("OK, \(change.name)")
+                .accessibilityLabel("OK, \(name)")
         }
     }
 }
