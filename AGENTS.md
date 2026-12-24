@@ -81,10 +81,12 @@ One after the other: two `make` commands at once clash over the project file.
   change can only be seen there: a new screen, a widget's look, permissions. No long random runs, and no several rounds.
   Say in it what changed, what you checked and what you could not.
 - CI does those three on a pull request, and runs `make test` in a simulator only on `main`. For a change that needs it
-  before the merge, start it by hand: `gh workflow run ci.yml --ref <branch>`. Before a merge, nothing else checks:
+  before the merge, start it by hand, `gh workflow run ci.yml --ref <branch>`, and wait for that run too: the pull
+  request's own `ci-passed` leaves the simulator out. Without it, nothing checks before a merge:
   - text in the iPhone's own type and in larger sizes, which the Mac does not draw, and the flag in the calendar widget;
   - that the app starts, reaches its App Group and finds its bundled calendar;
-  - that Xcode 26.6 can build it, and any code in `#if DEBUG` or in `AppTests`.
+  - that the package's tests pass on iOS, and that Xcode 26.6 can build them and the app;
+  - code in `#if DEBUG`, in `AppTests`, and in the tests' `#if` for iOS.
 - If the last run on `main` is red, the next session fixes that first, before its own work.
 - A pull request that changes the look carries a before and an after, in one theme on one iPhone, and one more picture
   only for a state that is really different: four at most. The tests that draw and measure the cards cover the other

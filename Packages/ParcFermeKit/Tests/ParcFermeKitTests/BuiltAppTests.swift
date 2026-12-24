@@ -3,15 +3,15 @@ import Testing
 
 @testable import ParcFermeKit
 
+/// Nil in a simulator, and before the first build.
+private let builtApp: URL? = ProcessInfo.processInfo.environment["BUILT_APP"]
+    .map { URL(filePath: $0) }
+    .flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
+
 /// Reads the property lists of the app that `make build` made, and of the widgets and the watch app inside it, where a
 /// mistake in the project files would show. `make test-kit` says where that app is.
-@Suite(.enabled(if: BuiltAppTests.folder != nil, "There is no built app: run `make build` first."))
+@Suite(.enabled(if: builtApp != nil, "There is no built app: run `make build` first."))
 struct BuiltAppTests {
-    /// Nil in a simulator, and before the first build.
-    static let folder: URL? = ProcessInfo.processInfo.environment["BUILT_APP"]
-        .map { URL(filePath: $0) }
-        .flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
-
     private static let widgetExtension = "com.apple.widgetkit-extension"
 
     let app: [String: Any]
@@ -69,7 +69,7 @@ struct BuiltAppTests {
     }
 
     private static func info(of bundle: String) throws -> [String: Any] {
-        let file = try #require(folder).appending(path: bundle).appending(path: "Info.plist")
+        let file = try #require(builtApp).appending(path: bundle).appending(path: "Info.plist")
         let list = try PropertyListSerialization.propertyList(from: Data(contentsOf: file), format: nil)
         return try #require(list as? [String: Any])
     }
