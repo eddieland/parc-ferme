@@ -48,6 +48,10 @@ The owner's picks, 2026-12-24, in this order:
 3. **The result under the sheet.**
 4. **Then nothing new** until after the fourth race of the season, on 11 April 2027.
 
+**A proposal that waits for the owner:** following whole series besides Formula 1, the World Endurance Championship
+first, in [docs/more-series.md](docs/more-series.md). Nothing of it is decided. Do not build it before the owner has
+answered its questions.
+
 ## Rules for all of them
 
 - Countdowns use system-updating date text, not frequent timeline reloads.
