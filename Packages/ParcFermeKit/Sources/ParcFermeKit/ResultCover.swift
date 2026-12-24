@@ -307,10 +307,11 @@ extension SeasonStore {
         }
     }
 
-    /// Lifts what was lifted on the other device. Returns whether that is news here.
+    /// Lifts what was lifted on the other device. Returns whether that is news here. If the clock there is fast, it
+    /// must not take the place of what is lifted here.
     @discardableResult
-    public func lift(_ results: LiftedResults) throws -> Bool {
-        try changeShownResults { $0.lifted.add(results) }
+    public func lift(_ results: LiftedResults, at now: Date) throws -> Bool {
+        try changeShownResults { $0.lifted.add(results.known(at: now)) }
     }
 
     /// What the iPhone tells the watch: all that it may show itself. The switch stays here, or a watch out of reach

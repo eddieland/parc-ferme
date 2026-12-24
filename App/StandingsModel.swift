@@ -29,7 +29,7 @@ final class StandingsModel {
     }
 
     /// Lifts what was lifted on the watch.
-    func lift(_ results: LiftedResults) { change { try SeasonStore.shared.lift(results) } }
+    func lift(_ results: LiftedResults) { change { try SeasonStore.shared.lift(results, at: .now) } }
 
     func setShowsResults(_ shows: Bool) { change { try SeasonStore.shared.setShowsResults(shows) } }
 

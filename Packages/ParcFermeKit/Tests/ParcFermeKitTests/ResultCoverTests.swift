@@ -157,14 +157,15 @@ struct ResultCoverTests {
         try await seeFirst()
         // Another race at the same track, which this device does not know under that name.
         let other = SessionReference(year: 2030, race: "Other Grand Prix", circuitID: "second", kind: .race)
-        try device.store.lift(
-            LiftedResults(sessions: [LiftedResult(session: other, until: date("2030-05-05T13:00:00Z"))]))
+        let later = date("2030-05-05T13:00:00Z")
+        try device.store.lift(LiftedResults(sessions: [LiftedResult(session: other, until: later)]), at: later)
         let before = Shown(device)
         await fetch("2030-05-05T13:00:00Z", 2, afterSecond)
         #expect(Shown(device).looksLike(before) && Shown(device).title == "2 results, up to Second GP")
         // The same race under a longer name.
         let renamed = SessionReference(year: 2030, race: "Second Grand Prix in Town", circuitID: "x", kind: .race)
-        try device.store.lift(LiftedResults(sessions: [LiftedResult(session: renamed, until: device.now)]))
+        try device.store.lift(
+            LiftedResults(sessions: [LiftedResult(session: renamed, until: device.now)]), at: device.now)
         #expect(Shown(device).title == "Sprint, Second GP")
     }
 
@@ -309,7 +310,7 @@ struct ResultCoverTests {
     private func tell(_ device: Device, _ results: LiftedResults) throws {
         let received = try #require(LiftedResults(message: results.message))
         #expect(received == results)
-        try device.store.lift(received)
+        try device.store.lift(received, at: device.now)
     }
 
     @Test func theWatchCoversByItselfAndOnlyALiftedCoverTravels() async throws {

@@ -40,7 +40,7 @@ final class PhoneLink: NSObject {
     }
 
     private func receive(_ results: LiftedResults) {
-        if (try? SeasonStore.shared.lift(results)) == true { showLifted() }
+        if (try? SeasonStore.shared.lift(results, at: .now)) == true { showLifted() }
     }
 
     private func showLifted() {

@@ -76,7 +76,7 @@ struct ResultCoverDoubtTests {
         #expect(outlook(device).cover == nil && outlook(device).rows.first?.name == "One")
         try device.store.setShowsResults(false)
         await fetch("2030-10-06T13:00:00Z", 3, afterThird, on: device)
-        try device.store.lift(told)
+        try device.store.lift(told, at: device.now)
         #expect(title(device) == "Second GP")
         #expect(outlook(device).label?.round == 2 && outlook(device).rows.first?.name == "One")
         try lift(on: device)
@@ -128,7 +128,7 @@ struct ResultCoverDoubtTests {
         }
         // Nor does it on another device, whose clock is right.
         device.now = date("2030-05-05T13:00:00Z")
-        try device.store.lift(told)
+        try device.store.lift(told, at: device.now)
         #expect(title(device) == "Second GP" && outlook(device).label?.round == 1)
     }
 
@@ -160,7 +160,7 @@ struct ResultCoverDoubtTests {
         }
         try lift(on: device)
         let message = device.store.liftedResults(at: device.now).message
-        try watch.store.lift(#require(LiftedResults(message: message)))
+        try watch.store.lift(#require(LiftedResults(message: message)), at: watch.now)
         for device in [device, watch] {
             await fetchCalendar("2030-05-19T00:00:00Z", [first, third, secondLater, last], on: device)
             #expect(outlook(device).cover == nil && outlook(device).rows.first?.name == "Two")
