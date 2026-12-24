@@ -77,6 +77,10 @@ struct ComplicationTests {
                     .environment(\.isLuminanceReduced, isDimmed)
                 #expect(try !isTruncated(view, in: size.area), "\(kind), always on: \(isDimmed)")
                 try expectInside(view, size, "\(kind), always on: \(isDimmed)")
+                // After the season the round shape has only a symbol.
+                if state != .seasonOver || size.shape != .circular {
+                    try expectLegible(view, size, "\(kind), always on: \(isDimmed)")
+                }
             }
         }
     }
@@ -109,6 +113,7 @@ struct ComplicationTests {
                     now: .now, championship: championship, label: label, fetchedAt: nil, rows: rows), colors: nil)
             #expect(try !isTruncated(view, in: size.area))
             try expectInside(view, size, "\(championship)")
+            try expectLegible(view, size, "\(championship)")
         }
     }
 
@@ -126,6 +131,12 @@ struct ComplicationTests {
     }
 
     // MARK: Measuring
+
+    /// 12 points is Apple's minimum on the watch.
+    private func expectLegible(_ view: some View, _ size: Size, _ comment: Comment) throws {
+        let lowest = try #require(try lowestLine(of: view, in: size.area), comment)
+        #expect(try lowest >= lineHeight(of: 12), comment)
+    }
 
     /// Nothing reaches out of the shape. A round one also loses its corners.
     private func expectInside(_ view: some View, _ size: Size, _ comment: Comment) throws {

@@ -8,6 +8,8 @@ public struct StandingsOutlook: Equatable, Sendable {
         public let round: Int
         /// Whether the season is over and every result is in.
         public let isFinal: Bool
+        /// Whether the table is invented, for the widget gallery.
+        public var isExample = false
     }
 
     public struct Row: Equatable, Identifiable, Sendable {
@@ -59,8 +61,17 @@ public struct StandingsChoice: Equatable, Identifiable, Sendable {
 
 extension SeasonStore {
     /// What to show at this moment. It never uses the network.
-    public func standings(_ championship: Championship, at now: Date, favourite: String? = nil) -> StandingsOutlook {
-        let known = knownStandings(at: now)
+    ///
+    /// The favourite is the ID of a row that always shows. A preview, in the widget gallery, has to show what the
+    /// widget looks like: before the first fetch it takes invented ones.
+    public func standings(
+        _ championship: Championship, at now: Date, favourite: String? = nil, isPreview: Bool = false
+    ) -> StandingsOutlook {
+        var known = knownStandings(at: now)
+        let isExample = known.isEmpty && isPreview
+        if isExample {
+            known = [StandingsRecord(standings: .sample(year: Day(now, in: .gmt).year), fetchedAt: now, changedAt: now)]
+        }
         guard let record = known.first else {
             return StandingsOutlook(now: now, championship: championship, label: nil, fetchedAt: nil, rows: [])
         }
@@ -82,7 +93,7 @@ extension SeasonStore {
             now: now, championship: championship,
             label: StandingsOutlook.Label(
                 year: record.standings.year, round: record.standings.round,
-                isFinal: seasons(around: now).isFinal(record, at: now)),
+                isFinal: seasons(around: now).isFinal(record, at: now), isExample: isExample),
             fetchedAt: record.fetchedAt, rows: rows)
     }
 

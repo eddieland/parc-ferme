@@ -25,8 +25,7 @@ struct BigRaceText: View {
                 .monospacedDigit()
                 // "23h 47m" where "23 hr, 47 min" does not fit, before the text gets smaller.
                 .textVariant(.sizeDependent)
-                .foregroundStyle(accent)
-                .widgetAccentable()
+                .painted(accent)
             if isWide {
                 ViewThatFits(in: .horizontal) {
                     Text("\(bigRace.race.locality), \(bigRace.race.country)")
@@ -132,6 +131,8 @@ struct BigRaceCircular: View {
                         .font(.system(size: 17 * scale, weight: .bold))
                         .monospacedDigit()
                         .textVariant(.sizeDependent)
+                        // Live text fills the width.
+                        .multilineTextAlignment(.center)
                         .accented(accent)
                         .widgetAccentable()
                         .padding(.horizontal, 2 * scale)

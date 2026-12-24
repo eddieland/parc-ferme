@@ -171,6 +171,7 @@ From the flags (Look, part 5), 2026-12-23.
 From PR 4, part 2, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
 - **Asked for:** the banner stands for the next race on top of the list, so there is no second countdown.
+- **While a session is on, the banner's small line says so,** in the widgets' words. The large line is the theme's.
 - **The list starts with the race that is next.** Races that are over have a section of their own below, the latest
   first, with only a name and dates. So the list opens at now without scrolling by itself.
 - **One rule for the night:** `nightName` gives "Saturday night" for a time before 5 AM. `nightText` uses it, and so do
@@ -235,6 +236,8 @@ From PR 5, 2026-12-24. Defaults, unless marked as asked for by the owner.
 
 - **Asked for:** one widget for both tables, with a favourite whose row always shows, the last season's final standings
   until the new season has a result, clearly labelled, and a simple screen in the app.
+- **In the widget gallery,** before the first fetch, invented names and points, on both devices: the API's data is not
+  part of the app. Everywhere else it says "Nothing fetched yet".
 - **When it asks:** an hour after the usual end of a race or a Sprint, then every 3 hours on the first day and every 12
   until the result is there, for 4 days. Two days after the session it looks once more, for a correction, and after the
   race of a Sprint weekend also after 12 hours. Without any result of the season it goes on every 12 hours. At no other
@@ -414,6 +417,9 @@ From the two PRs of step 7, 2026-12-23. Defaults, unless marked as asked for by 
 - **Two standings complications,** drivers and constructors, because there is no setting to choose with.
 - **Asked for, in the app:** three short screens and no more. They are pages, one below the other: the next session with
   the car, in the theme's colours, then the weekend and the standings as lists on black, with the theme's tint.
+  In Always On the first page is light text on black as well, because a dimmed field still lights the whole screen.
+- **Text on the watch has 12 points or more,** Apple's minimum there, at the usual text size and above. Words get
+  shorter first. The corner complication and those of a big race can be smaller.
 - **The standings show four rows** of each table, with the favourite, and open in full from there. A tap on a standings
   complication opens that table, and any other complication the next session.
 - **The weekend has no track time.** The iPhone app has it.
@@ -427,7 +433,7 @@ From the two PRs of step 7, 2026-12-23. Defaults, unless marked as asked for by 
   time. Only sessions with a published time count.
 - **`make build` covers the watch too,** so `make build-watch` is gone.
 - **Not seen yet on a real watch:** the largest size, whose measures are taken from Apple's guidelines, how promptly the
-  system reloads, and the Smart Stack.
+  system reloads, the Smart Stack, and how bright Always On is.
 
 For the reminders:
 
@@ -494,8 +500,26 @@ From the big ones, part 2, 2026-12-24. Defaults, unless marked as asked for by t
   ([design/README.md](design/README.md)).
 - **What only a phone can show.** The owner has run the app on an iPhone. Still to be seen there: StandBy, travel to
   another time zone, how promptly iOS reloads the widgets, and whether they stay within its limits on memory and time.
+  So are notifications and alarms, because the iOS 27.2 simulator never answered about them: the question for
+  permission, a notification and an alarm that arrive, the first tap on "Set alarm" (it showed nothing there), and
+  whether "Turn on in iOS Settings" opens the right page. The countdown's colour and movement are in the notes for a new
+  widget, and what a watch has to show is under "The Apple Watch".
 - **The minimum is still iOS 26,** which no longer matters (asked for, 2026-12-24). Raising it to iOS 27 is a step of
   its own, because CI runs the tests on iOS 26.5.
+
+## Seen by a new user
+
+Someone who did not know the app used it for a race week in the simulator (2026-12-24). What got in the way most is
+fixed. Still open, the most bothersome first:
+
+- A tap on the banner does nothing, though it is about a race.
+- VoiceOver reads the pickers for the waking hours as "From" and "To", without saying of what.
+- In a far time zone the app says "Sunday night" for a session after midnight, and the widgets do not.
+- With notifications off, nothing says that the switches for the sessions still choose which ones can have an alarm.
+- A session that is on is "Now" in one place and "Under way" in another.
+- The wide standings shape, on the Lock Screen and the watch, drops the words "Drivers" and "Constructors" where they do
+  not fit.
+- In the largest text the large standings widget has no room for every team, and does not say that there are more.
 
 ## Notes for the watch app
 
@@ -512,6 +536,8 @@ From the big ones, part 2, 2026-12-24. Defaults, unless marked as asked for by t
 - **`HomeView` stores the moment that its screens show** and passes it down. Do not read `.now` in the body of a
   `TimelineView` that has another one inside: each pass gives the inner one a new schedule, which starts the next pass,
   and the app hangs on a white screen.
+- **Fetching and the reminders start apart.** iOS can take long to answer about notifications, and in a clean iOS 27.2
+  simulator it never does. What needs that answer must not hold up the rest.
 
 ## Notes for a new widget
 
@@ -532,9 +558,11 @@ From the big ones, part 2, 2026-12-24. Defaults, unless marked as asked for by t
   long wait in the App Group's `Library/Application Support/Season`, then install the app again: that reloads the
   widgets. Boot the simulator with `SIMCTL_CHILD_TZ=Europe/London xcrun simctl boot <id>`, so that the Home Screen does
   not show your own time zone.
-- **Check countdowns on iOS 26.5.** In the iOS 27.2 simulator every live text in a widget stands still while the page
-  stays on screen, Apple's own timer too. The Lock Screen gives text styles other sizes than an app does, so look at the
-  real thing there and do not trust a rendered picture.
+- **A countdown is painted** (`painted(_:)`), because the system sometimes drew it black. That was seen and fixed in the
+  iOS 27.2 simulator only; whether an iPhone keeps the colour too is still to be seen.
+- **Look at a moving countdown on a phone.** In the iOS 27.2 simulator every live text in a widget stands still while
+  the page stays on screen, Apple's own timer too. The Lock Screen gives text styles other sizes than an app does, so
+  look at the real thing there and do not trust a rendered picture.
 
 ## Notes for a widget's look
 

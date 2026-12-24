@@ -8,6 +8,8 @@ final class ReminderModel {
     private(set) var settings = ReminderSettings()
     /// Nil until the first sync, and until the next one after notifications are turned on or off.
     private(set) var plan: ReminderPlan?
+    /// Whether the last sync failed, so that waiting for a plan does not help.
+    private(set) var isUnplanned = false
     /// Nil until the first sync.
     private(set) var permission: ReminderPermission?
     private(set) var alarmPermission = ReminderPermission.notAsked
@@ -155,7 +157,9 @@ final class ReminderModel {
                     season: season, now: .now, timeZone: timeZone,
                     isOpen: UIApplication.shared.applicationState == .active, dismissed: dismissed)
             self.dismissed.subtract(dismissed)
+            isUnplanned = false
         } catch {
+            isUnplanned = true
             log.error("The reminders were not planned: \(error)")
         }
         permission = await system.notifications.permission()

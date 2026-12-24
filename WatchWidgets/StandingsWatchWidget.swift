@@ -41,18 +41,18 @@ struct StandingsWatchEntry: TimelineEntry {
 struct StandingsWatchProvider: TimelineProvider {
     let championship: Championship
 
-    private var entry: StandingsWatchEntry {
+    private func entry(isPreview: Bool = false) -> StandingsWatchEntry {
         let choices = PhoneChoicesStore.shared.choices
         return StandingsWatchEntry(
             outlook: SeasonStore.shared.standings(
-                championship, at: .now, favourite: choices.favourites[championship]),
+                championship, at: .now, favourite: choices.favourites[championship], isPreview: isPreview),
             theme: choices.theme)
     }
 
-    func placeholder(in _: Context) -> StandingsWatchEntry { entry }
+    func placeholder(in context: Context) -> StandingsWatchEntry { entry(isPreview: context.isPreview) }
 
-    func getSnapshot(in _: Context, completion: @escaping @Sendable (StandingsWatchEntry) -> Void) {
-        completion(entry)
+    func getSnapshot(in context: Context, completion: @escaping @Sendable (StandingsWatchEntry) -> Void) {
+        completion(entry(isPreview: context.isPreview))
     }
 
     /// One entry: the standings change only with new data. The calendar comes first, because it says when that is.
@@ -61,7 +61,7 @@ struct StandingsWatchProvider: TimelineProvider {
             await SeasonUpdater.refreshCalendar()
             await SeasonUpdater.widgets.refresh(.standings)
             completion(
-                Timeline(entries: [entry], policy: .after(SeasonStore.shared.nextStandingsFetch(after: .now))))
+                Timeline(entries: [entry()], policy: .after(SeasonStore.shared.nextStandingsFetch(after: .now))))
         }
     }
 }

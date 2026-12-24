@@ -341,6 +341,17 @@ struct StandingsOutlookTests {
         #expect(rows.filter(\.isFavourite).map(\.id) == [favourite].compactMap(\.self))
     }
 
+    /// The gallery has to show what the widget looks like, but not as a season's results, and never instead of them.
+    @Test(arguments: [Championship.drivers, .constructors])
+    func thePreviewIsNeverEmpty(championship: Championship) {
+        let preview = store([:]).standings(championship, at: now, isPreview: true)
+        #expect(preview.label.map { String(localized: $0.text) } == "Example")
+        #expect(preview.rows.count == (championship == .drivers ? 22 : 11))
+        #expect(preview.rows.first?.position == 1)
+        let real = store([2029: ten])
+        #expect(real.standings(championship, at: now, isPreview: true) == real.standings(championship, at: now))
+    }
+
     @Test func aFavouriteWithoutAResultThisSeasonShowsWithoutPoints() throws {
         let store = store([2029: ten, 2030: Array(ten.prefix(6))])
         let later = date("2030-03-11T00:00:00Z")

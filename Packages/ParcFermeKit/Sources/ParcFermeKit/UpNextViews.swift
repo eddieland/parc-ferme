@@ -141,6 +141,7 @@ public struct WatchUpNext: View {
     let theme: Theme
 
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.isLuminanceReduced) private var isDimmed
 
     public init(upNext: UpNext, theme: Theme) {
         self.upNext = upNext
@@ -154,7 +155,7 @@ public struct WatchUpNext: View {
                 VStack(alignment: .leading, spacing: 0) {
                     text(bigRace).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
-                    CarBelow(theme: theme, stage: upNext.session.stage, height: 44)
+                    CarBelow(theme: theme, stage: upNext.session.stage, hasBackground: !isDimmed, height: 44)
                 }
                 // It does not scroll, so very large text is as large as the screen allows.
                 ForEach(DynamicTypeSize.allCases.filter { $0 <= textSize }.reversed(), id: \.self) { size in
@@ -163,7 +164,7 @@ public struct WatchUpNext: View {
                         .dynamicTypeSize(size)
                 }
             }
-            .foregroundStyle(theme.text)
+            .foregroundStyle(isDimmed ? .primary : theme.text)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .environment(\.timeZone, bigRace.timeZone)
         } else {
@@ -173,9 +174,10 @@ public struct WatchUpNext: View {
 
     private func text(_ bigRace: BigRaceOutlook) -> some View {
         BigRaceText(
-            bigRace: bigRace, grandPrix: upNext.session, accent: theme.accent, headlineFont: .title3.bold(),
+            bigRace: bigRace, grandPrix: upNext.session,
+            accent: isDimmed ? theme.tint(for: .dark) : theme.accent, headlineFont: .title3.bold(),
             progressFont: .title3.bold()
         )
-        .liftedOffPattern(of: theme)
+        .liftedOffPattern(of: isDimmed ? nil : theme)
     }
 }

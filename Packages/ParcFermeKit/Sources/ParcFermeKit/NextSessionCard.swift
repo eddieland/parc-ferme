@@ -1,5 +1,4 @@
 import SwiftUI
-import WidgetKit
 
 /// What the next-session widgets on the Home Screen show, without the background. The app previews the widget with it.
 public struct NextSessionCard: View {
@@ -71,8 +70,7 @@ public struct NextSessionCard: View {
                 .font(.headline)
             headline
                 .monospacedDigit()
-                .foregroundStyle(hasBackground ? theme.accent : .primary)
-                .widgetAccentable()
+                .painted(hasBackground ? theme.accent : .primary)
             if let race = outlook.session?.race {
                 raceName(race)
             }

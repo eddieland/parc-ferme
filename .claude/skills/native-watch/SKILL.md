@@ -53,7 +53,10 @@ widget of its own, in the wide shape.
 5. **Inline.** The face takes only `Text` and `Image` from it and draws them its own way. It has one tap target. Put the
    words that matter first, because some faces have little room.
 6. **Aim for 12 pt or more,** after shrinking. That is Apple's general minimum on the watch, against 11 pt on the
-   iPhone. Leave something out before you shrink. The corner is the exception: Apple's own default there is 10 to 12 pt.
+   iPhone. Leave something out before you shrink: "AMR" for "Aston Martin", or a race without its "GP". In
+   the app, large text wraps instead: it cannot shrink enough, and a time that ends in "…" is lost. The tests measure
+   the round and the wide shape and the app's pages at the usual text size, to within a point. The corner is the
+   exception: Apple's own default there is 10 to 12 pt.
 7. **Sizes grow with the watch.** Apple prefers text styles. The wide and the round complication have fixed sizes that
    grow with the shape, because the shape is all that they can fill **(ours)**. The corner has one size everywhere. The
    app's screens use text styles.
@@ -62,7 +65,8 @@ widget of its own, in the wide shape.
    an estimate **(ours)**.
 9. **A tap opens the thing it shows:** the next session, or that table. Not only the app.
 10. **Placeholder and gallery preview** show real data, with no network and no wait: for the next session, from the
-    bundled calendar.
+    bundled calendar. The standings have none before the first fetch, so the gallery then shows invented names
+    (`isPreview: true`), and no other place does.
 
 ## Colour on a face and in the Smart Stack
 
@@ -77,10 +81,10 @@ The same view appears in three ways, and only one of them has a background.
 1. **Take colours only from `ComplicationColors`,** which chooses the row, and is nil where the system tints. Theme
    colours on a face are an exception to native-design, which keeps them off the Lock Screen **(ours)**. Colour is never
    the only sign of something, because many people tint every complication.
-2. **`widgetAccentable()` shows more here.** On the iPhone both groups are white. On most faces the accented one takes
-   the face's colour. X-Large does the opposite, and some faces colour both. So mark one thing, and let it read well
-   either way: the countdown, or the favourite in the standings. In the corner it is the session's name, because the
-   countdown is in the label.
+2. **`widgetAccentable()` shows more here.** On the iPhone both groups are white, or the accented one is a little
+   fainter. On most faces it takes the face's colour. X-Large does the opposite, and some faces colour both. So mark one
+   thing, and let it read well either way: the countdown, or the favourite in the standings. In the corner it is the
+   session's name, because the countdown is in the label.
 3. **Pictures lose their colours** on a tinted face: watchOS ignores `.fullColor`. So no car or team colour is
    needed to understand a complication. No flags on the watch at all **(ours, asked for)**.
 4. **In the Smart Stack, use the theme's field.** Apple asks for a background that people recognise, and black is only
@@ -150,12 +154,15 @@ This holds for complications too. They need no code for it here: the system dims
 timer.
 
 1. **The layout stays the same.** What remains does not move. Seconds, pictures and large fills may go.
-2. **Dim what is not the answer** with `isLuminanceReduced`: large fills become dark or an outline, and the countdown
-   stays bright.
-3. **Seconds may stop.** The app then gets about one update a minute, so the countdown has to be right without them.
+2. **Take the field away** with `isLuminanceReduced`. The system only dims it to a bit over half, so an orange page
+   still lights the whole screen, and dark text on it is hard to read. The first page is light text on black there, with
+   the countdown in the theme's tint.
+3. **Set the colour of live text on the `Text` itself,** before any other modifier. `Text(.currentDate, format:)` keeps
+   a colour that comes from around it when that one changes, so the countdown stayed dark on the black page.
+4. **Seconds may stop.** The app then gets about one update a minute, so the countdown has to be right without them.
    Use `Text` that the system keeps up to date, or `TimelineView(.everyMinute)` or `.explicit` with the time from its
    context, never `.now`: the system asks for views up to 5 minutes ahead.
-4. **Nothing here is private,** so nothing is hidden.
+5. **Nothing here is private,** so nothing is hidden.
 
 ## Alarms and notifications
 
@@ -166,20 +173,12 @@ look is brief.
 ## Left to refine
 
 The app and its complications are built. `PLAN.md` has the decisions, under "The Apple Watch": keep what was asked for.
-Compared with Apple's guidance, from reading the code and not on a watch, these are left. The first matters most.
+Compared with Apple's guidance, from reading the code and not on a watch, these are left.
 
-1. **Text under 12 pt on the smallest watch.** The round shape's name is 11 pt and may shrink to 80%, and
-   that of a big race 10 pt and 70%. In the wide
-   shapes, lines of 14 and 15 pt may shrink to 60%, and team names from 17 to 10. The app's screens may shrink to 60%
-   too, also their footnotes. The tests only check that nothing is cut off: let them also measure how far a text shrinks
-   with the longest names, and shorten words before type.
-2. **The first page in Always On.** Its field fills the screen. Apple suggests to take away large areas of colour with
-   `isLuminanceReduced`, most of all the light ones: Tangerine, Blueberry and Workshop. Look first at what the system's
-   dimming does.
-3. **The standings in the gallery** say "Nothing fetched yet" before the first fetch. A preview has to show what the
-   widget looks like.
-4. **The top of Infograph** has room for the race along the dial, with `showsWidgetLabel`.
-5. **The icon,** a question for the owner. The watch cuts it to a circle, where the car and the painted name only just
+1. **Text under 12 pt for big races.** In the round shape the name is 10 pt and may shrink to 70%, because "Bathurst"
+   is too wide for more: it needs shorter names. The wide shape's 14 pt lines may shrink to 75%.
+2. **The top of Infograph** has room for the race along the dial, with `showsWidgetLabel`.
+3. **The icon,** a question for the owner. The watch cuts it to a circle, where the car and the painted name only just
    fit, off the middle. Apple wants the subject in the middle and no unneeded words. The car alone would be clearer,
    made by `design/recolor.py`.
 
@@ -199,7 +198,8 @@ look at those on a face. Then look at everything on the **smallest (40 mm)** and
 - [ ] The other states: no start time, under way, season over, and nothing fetched yet.
 - [ ] Full colour and a tinted face. In the Smart Stack and on the first page: Lime, and a light field such as
   Workshop.
-- [ ] Always On, with the button in the simulator's bar. Does anything move? Is the countdown still right?
+- [ ] Always On, with the button in the simulator's bar or its lock button, in a light and a dark theme. Does anything
+      move? Is the countdown still right?
 - [ ] The app with the Crown alone, then with touch alone, then at the largest text size.
 - [ ] A tap on each complication opens what it shows, also when the app was closed.
 - [ ] VoiceOver says each complication as one sentence.
