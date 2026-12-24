@@ -2,7 +2,8 @@ import ParcFermeKit
 import WatchConnectivity
 import WidgetKit
 
-/// Sends the theme and the other choices to the watch app, if there is one. The watch fetches everything else itself.
+/// Sends the theme and the other choices to the watch app, if there is one, and when the calendar last changed. The
+/// watch fetches everything else itself.
 @MainActor
 final class WatchLink: NSObject {
     static let shared = WatchLink()
@@ -24,8 +25,10 @@ final class WatchLink: NSObject {
         // The time makes each message a new one: the system drops one that equals the last, but a watch app that was
         // installed again has not seen that.
         let choices = PhoneChoices(
-            theme: ThemeStore.shared.theme, favourites: favourites, showsBigRaces: BigRaceStore.shared.isOn)
-        var message: [String: Any] = choices.message
+            theme: ThemeStore.shared.theme, favourites: favourites, showsBigRaces: BigRaceStore.shared.isOn,
+            sessions: try? SeasonStore.shared.choices.choices(),
+            calendarChange: SeasonStore.shared.lastCalendarChange(at: .now))
+        var message = choices.message
         message["sent"] = Date.now
         // It fails only without a watch app. The next launch sends them again.
         try? WCSession.default.updateApplicationContext(message)

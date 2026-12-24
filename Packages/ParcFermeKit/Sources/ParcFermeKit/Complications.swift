@@ -120,7 +120,7 @@ private struct CircularComplication: View {
                         Text(session.session.kind.shortName)
                             .font(.system(size: 12 * scale, weight: .semibold))
                             .minimumScaleFactor(1)
-                            .accessibilityLabel(outlook.title)
+                            .accessibilityLabel(outlook.spokenTitle)
                         outlook.briefHeadline
                             .font(.system(size: 17 * scale, weight: .bold))
                             .monospacedDigit()
@@ -159,7 +159,7 @@ private struct CornerComplication: View {
         if let session = outlook.session {
             Text(session.session.kind.shortName)
                 .font(.system(size: 20, weight: .semibold, design: .rounded))
-                .accessibilityLabel(outlook.title)
+                .accessibilityLabel(outlook.spokenTitle)
                 .widgetAccentable()
                 .inCorner { outlook.curvedHeadline.foregroundStyle(accent ?? .primary) }
         } else {
@@ -180,10 +180,10 @@ private struct InlineComplication: View {
             let name = session.session.kind.shortName
             if outlook.countdown == nil {
                 Text("\(name): \(outlook.curvedHeadline)").accessibilityLabel(
-                    "\(outlook.title): \(outlook.curvedHeadline)")
+                    "\(outlook.spokenTitle): \(outlook.curvedHeadline)")
             } else {
                 Text("\(name) in \(outlook.curvedHeadline)").accessibilityLabel(
-                    "\(outlook.title) in \(outlook.curvedHeadline)")
+                    "\(outlook.spokenTitle) in \(outlook.curvedHeadline)")
             }
         } else {
             Text(outlook.title)

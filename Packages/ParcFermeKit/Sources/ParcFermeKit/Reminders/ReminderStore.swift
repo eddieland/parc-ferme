@@ -33,9 +33,9 @@ public struct ReminderStore: Sendable {
 
     func save(_ record: ReminderRecord) throws { try write(record, "record") }
 
-    private func url(_ name: String) -> URL { folder.appending(path: "\(name).json") }
+    func url(_ name: String) -> URL { folder.appending(path: "\(name).json") }
 
-    private func read<Value: Decodable>(_ name: String) throws -> Value? {
+    func read<Value: Decodable>(_ name: String) throws -> Value? {
         do {
             return try JSONDecoder().decode(Value.self, from: Data(contentsOf: url(name)))
         } catch CocoaError.fileReadNoSuchFile {
@@ -43,7 +43,9 @@ public struct ReminderStore: Sendable {
         }
     }
 
-    private func write(_ value: some Encodable, _ name: String) throws {
+    func remove(_ name: String) throws { try FileManager.default.removeItem(at: url(name)) }
+
+    func write(_ value: some Encodable, _ name: String) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try JSONEncoder().encode(value).write(to: url(name), options: .atomic)
     }

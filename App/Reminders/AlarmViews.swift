@@ -10,6 +10,7 @@ struct AlarmItem: Identifiable {
     let session: SessionReference
     let name: String
     let isConfirmed: Bool
+    let isOwn: Bool
     let start: Date
     let ringsAt: Date
     let state: State
@@ -20,6 +21,7 @@ struct AlarmItem: Identifiable {
         session = alarm.session
         name = alarm.name
         isConfirmed = alarm.isConfirmed
+        isOwn = alarm.isOwn
         start = alarm.start
         ringsAt = alarm.fireDate
         self.state = state
@@ -29,6 +31,7 @@ struct AlarmItem: Identifiable {
         session = night.session
         name = night.name
         isConfirmed = night.isConfirmed
+        isOwn = night.isOwn
         start = night.start
         ringsAt = night.ringsAt
         state =
@@ -62,6 +65,7 @@ struct AlarmRow: View {
                 .font(.headline)
             Text(item.start.nightText(in: reminders.timeZone))
                 .fixedSize(horizontal: false, vertical: true)
+            if item.isOwn { OwnTimeLabel() }
             if !item.isConfirmed {
                 Text("The race is not confirmed.")
                     .foregroundStyle(.secondary)

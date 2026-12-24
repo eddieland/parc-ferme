@@ -5,8 +5,6 @@ import UserNotifications
 @MainActor
 final class NotificationHandler: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationHandler()
-    /// Where a notification has the sessions it is about.
-    nonisolated static let sessionsKey = "sessions"
 
     private enum Action: String {
         case setAlarm, noAlarm
@@ -49,7 +47,7 @@ final class NotificationHandler: NSObject, UNUserNotificationCenterDelegate {
         withCompletionHandler finish: @escaping () -> Void
     ) {
         let action = Action(rawValue: response.actionIdentifier)
-        let data = response.notification.request.content.userInfo[Self.sessionsKey] as? Data
+        let data = response.notification.request.content.userInfo[SystemNotifications.sessionsKey] as? Data
         let sessions = data.flatMap { try? JSONDecoder().decode([SessionReference].self, from: $0) }
         // It is only called once, below.
         nonisolated(unsafe) let finish = finish

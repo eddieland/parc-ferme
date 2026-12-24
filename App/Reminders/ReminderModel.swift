@@ -165,7 +165,10 @@ final class ReminderModel {
             await running.value
             return
         }
+        // Whoever says yes to an alarm and leaves the app at once still gets it.
+        let time = UIApplication.shared.beginBackgroundTask()
         let task = Task {
+            defer { UIApplication.shared.endBackgroundTask(time) }
             while isOutdated {
                 isOutdated = false
                 await syncOnce()
@@ -176,19 +179,30 @@ final class ReminderModel {
         await task.value
     }
 
+    /// Whether the person sees the list with the news and the changes now.
+    private var isReading: Bool { showsList && UIApplication.shared.applicationState == .active }
+
     private func syncOnce() async {
         guard Self.isLive else { return }
         load()
         let (dismissed, read, accepted) = (dismissed, read, accepted)
         timeZone = .current
         do {
+            try SeasonStore.shared.forgetOldStarts(at: .now)
+        } catch {
+            log.error("The session choices were not tidied up: \(error)")
+        }
+        do {
             // Before the first unlock after a restart, the files cannot be read. What is pending stays.
-            guard let season = try SeasonStore.shared.readableSeason(at: .now) else { return }
-            plan = try await ReminderSync(store: store, system: system)
-                .run(
-                    season: season, bigRaces: BigRaceStore.shared.races, now: .now, timeZone: timeZone,
-                    isOpen: showsList && UIApplication.shared.applicationState == .active, dismissed: dismissed,
-                    read: read, accepted: accepted)
+            let new = try await ReminderSync(store: store, system: system).run(
+                timeZone: timeZone, dismissed: dismissed, read: read, accepted: accepted
+            ) {
+                try ReminderMoment(
+                    season: SeasonStore.shared.readableSeason(at: .now), bigRaces: BigRaceStore.shared.races, now: .now,
+                    isOpen: await self.isReading)
+            }
+            guard let new else { return }
+            plan = new
             isUnplanned = false
             self.dismissed.removeAll(where: dismissed.contains)
             self.read.removeAll(where: read.contains)

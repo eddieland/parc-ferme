@@ -25,16 +25,19 @@ extension [SessionReference: ToldStart] {
 public struct SeenStart: Equatable, Sendable {
     let session: SessionReference
     let start: Date
-    /// When the plan with it was made. A move that was noticed later is still news.
+    /// When the calendar with it was fetched. A move that was noticed later is still news.
     let seen: Date
 }
 
 extension ReminderPlan {
-    /// The starts of these sessions as the app shows them with this plan.
+    /// The starts of these sessions as the app shows them with this plan. Not those that the person has set: they are
+    /// known anyway, and go when the person takes them back.
     public func startsSeen(of sessions: [SessionReference]) -> [SeenStart] {
-        let starts = (alarms + unset).map { ($0.session, $0.start) } + nights.map { ($0.session, $0.start) }
+        let starts =
+            (alarms + unset).filter { !$0.isOwn }.map { ($0.session, $0.start) }
+            + nights.filter { !$0.isOwn }.map { ($0.session, $0.start) }
         return sessions.compactMap { session in
-            starts.first { $0.0 == session }.map { SeenStart(session: session, start: $0.1, seen: made) }
+            starts.first { $0.0 == session }.map { SeenStart(session: session, start: $0.1, seen: fetched) }
         }
     }
 }
@@ -112,10 +115,23 @@ extension ReminderPlanner {
         else { return nil }
         // What has started already cannot wait.
         let hasStarted = new.date.map { $0 <= now } ?? false
+        let isOver = new != .cancelled && hasLostOwnStart(session, at: old.date)
         return StartNews(
-            title: title, text: text, tells: starts(toldWith: session),
+            title: title, text: text + (isOver ? " Your own time has ended." : ""), tells: starts(toldWith: session),
             first: hasStarted
                 ? now : [old.date, new.date].compactMap(\.self).filter { $0 > now }.min() ?? .distantFuture)
+    }
+
+    /// The start that the person has set, as long as they have not heard that it has ended.
+    func countedOwnStart(_ session: SessionReference) -> Date? {
+        guard let own = season.ownStarts[session] else { return nil }
+        let knowsBetter = !season.hasOwnStart(session) && told[session].map { $0.noticed > own.seen } ?? false
+        return knowsBetter ? nil : own.start
+    }
+
+    /// Whether this start was the person's own, and the source has published another one since.
+    func hasLostOwnStart(_ session: SessionReference, at start: Date?) -> Bool {
+        season.ownStarts[session].map { $0.start == start } ?? false && !season.hasOwnStart(session)
     }
 
     /// What the person thinks of a session whose start is another one now, or what they thought until the app showed
@@ -123,6 +139,7 @@ extension ReminderPlanner {
     private func known(_ session: SessionReference) -> StartState? {
         let moves = season.moves.filter { $0.session == session && $0.isNews(at: now) }
         guard let last = moves.last, let new = season.startState(of: session) else { return nil }
+        if let own = countedOwnStart(session) { return new == .at(own) ? nil : .at(own) }
         guard let told = told[session] else { return moves.first.flatMap { $0.from == new ? nil : $0.from } }
         if told.state == new { return told.before == new ? nil : told.before }
         return last.noticed > told.noticed ? told.state : nil
