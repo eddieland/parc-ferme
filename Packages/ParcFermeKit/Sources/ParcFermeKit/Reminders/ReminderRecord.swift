@@ -156,7 +156,7 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
         record.alarms = alarms.map { alarm in
             SessionAlarm(
                 session: season.current(alarm.session) ?? alarm.session, raceName: alarm.raceName, kind: alarm.kind,
-                isConfirmed: alarm.isConfirmed, start: alarm.start, fireDate: alarm.fireDate)
+                isConfirmed: alarm.isConfirmed, isOwn: alarm.isOwn, start: alarm.start, fireDate: alarm.fireDate)
         }
         return record
     }

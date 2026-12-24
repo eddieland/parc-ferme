@@ -163,7 +163,8 @@ struct ReminderPlanner {
             add(
                 SessionAlarm(
                     session: reference, raceName: race.name, kind: session.kind,
-                    isConfirmed: race.status == .scheduled, start: start, fireDate: ringsAt))
+                    isConfirmed: race.status == .scheduled, isOwn: session.own != nil, start: start,
+                    fireDate: ringsAt))
         } else if isNotified, !record.announced.contains(mark) {
             let pending = record.notifications.first { $0.id == PlannedNotification.id(of: reference) }?.fireDate
             guard let date = fireDate(start: start, lead: settings.lead, pending: pending) else { return }
@@ -171,7 +172,10 @@ struct ReminderPlanner {
                 PlannedNotification(
                     id: PlannedNotification.id(of: reference), kind: .session, fireDate: date,
                     title: session.kind.title(start: start, at: date),
-                    body: race.status == .notConfirmed ? "\(race.name). Not confirmed." : race.name, marks: [mark]))
+                    body: race.name + (race.status == .notConfirmed ? ". Not confirmed." : "")
+                        + (session.own == nil
+                            ? "" : race.status == .notConfirmed ? " Your own time." : ". Your own time."),
+                    marks: [mark]))
         }
     }
 
@@ -187,7 +191,8 @@ struct ReminderPlanner {
             PlannedNotification(
                 id: PlannedNotification.id(of: alarm.session), kind: .session, fireDate: alarm.fireDate,
                 title: alarm.kind.title(start: alarm.start, at: alarm.fireDate),
-                body: "\(alarm.raceName). The alarm could not be set.", marks: [alarm.mark]))
+                body: "\(alarm.raceName). \(alarm.isOwn ? "Your own time. " : "")The alarm could not be set.",
+                marks: [alarm.mark]))
     }
 
     /// The chosen time before a session, or the next shorter choice if that has passed already.

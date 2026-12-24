@@ -11,6 +11,11 @@ final class Phone {
     private(set) var plan: ReminderPlan?
     private(set) var heard: [PlannedNotification] = []
     private var record: SeasonRecord?
+    /// What the person has chosen, as in the app's file.
+    var choices = SessionChoices()
+
+    /// The calendar with the person's own starts.
+    var season: Season? { record?.season(published: []).with(choices) }
 
     init(_ store: ReminderStore, _ system: FakeSystem, _ settings: ReminderSettings) throws {
         (self.store, self.system) = (store, system)
@@ -36,7 +41,7 @@ final class Phone {
 
     func run(_ now: String, isOpen: Bool = false, readsAll: Bool = false) async throws {
         heard += await system.pass(until: date(now))
-        let season = try #require(record?.season(published: []))
+        let season = try #require(season)
         plan = try await ReminderSync(store: store, system: system).run(
             now: date(now), timeZone: timeZone, isOpen: isOpen, dismissed: readsAll ? plan?.changes ?? [] : [],
             read: readsAll ? plan?.news ?? [] : []

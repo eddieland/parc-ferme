@@ -35,6 +35,9 @@ public struct SeasonStore: Sendable {
         folder: (AppIdentity.current.sharedContainerURL?.appending(path: "Library/Application Support")
             ?? .applicationSupportDirectory).appending(path: "Season"))
 
+    /// What the person has chosen for single sessions.
+    public var choices: SessionChoicesStore { SessionChoicesStore(folder: folder) }
+
     /// The next session and when it starts, or nil when the season is over and the next one is not known yet.
     ///
     /// It never uses the network. A widget's timeline comes from `upNexts(from:bigRaces:in:limit:)`.
@@ -56,19 +59,23 @@ public struct SeasonStore: Sendable {
                 continue
             }
         }
+        _ = try choices.choices()
         return season(at: now)
     }
 
     /// The season to ask the API for.
     func yearToFetch(at now: Date) -> Int { seasons(around: now).yearToFetch(at: now) }
 
-    /// Reads every season that matters from last year on, once, so that many answers can come from the same data.
+    /// Reads every season that matters from last year on, once, so that many answers can come from the same data. With
+    /// the person's own starts.
     func seasons(around now: Date) -> KnownSeasons {
         let year = Day(now, in: .gmt).year
         let years = Set(year - 1...year + 2).union(published.last.map { [$0.year] } ?? [])
-        return KnownSeasons(seasons: years.sorted().compactMap(season(year:)))
+        let choices = (try? choices.choices()) ?? SessionChoices()
+        return KnownSeasons(seasons: years.sorted().compactMap(season(year:)).map { $0.with(choices) })
     }
 
+    /// The official calendar, without what the person has chosen.
     func season(year: Int) -> Season? {
         if let record = record(year: year) { return record.season(published: publishedRaces(year: year)) }
         return published.last { $0.year == year }.map { calendar in

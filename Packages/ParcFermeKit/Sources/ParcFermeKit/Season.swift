@@ -84,6 +84,8 @@ public struct Session: Hashable, Codable, Sendable {
     public let time: SessionTime
     /// Worked out when the calendar is read, and never saved.
     var earlier: EarlierStart?
+    /// If the time is the person's own and not the official one. Not saved here either.
+    public internal(set) var own: OwnStart?
 
     public init(kind: SessionKind, time: SessionTime) {
         self.kind = kind
@@ -174,16 +176,24 @@ public struct Season: Equatable, Sendable {
     public let source: Source
     /// What the source has changed about the starts in the last days, oldest first.
     let moves: [StartMove]
+    /// The starts that the person has set, also those that have ended since.
+    let ownStarts: [SessionReference: OwnStart]
 
-    init(year: Int, races: [Race], source: Source, moves: [StartMove] = []) {
+    init(
+        year: Int, races: [Race], source: Source, moves: [StartMove] = [],
+        ownStarts: [SessionReference: OwnStart] = [:]
+    ) {
         self.year = year
         self.source = source
         self.moves = moves
+        self.ownStarts = ownStarts
         self.races = races.map { race in
             var race = race
             race.sessions = race.sessionsInOrder.map { session in
                 var session = session
-                session.earlier = moves.earlierStart(of: session, in: race, year: year)
+                // Beside a time of their own, the person needs the official one and not an older one.
+                session.earlier =
+                    session.own == nil ? moves.earlierStart(of: session, in: race, year: year) : nil
                 return session
             }
             return race

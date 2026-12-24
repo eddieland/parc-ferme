@@ -26,12 +26,15 @@ public struct SessionAlarm: Hashable, Codable, Sendable, Identifiable {
     public let raceName: String
     public let kind: SessionKind
     public let isConfirmed: Bool
+    /// Whether the person has set this start themselves.
+    var isOwn = false
     public let start: Date
     public let fireDate: Date
 
     /// What the alarm says. The beginning is all that fits in the Dynamic Island, so the most important comes first.
     public var title: String {
-        "\(kind.title(start: start, at: fireDate)): \(raceName)\(isConfirmed ? "" : " (not confirmed)")"
+        "\(kind.title(start: start, at: fireDate)): \(raceName)"
+            + "\(isConfirmed ? "" : " (not confirmed)")\(isOwn ? " (your own time)" : "")"
     }
 
     public var name: String { "\(String(localized: kind.name)), \(raceName)" }
@@ -55,6 +58,20 @@ public struct SessionAlarm: Hashable, Codable, Sendable, Identifiable {
         }
         guard let id = UUID(uuidString: parts.joined(separator: "-")) else { preconditionFailure("Not a UUID") }
         return id
+    }
+}
+
+extension SessionAlarm {
+    /// Older versions of the app knew no starts of the person's own.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        session = try values.decode(SessionReference.self, forKey: .session)
+        raceName = try values.decode(String.self, forKey: .raceName)
+        kind = try values.decode(SessionKind.self, forKey: .kind)
+        isConfirmed = try values.decode(Bool.self, forKey: .isConfirmed)
+        isOwn = try values.decodeIfPresent(Bool.self, forKey: .isOwn) ?? false
+        start = try values.decode(Date.self, forKey: .start)
+        fireDate = try values.decode(Date.self, forKey: .fireDate)
     }
 }
 

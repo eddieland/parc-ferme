@@ -356,6 +356,20 @@ From the start that has moved, 2026-12-24. Defaults, unless marked as asked for 
 - **Only the next seven days,** as asked for. So a race that was put off by weeks, which the app has said, and that
   moves again before it is near, is not said a second time. The calendar shows it.
 - **Nothing promises that the app tells of every change.** It can only say what it has found.
+- **Asked for: a start of one's own,** for when the source is wrong for hours. It takes the place of the official one
+  when the calendar is read, so widgets, notification and alarm follow by themselves. The saved calendar stays the
+  official one. It is kept in a file of its own with one entry for each session, in which later choices can have their
+  place too.
+- **It ends when the source publishes anything else for that session,** also if that is the same time as the person's,
+  and also if the source goes back again later. The same calendar once more does not end it, nor does a race that is
+  missing from the list without being cancelled. An older calendar, as the watch can have, ends nothing.
+- **Then the app says it once,** and by how much the new start differs from the person's own: that is the one they count
+  on. Nothing is said if both are the same, nor about what the person has just set themselves.
+- **A notification or an alarm says that it is for the person's own time.** Without it, nobody could tell later whose
+  time it was.
+- **The API is asked around both starts,** as often as for any other session: it can still correct itself.
+- **If the file with the choices cannot be read,** as before the first unlock, nothing is planned. An alarm must not go
+  back to the official time because of that.
 
 From the checks step, 2026-12-23. Asked for: strict and consistent checks, chosen by trying them on this code. Thirteen
 mistakes that an agent could make here were planted, to see which tool finds which.
