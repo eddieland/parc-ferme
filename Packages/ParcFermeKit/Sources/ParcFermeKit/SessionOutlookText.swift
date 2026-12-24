@@ -60,16 +60,27 @@ extension SessionOutlook {
 extension SessionOutlook.Countdown {
     func text(in timeZone: TimeZone, short: Bool = false) -> Text {
         switch self {
-        case .days(let day):
-            Text(.currentDate, format: Self.daysLeft(to: day, in: timeZone))
-        case .hoursAndMinutes(let start):
-            Text(
-                .currentDate,
-                format: .offset(
-                    to: start, allowedFields: [.hour, .minute], maxFieldCount: short ? 1 : 2, sign: .never))
-        case .clock(let start):
-            Text(.currentDate, format: .timer(countingDownIn: start - 2 * 86400..<start))
+        case .days(let day): Text(.currentDate, format: Self.daysLeft(to: day, in: timeZone))
+        case .hoursAndMinutes(let start): Text(.currentDate, format: Self.hoursLeft(to: start, short: short))
+        case .clock(let start): Text(.currentDate, format: Self.clock(to: start))
         }
+    }
+
+    /// The short text as it is at a moment. It only gets shorter after that.
+    func shortText(at now: Date, in timeZone: TimeZone) -> String {
+        switch self {
+        case .days(let day): String(Self.daysLeft(to: day, in: timeZone).format(now).characters)
+        case .hoursAndMinutes(let start): String(Self.hoursLeft(to: start, short: true).format(now).characters)
+        case .clock(let start): String(Self.clock(to: start).format(now).characters)
+        }
+    }
+
+    private static func hoursLeft(to start: Date, short: Bool) -> SystemFormatStyle.DateOffset {
+        .offset(to: start, allowedFields: [.hour, .minute], maxFieldCount: short ? 1 : 2, sign: .never)
+    }
+
+    private static func clock(to start: Date) -> SystemFormatStyle.Timer {
+        .timer(countingDownIn: start - 2 * 86400..<start)
     }
 
     /// To the last second of that day, so that the number drops at midnight, as days do on a calendar.

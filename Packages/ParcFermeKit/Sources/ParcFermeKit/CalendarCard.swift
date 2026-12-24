@@ -70,7 +70,7 @@ public struct CalendarCard: View {
                 // The name matters most: without room for all, the least important goes first.
                 ViewThatFits(in: .horizontal) {
                     wideHeading(race, hasSprintMark: race.isSprintWeekend, hasTitle: true)
-                    wideHeading(race, hasSprintMark: false, hasTitle: true)
+                    wideHeading(race, hasSprintMark: race.isSprintWeekend, hasTitle: false)
                     wideHeading(race, hasSprintMark: false, hasTitle: false)
                 }
             }
@@ -113,12 +113,24 @@ public struct CalendarCard: View {
         Text(race.shortName).font(headingFont)
     }
 
-    private var headingCountdown: some View {
-        // "Not confirmed" is the only words here that are longer than a countdown.
-        outlook.next.headline(short: outlook.next.countdown != nil || outlook.next.isUnderWay)
-            .font(outlook.next.countdown == nil && !outlook.next.isUnderWay ? .subheadline.bold() : headingFont)
-            .monospacedDigit()
-            .multilineTextAlignment(.trailing)
+    @ViewBuilder private var headingCountdown: some View {
+        let next = outlook.next
+        if let countdown = next.countdown {
+            // A widget gives live text far more width than it needs, so a plain copy takes its place in the layout.
+            Text(countdown.shortText(at: next.now, in: next.timeZone))
+                .font(headingFont)
+                .monospacedDigit()
+                .hidden()
+                .overlay(alignment: isLargeText ? .leading : .trailing) {
+                    next.headline(short: true)
+                        .font(headingFont)
+                        .monospacedDigit()
+                        .multilineTextAlignment(isLargeText ? .leading : .trailing)
+                }
+        } else {
+            // "Not confirmed" is longer than any countdown.
+            next.headline(short: next.isUnderWay).font(next.isUnderWay ? headingFont : .subheadline.bold())
+        }
     }
 
     private func headingDescription(_ race: Race) -> Text {
