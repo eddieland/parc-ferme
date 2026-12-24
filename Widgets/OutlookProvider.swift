@@ -40,7 +40,7 @@ struct OutlookProvider<Content: Outlook>: TimelineProvider {
 
 extension SeasonUpdater {
     /// iOS gives a widget only seconds to make a timeline, so this one waits less long for each answer than the app
-    /// does. There are two only while a race that is still to come is missing from the API's list.
+    /// does. Most of the time there are none: each kind of data has its own schedule.
     static let widgets = SeasonUpdater(
         store: .shared,
         client: JolpicaClient(userAgent: AppIdentity.current.userAgent, transport: JolpicaClient.network(timeout: 8)))

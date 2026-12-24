@@ -12,7 +12,9 @@ It is at an early stage. Today it has:
   countdown, and the start in your own time. Large adds every session of the weekend. The sheet comes off the car as
   race day gets closer.
 - **The season calendar widget,** in medium and large: the coming races, their dates and the Sprint weekends.
-- **The season as a plain list,** also offline.
+- **The standings widget,** in small, medium, large and the wide Lock Screen shape: drivers or constructors, with a
+  favourite that always shows. Its own settings need iOS 27.
+- **The season as a plain list,** and both championships, also offline.
 - **Notifications before sessions,** for the kinds of session you choose.
 - **Twelve colour themes** for the widgets and the icon.
 
