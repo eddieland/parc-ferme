@@ -13,13 +13,14 @@ because of 26, take the simplest way out and say so.
 ```sh
 make tools      # installs the pinned XcodeGen and SwiftLint into .tools/; the others below do it when needed
 make project    # writes ParcFerme.xcodeproj; again after adding or removing a file, or editing project.yml
-make test-kit   # the shared package's tests, on the Mac: seconds
-make test       # every test, in a simulator; SIMULATOR='iPhone 17,OS=27.2' picks one
 make build      # Release build for a device, unsigned, with the watch app inside
+make test-kit   # the shared package's tests, on the Mac, and those that read the app of the last `make build`
+make test       # all that a simulator can run: minutes, and seldom needed; SIMULATOR='iPhone 17,OS=27.2' picks one
 make lint       # what CI checks, in about 2 seconds
 make format     # fixes the layout and the simple lint findings; build again after it
-make -j2 build test   # both at once; two separate `make` commands would clash over the project file
 ```
+
+One after the other: two `make` commands at once clash over the project file.
 
 ## Where things go
 
@@ -39,7 +40,8 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
   day you read it. Leave out what you cannot confirm: a wrong date is worse than none. `BigRace` refuses an entry that
   is incomplete or cannot be right, and a test refuses one in the week of a Grand Prix.
 - `App`, `Widgets`: the iPhone's targets. `Watch`, `WatchWidgets`: the watch app and its complications, which the iPhone
-  app carries. `AppTests`: checks of the built bundles only.
+  app carries. `AppTests`: only what the running app alone can tell. A test that can run on the Mac goes in the package,
+  also one of the app's property lists: `BuiltAppTests`.
 - `.claude/skills/native-design`: what a widget or a screen must look like, from Apple's published guidelines. Read it
   before you change one, and go through its checklist after.
 - `.claude/skills/native-watch`: the same for the watch app, its complications and the Smart Stack.
@@ -75,8 +77,15 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
 
 - One pull request per step of the plan, on a branch, opened as a draft. Commit as `e@eddie.land`
   (`git config user.email e@eddie.land` in the clone).
-- Before opening it, run `make lint` and `make -j2 build test`. Say in it what changed, what you checked and what you
-  could not.
+- Before opening it, always run `make lint`, `make build` and `make test-kit`. Use a simulator once, and only when the
+  change can only be seen there: a new screen, a widget's look, permissions. No long random runs, and no several rounds.
+  Say in it what changed, what you checked and what you could not.
+- CI does those three on a pull request, and runs `make test` in a simulator only on `main`. For a change that needs it
+  before the merge, start it by hand: `gh workflow run ci.yml --ref <branch>`. Before a merge, nothing else checks:
+  - text in the iPhone's own type and in larger sizes, which the Mac does not draw, and the flag in the calendar widget;
+  - that the app starts, reaches its App Group and finds its bundled calendar;
+  - that Xcode 26.6 can build it, and any code in `#if DEBUG` or in `AppTests`.
+- If the last run on `main` is red, the next session fixes that first, before its own work.
 - A pull request that changes the look carries a before and an after, in one theme on one iPhone, and one more picture
   only for a state that is really different: four at most. The tests that draw and measure the cards cover the other
   themes and sizes. Attach pictures with `gh pr create --attach`; never commit them. For a Home Screen shot, make a new

@@ -1,6 +1,8 @@
 SIMULATOR ?= iPhone 17
 SWIFT_FILES = App AppTests Widgets Watch WatchWidgets Packages
 XCODEBUILD = xcodebuild -project ParcFerme.xcodeproj -scheme ParcFerme
+# Made by `make build`, and read by `make test-kit`.
+BUILT_APP = build/device/Build/Products/Release-iphoneos/ParcFerme.app
 
 # Comes with Xcode 27.3, which CI uses. Another version may lay out the code differently.
 SWIFT_FORMAT_VERSION := 6.4.4
@@ -30,12 +32,13 @@ project: .tools/installed ## Write ParcFerme.xcodeproj from project.yml
 build: project ## Release build for a device, unsigned, with the watch app inside
 	$(XCODEBUILD) build -derivedDataPath build/device -configuration Release \
 		-destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -quiet
+	@test -d $(BUILT_APP) || { echo "error: no app at $(BUILT_APP)" >&2; exit 1; }
 
-test: project ## Every test, in the simulator named by SIMULATOR
+test: project ## Every test that a simulator can run, in the one named by SIMULATOR
 	$(XCODEBUILD) test -derivedDataPath build/simulator -destination 'platform=iOS Simulator,name=$(SIMULATOR)'
 
-test-kit: ## Only the shared package's tests, on the Mac: seconds, no simulator
-	swift test --package-path Packages/ParcFermeKit
+test-kit: ## The shared package's tests, and those of the last built app, on the Mac: no simulator
+	BUILT_APP='$(CURDIR)/$(BUILT_APP)' swift test --package-path Packages/ParcFermeKit
 
 lint: ## Every check but the compiler's; changes nothing
 	@$(MAKE) --no-print-directory --keep-going $(LINTS)
