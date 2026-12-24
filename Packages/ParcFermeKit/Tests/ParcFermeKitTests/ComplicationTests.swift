@@ -26,13 +26,13 @@ struct ComplicationTests {
         Size(shape: .rectangular, area: CGSize(width: 181, height: 70)),
     ]
 
-    private func outlook(_ state: State, _ kind: SessionKind, race name: String = "Emilia-Romagna Grand Prix")
+    static func outlook(_ state: State, _ kind: SessionKind, race name: String = "Emilia-Romagna Grand Prix")
         -> SessionOutlook
     {
         // The system counts from the real time, so this does too.
         let now = Date.now
         // In the time zone of a day that has just begun, 22 hours from now is still today.
-        let zone = [.onTheDay, .lastMinutes].contains(state) ? Self.zone(where: now) : .gmt
+        let zone = [.onTheDay, .lastMinutes].contains(state) ? zone(where: now) : .gmt
         var race = Race.sample(name, times: [:])
         let session = Session(kind: kind, time: time(state, now: now))
         race.sessions = [session]
@@ -47,7 +47,7 @@ struct ComplicationTests {
         return SessionOutlook(now: now, timeZone: zone, content: content)
     }
 
-    private func time(_ state: State, now: Date) -> SessionTime {
+    private static func time(_ state: State, now: Date) -> SessionTime {
         let day = Day(now, in: .gmt)
         return switch state {
         case .daysAway: .at(day.adding(days: 88).noon(in: .gmt))
@@ -69,7 +69,7 @@ struct ComplicationTests {
     @Test(arguments: State.allCases, sizes)
     func nothingIsCutOff(state: State, size: Size) throws {
         for kind in [SessionKind.sprintQualifying, .sprint, .qualifying, .practice1] {
-            let outlook = outlook(state, kind)
+            let outlook = Self.outlook(state, kind)
             // As on a watch that is awake, and always on.
             for isDimmed in [false, true] {
                 // The colours change no measure. A tinted face draws it without them.
@@ -83,14 +83,14 @@ struct ComplicationTests {
 
     /// The round shape has room for one unit, and a curved line draws only a timer or plain text.
     @Test func countsAsEachShapeCan() throws {
-        let day = outlook(.onTheDay, .race)
+        let day = Self.outlook(.onTheDay, .race)
         let start = try #require(day.session?.start)
         #expect(day.countdown == .clock(to: start))
         #expect(day.briefCountdown == .hoursAndMinutes(to: start))
         #expect(day.curvedHeadline == Text(timerInterval: day.now...start, countsDown: true))
-        #expect(outlook(.daysAway, .race).curvedHeadline == Text(verbatim: "88 days"))
-        #expect(outlook(.timeToBeConfirmed, .race).curvedHeadline == Text("TBC"))
-        #expect(outlook(.underWay, .race).curvedHeadline == Text("Now"))
+        #expect(Self.outlook(.daysAway, .race).curvedHeadline == Text(verbatim: "88 days"))
+        #expect(Self.outlook(.timeToBeConfirmed, .race).curvedHeadline == Text("TBC"))
+        #expect(Self.outlook(.underWay, .race).curvedHeadline == Text("Now"))
     }
 
     @Test(arguments: Championship.allCases, sizes.filter { $0.shape == .rectangular })
@@ -126,18 +126,6 @@ struct ComplicationTests {
     }
 
     // MARK: Measuring
-
-    /// A text that is cut off loses another part when its start goes instead of its end.
-    private func isTruncated(_ view: some View, in area: CGSize) throws -> Bool {
-        // A second can pass between the two drawings, but not each time.
-        for _ in 0..<3 {
-            func draw(_ mode: Text.TruncationMode) throws -> [Pixel] {
-                try pixels(of: view.truncationMode(mode).frame(width: area.width, height: area.height))
-            }
-            if try draw(.head) == draw(.tail) { return false }
-        }
-        return true
-    }
 
     /// Nothing reaches out of the shape. A round one also loses its corners.
     private func expectInside(_ view: some View, _ size: Size, _ comment: Comment) throws {

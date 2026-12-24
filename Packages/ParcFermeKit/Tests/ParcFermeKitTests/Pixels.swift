@@ -20,6 +20,20 @@ func pixels(of view: some View) throws -> [Pixel] {
     return (0..<width * height).map { unsafe bytes[$0] }
 }
 
+/// Whether a text in this view does not fit. One that is cut off loses another part when its start goes instead of its
+/// end.
+@MainActor
+func isTruncated(_ view: some View, in area: CGSize) throws -> Bool {
+    // A second can pass between the two drawings, but not each time.
+    for _ in 0..<3 {
+        func draw(_ mode: Text.TruncationMode) throws -> [Pixel] {
+            try pixels(of: view.truncationMode(mode).frame(width: area.width, height: area.height))
+        }
+        if try draw(.head) == draw(.tail) { return false }
+    }
+    return true
+}
+
 func isClose(_ pixel: Pixel, to color: Color.Resolved) -> Bool {
     zip([pixel.x, pixel.y, pixel.z], [color.red, color.green, color.blue])
         .allSatisfy { abs(Float($0) - $1 * 255) <= 2 }

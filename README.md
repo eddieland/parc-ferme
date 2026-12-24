@@ -16,7 +16,9 @@ It is at an early stage. Today it has:
   favourite that always shows. Its own settings need iOS 27.
 - **The season as a plain list,** and both championships, also offline.
 - **Apple Watch complications:** the next session and its countdown as circular, corner, rectangular and inline, and
-  both standings as rectangular. The watch fetches its own data, so it does not need the iPhone nearby.
+  both standings as rectangular.
+- **A small Apple Watch app:** the next session with the car, its weekend and both championships. The watch fetches its
+  own data, so it does not need the iPhone nearby.
 - **Notifications before sessions,** for the kinds of session you choose.
 - **Twelve colour themes** for the widgets and the icon.
 
