@@ -5,25 +5,29 @@ import WidgetKit
 /// What the app may send, for which sessions, and when.
 struct SettingsView: View {
     @Environment(ReminderModel.self) private var reminders
+    @Environment(ThemeModel.self) private var themes
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        Form {
-            NotificationSection()
-            Section("Sessions") {
+        List {
+            Group {
+                NotificationSection()
+                PosterHeading(text: "Sessions")
                 ForEach(SessionGroup.allCases, id: \.self) { group in
                     Toggle(group.name, isOn: isFollowed(group))
                 }
+                WakingHoursSection()
+                AlarmSettingsSection()
+                BigRaceSection()
+                ResultsSection()
+                #if DEBUG
+                    DebugSection()
+                #endif
             }
-            WakingHoursSection()
-            AlarmSettingsSection()
-            BigRaceSection()
-            ResultsSection()
-            #if DEBUG
-                DebugSection()
-            #endif
+            .posterRow(themes.theme.onScreen(in: colorScheme))
         }
-        .navigationTitle("Settings")
-        .navigationBarTitleDisplayMode(.inline)
+        .posterTitle(String(localized: "Settings"))
+        .posterScreen()
     }
 
     private func isFollowed(_ group: SessionGroup) -> Binding<Bool> {
@@ -41,25 +45,22 @@ private struct NotificationSection: View {
     @Environment(ReminderModel.self) private var reminders
 
     var body: some View {
-        Section {
-            Toggle(
-                "Notify me before a session",
-                isOn: Binding(get: { reminders.settings.notifies }, set: { reminders.setNotifies($0) }))
-            if reminders.settings.notifies {
-                NotificationPermissionRow()
-            }
-            // A reminder for a big race comes at this time too, and does not need the switch.
-            if reminders.settings.notifies || reminders.settings.notifies(ofAnyOf: BigRaceStore.shared.races, at: .now)
-            {
-                LeadPicker(
-                    title: "When",
-                    lead: Binding(
-                        get: { reminders.settings.lead }, set: { lead in reminders.change { $0.lead = lead } }))
-            }
-        } header: {
-            Text("Notifications")
-        } footer: {
-            if reminders.settings.notifies, reminders.permission == .allowed { PlannedText(plan: reminders.plan) }
+        PosterHeading(text: "Notifications")
+        Toggle(
+            "Notify me before a session",
+            isOn: Binding(get: { reminders.settings.notifies }, set: { reminders.setNotifies($0) }))
+        if reminders.settings.notifies {
+            NotificationPermissionRow()
+        }
+        // A reminder for a big race comes at this time too, and does not need the switch.
+        if reminders.settings.notifies || reminders.settings.notifies(ofAnyOf: BigRaceStore.shared.races, at: .now) {
+            LeadPicker(
+                title: "When",
+                lead: Binding(
+                    get: { reminders.settings.lead }, set: { lead in reminders.change { $0.lead = lead } }))
+        }
+        if reminders.settings.notifies, reminders.permission == .allowed {
+            PosterNote { PlannedText(plan: reminders.plan) }
         }
     }
 }
@@ -70,36 +71,34 @@ private struct BigRaceSection: View {
     @State private var followed = BigRaceStore.shared.followed
 
     var body: some View {
-        Section {
-            Toggle("Great races of other series", isOn: $isOn)
-            NavigationLink("Which races", value: HomeView.Screen.bigRaces)
-        } header: {
-            Text("Weeks without a Grand Prix")
-        } footer: {
+        PosterHeading(text: "Weeks without a Grand Prix")
+        // Each change is noticed on its own row: a list may not have made a note below it yet.
+        Toggle("Great races of other series", isOn: $isOn)
+            .onChange(of: isOn) {
+                BigRaceStore.shared.isOn = isOn
+                apply()
+            }
+        NavigationLink("Which races", value: HomeView.Screen.bigRaces)
+        PosterNote {
             Text(
                 """
                 The widgets, the watch and the app then count down to a race such as Le Mans. A Grand Prix always \
                 comes first. When this is off, no reminder for these races comes either.
                 """)
         }
-        .onChange(of: isOn) {
-            BigRaceStore.shared.isOn = isOn
-            apply()
-        }
-        Section {
-            Toggle("World Endurance Championship", isOn: follows(.wec))
-                // Its races are among the great ones, and none of those shows then.
-                .disabled(!isOn)
-        } footer: {
+        Toggle("World Endurance Championship", isOn: follows(.wec))
+            // Its races are among the great ones, and none of those shows then.
+            .disabled(!isOn)
+            .onChange(of: followed) {
+                BigRaceStore.shared.followed = followed
+                apply()
+            }
+        PosterNote {
             Text(
                 """
                 Follow its whole season, and not only Le Mans. In the week of a Grand Prix, the widgets and the watch \
                 still show only the Grand Prix.
                 """)
-        }
-        .onChange(of: followed) {
-            BigRaceStore.shared.followed = followed
-            apply()
         }
     }
 
@@ -125,13 +124,11 @@ private struct ResultsSection: View {
     @Environment(StandingsModel.self) private var standings
 
     var body: some View {
-        Section {
-            Toggle(
-                "Always show results",
-                isOn: Binding(get: { standings.showsResults }, set: { standings.setShowsResults($0) }))
-        } header: {
-            Text("Results")
-        } footer: {
+        PosterHeading(text: "Results")
+        Toggle(
+            "Always show results",
+            isOn: Binding(get: { standings.showsResults }, set: { standings.setShowsResults($0) }))
+        PosterNote {
             Text(
                 """
                 When this is off, the standings stay as they were before a race or a Sprint, in the widgets and on \
@@ -183,6 +180,7 @@ struct NotificationPermissionRow: View {
                     "iOS has not allowed notifications yet, so none can come.",
                     systemImage: "exclamationmark.triangle")
                 Button("Allow notifications") { reminders.askToNotify() }
+                    .buttonStyle(.posterOutline)
             }
         }
     }
@@ -201,26 +199,8 @@ struct PermissionRow: View {
             Button("Turn on in iOS Settings") {
                 if let url = URL(string: url) { openURL(url) }
             }
+            .buttonStyle(.posterOutline)
         }
-    }
-}
-
-struct LeadPicker: View {
-    let title: LocalizedStringKey
-    @Binding var lead: Int
-
-    var body: some View {
-        Picker(title, selection: $lead) {
-            ForEach(ReminderSettings.leads.reversed(), id: \.self) { lead in
-                switch lead {
-                case 0: Text("At the start")
-                case 60: Text("1 hour before")
-                default: Text("\(lead) minutes before")
-                }
-            }
-        }
-        // A menu cuts its text off at the largest sizes.
-        .pickerStyle(.navigationLink)
     }
 }
 
@@ -228,12 +208,10 @@ private struct WakingHoursSection: View {
     @Environment(ReminderModel.self) private var reminders
 
     var body: some View {
-        Section {
-            ClockPicker(title: "From", minutes: hour(\.start))
-            ClockPicker(title: "To", minutes: hour(\.end))
-        } header: {
-            Text("When you are awake")
-        } footer: {
+        PosterHeading(text: "When you are awake")
+        ClockPicker(title: "From", minutes: hour(\.start))
+        ClockPicker(title: "To", minutes: hour(\.end))
+        PosterNote {
             Text("For a session outside these hours the app can set an alarm. Notifications come at any time.")
         }
     }
@@ -273,4 +251,5 @@ private struct ClockPicker: View {
     NavigationStack { SettingsView() }
         .environment(ReminderModel())
         .environment(StandingsModel())
+        .environment(ThemeModel())
 }

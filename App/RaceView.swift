@@ -50,7 +50,7 @@ struct RaceView: View {
         }
         .posterTitle(race.name)
         .posterScreen()
-        // Outside the poster, so that the sheet keeps the system's colours.
+        // Outside the poster: the sheet has its own.
         .sheet(item: $edited) { OwnStartView(race: $0.race, session: $0.session, set: $0.set) }
     }
 

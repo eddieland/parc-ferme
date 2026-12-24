@@ -10,6 +10,8 @@ struct OwnStartView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.timeZone) private var timeZone
+    @Environment(ThemeModel.self) private var themes
+    @Environment(\.colorScheme) private var colorScheme
     @State private var start: Date
     @State private var hasFailed = false
 
@@ -22,52 +24,62 @@ struct OwnStartView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                // Above the wheel, so that the way back is there without scrolling.
-                Section {
+            List {
+                Group {
+                    // Above the wheel, so that the way back is there without scrolling.
                     LabeledContent("Official time") { official }
+                        .labeledContentStyle(.poster)
                     if session.own != nil {
                         Button("Use the official time") { save(nil) }
+                            .buttonStyle(.posterOutline)
                     }
-                }
-                Section {
                     DatePicker("Start", selection: $start)
                         .datePickerStyle(.wheel)
                         .labelsHidden()
                         .frame(maxWidth: .infinity)
-                } footer: {
-                    // A session can have begun late, so that such a time may be right. One line fits below the wheel.
-                    if start <= .now {
-                        Text("This time has passed. Nothing will remind you.")
-                    } else {
-                        Text(
-                            """
-                            The widgets, the notification, the alarm and your watch go by your time, until a \
-                            different official one is published.
-                            """)
+                    PosterNote {
+                        // A session can have begun late, so that such a time may be right.
+                        if start <= .now {
+                            Text("This time has passed. Nothing will remind you.")
+                        } else {
+                            Text(
+                                """
+                                The widgets, the notification, the alarm and your watch go by your time, until a \
+                                different official one is published.
+                                """)
+                        }
                     }
+                    .listRowSeparator(.hidden, edges: .bottom)
                 }
+                .posterRow(themes.theme.onScreen(in: colorScheme))
             }
-            .navigationTitle(Text(session.kind.name))
-            .navigationBarTitleDisplayMode(.inline)
+            .posterTitle(String(localized: session.kind.name))
+            .posterScreen()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", role: .cancel) { dismiss() }
                 }
+                // Glass can be brighter than the field, and the accent hard to read on it.
+                .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Set") { save(start) }
                         .disabled(start == session.time.start)
                 }
-            }
-            .alert("Your time was not saved", isPresented: $hasFailed) {
-                Button("OK") { hasFailed = false }
-            } message: {
-                Text("The session still has the time it had before. Please try again.")
+                .sharedBackgroundVisibility(.hidden)
             }
         }
-        .presentationDetents([.medium, .large])
+        // Also for the buttons in the bar, which do not get it from the poster.
+        .tint(themes.theme.onScreen(in: colorScheme).accent)
+        // Outside that tint, which is for the theme's field and not for the system's alert.
+        .alert("Your time was not saved", isPresented: $hasFailed) {
+            Button("OK") { hasFailed = false }
+        } message: {
+            Text("The session still has the time it had before. Please try again.")
+        }
+        // With room for the first line below the wheel, which says that a time has passed.
+        .presentationDetents([.fraction(0.65), .large])
         // Not the glass of a half-height sheet, through which the poster behind it makes the text hard to read.
-        .presentationBackground(Color(.systemGroupedBackground))
+        .presentationBackground(themes.theme.onScreen(in: colorScheme).field)
     }
 
     private var official: Text {

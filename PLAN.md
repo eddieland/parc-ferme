@@ -29,7 +29,7 @@ plan's, not GitHub's.
 | Look, part 3 | The car's sheet comes off as race day gets closer: five stages in every theme | Done |
 | Look, part 4 | A banner for each theme on the app's home screen | Done |
 | Look, part 5 | Drawn country flags beside the race's name | Done |
-| Look, part 6 | The app as a poster: its first screen, then a race, the big races and themes, and the rest | Part 3 of 4 |
+| Look, part 6 | The app as a poster: its first screen, then a race, the big races and themes, and the rest | Done |
 | Look, part 7 | A mark for every team, from one rule and a list | Done |
 | The big ones, part 1 | The list of great races of other series, and the rule for who comes first | Done |
 | The big ones, part 2 | They show in the next-session widget and on the watch, with a switch in the settings | Done |
@@ -198,6 +198,15 @@ From the poster (Look, part 6), 2026-12-24. It took the place of the banner of p
   accent is the colour of the text.
 - **A big race's screen has its town as the large word,** but no car: that is not the car of its series.
 - **The theme screen has the theme's name as the large word,** so a tap changes the whole screen at once.
+- **The settings and the alarms are rows on the field too,** with a heading and a note where a form has a section's
+  header and footer. Panels for them were tried and dropped: they hardly show on the palest and the darkest fields.
+- **In the standings the leader's row is filled with the accent,** and the positions and points are in the poster's
+  type. A covered result is the covered car on its disc, with the one filled button.
+- **Two of the system's parts are not used on a poster,** because they bring colours of their own: the segmented picker,
+  whose text had less than 4.5:1 in Red Hot and Loaded, and the picker that pushes a list, which came in black on white.
+  `ChampionshipPicker` and `LeadPicker` take their place.
+- **A sheet gets the theme's accent on its `NavigationStack`,** and its bar's buttons have no glass: it can be brighter
+  than the field, and the accent hard to read on it.
 - **A new screen that is not a poster yet** gets the system's look and the theme's tint, from the `NavigationStack`.
 
 From the flags (Look, part 5), 2026-12-23.

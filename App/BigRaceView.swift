@@ -156,11 +156,8 @@ private struct ReminderSection: View {
             }
             .pickerStyle(.inline)
             .labelsHidden()
-            Group {
-                if reminder.wrappedValue == .notification { NotificationPermissionRow() }
-                if reminders.plan?.isUnset(race) == true { AlarmPermissionRow() }
-            }
-            .buttonStyle(.posterOutline)
+            if reminder.wrappedValue == .notification { NotificationPermissionRow() }
+            if reminders.plan?.isUnset(race) == true { AlarmPermissionRow() }
         } else if BigRaceStore.shared.isOn {
             // A widget from before the change can still lead here.
             Text("You do not follow this series in Settings, so no reminder can come.")

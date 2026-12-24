@@ -92,6 +92,7 @@ struct AlarmPermissionRow: View {
             VStack(alignment: .leading, spacing: 8) {
                 Label("iOS has not allowed alarms yet, so none can ring.", systemImage: "exclamationmark.triangle")
                 Button("Allow alarms") { Task { await reminders.askForAlarms() } }
+                    .buttonStyle(.posterOutline)
             }
         } else if reminders.alarmPermission == .refused {
             PermissionRow(
@@ -110,38 +111,36 @@ struct AlarmSettingsSection: View {
     @Environment(ReminderModel.self) private var reminders
 
     var body: some View {
-        Section {
+        PosterHeading(text: "When you are asleep")
+        Toggle(
+            "Offer an alarm",
+            isOn: Binding(
+                get: { reminders.settings.offersAlarms },
+                set: { offers in reminders.change { $0.offersAlarms = offers } }))
+        if reminders.settings.offersAlarms {
             Toggle(
-                "Offer an alarm",
+                "Also ask on the evening before",
                 isOn: Binding(
-                    get: { reminders.settings.offersAlarms },
-                    set: { offers in reminders.change { $0.offersAlarms = offers } }))
-            if reminders.settings.offersAlarms {
-                Toggle(
-                    "Also ask on the evening before",
-                    isOn: Binding(
-                        get: { reminders.settings.offersInEvening }, set: { reminders.setOffersInEvening($0) }))
-                if reminders.settings.offersInEvening, reminders.permission == .refused {
-                    PermissionRow(
-                        text: "Notifications are off for this app, so it can only ask when you open it.",
-                        url: UIApplication.openNotificationSettingsURLString)
-                }
+                    get: { reminders.settings.offersInEvening }, set: { reminders.setOffersInEvening($0) }))
+            if reminders.settings.offersInEvening, reminders.permission == .refused {
+                PermissionRow(
+                    text: "Notifications are off for this app, so it can only ask when you open it.",
+                    url: UIApplication.openNotificationSettingsURLString)
             }
-            LeadPicker(
-                title: "Alarms ring",
-                lead: Binding(
-                    get: { reminders.settings.alarmLead }, set: { lead in reminders.change { $0.alarmLead = lead } }))
-            if reminders.plan?.unset.isEmpty == false { AlarmPermissionRow() }
-            NavigationLink {
-                AlarmList()
-            } label: {
-                LabeledContent("Alarms") {
-                    if let plan = reminders.plan { Text("\(plan.alarms.count) set") }
-                }
+        }
+        LeadPicker(
+            title: "Alarms ring",
+            lead: Binding(
+                get: { reminders.settings.alarmLead }, set: { lead in reminders.change { $0.alarmLead = lead } }))
+        if reminders.plan?.unset.isEmpty == false { AlarmPermissionRow() }
+        NavigationLink {
+            AlarmList()
+        } label: {
+            LabeledContent("Alarms") {
+                if let plan = reminders.plan { Text("\(plan.alarms.count) set") }
             }
-        } header: {
-            Text("When you are asleep")
-        } footer: {
+        }
+        PosterNote {
             Text(
                 """
                 An alarm rings through silent mode and a Focus. The app offers one in the week before a session that \
@@ -155,25 +154,29 @@ struct AlarmSettingsSection: View {
 /// Every alarm that is set, and the sessions that could have one.
 struct AlarmList: View {
     @Environment(ReminderModel.self) private var reminders
+    @Environment(ThemeModel.self) private var themes
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let items = reminders.plan?.items ?? []
         List {
-            if !reminders.settings.rules.isEmpty {
-                Section("For the whole season") {
+            Group {
+                if !reminders.settings.rules.isEmpty {
+                    PosterHeading(text: "For the whole season")
                     ForEach(reminders.settings.rules.sorted { $0.id < $1.id }) { rule in
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Every \(rule.group.inSentence) at night, \(String(rule.year))")
                             Button("Stop", role: .destructive) { reminders.change { $0.remove(rule) } }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(.posterOutline)
                                 .accessibilityLabel("Stop alarms for every \(rule.group.inSentence)")
                         }
                     }
                 }
+                section("Alarms", items.filter { $0.state == .set })
+                section("Not set", items.filter { $0.state == .failed })
+                section("At night, without an alarm", items.filter { $0.state == .open })
             }
-            section("Alarms", items.filter { $0.state == .set })
-            section("Not set", items.filter { $0.state == .failed })
-            section("At night, without an alarm", items.filter { $0.state == .open })
+            .posterRow(themes.theme.onScreen(in: colorScheme))
         }
         .overlay {
             if reminders.settings.rules.isEmpty, reminders.plan == nil {
@@ -190,20 +193,19 @@ struct AlarmList: View {
                     description: Text("No session that you follow is at night."))
             }
         }
-        .navigationTitle("Alarms")
-        .navigationBarTitleDisplayMode(.inline)
+        .posterTitle(String(localized: "Alarms"))
+        .posterScreen()
     }
 
     @ViewBuilder
     private func section(_ title: LocalizedStringKey, _ items: [AlarmItem]) -> some View {
         if !items.isEmpty {
-            Section(title) {
-                ForEach(items) { item in
-                    NavigationLink {
-                        AlarmView(session: item.session)
-                    } label: {
-                        AlarmRow(item: item)
-                    }
+            PosterHeading(text: title)
+            ForEach(items) { item in
+                NavigationLink {
+                    AlarmView(session: item.session)
+                } label: {
+                    AlarmRow(item: item)
                 }
             }
         }
@@ -215,28 +217,33 @@ struct AlarmView: View {
     let session: SessionReference
 
     @Environment(ReminderModel.self) private var reminders
+    @Environment(ThemeModel.self) private var themes
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        Form {
-            if let item = reminders.plan?.items.first(where: { $0.session == session }) {
-                Section {
+        List {
+            Group {
+                if let item = reminders.plan?.items.first(where: { $0.session == session }) {
                     AlarmRow(item: item)
                     if item.state == .failed { AlarmPermissionRow() }
                     if item.state == .open {
                         Button("Set alarm") { Task { await reminders.setAlarms(for: [session]) } }
+                            .buttonStyle(.poster)
                     } else {
                         LeadPicker(title: "Rings", lead: lead)
                         Button("Remove alarm", role: .destructive) {
                             Task { await reminders.removeAlarms(for: [session]) }
                         }
+                        .buttonStyle(.posterOutline)
                     }
+                } else {
+                    Text("This session has no alarm.")
                 }
-            } else {
-                Text("This session has no alarm.")
             }
+            .posterRow(themes.theme.onScreen(in: colorScheme))
         }
-        .navigationTitle(session.kind.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .posterTitle(String(localized: session.kind.name))
+        .posterScreen()
     }
 
     private var lead: Binding<Int> {
