@@ -184,7 +184,8 @@ extension SessionOutlook {
         }
     }
 
-    var isUnderWay: Bool {
+    /// Whether a session is on now.
+    public var isUnderWay: Bool {
         if case .underWay = content { true } else { false }
     }
 

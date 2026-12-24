@@ -29,6 +29,7 @@ plan's, not GitHub's.
 | Look, part 3 | The car's sheet comes off as race day gets closer: five stages in every theme | Done |
 | Look, part 4 | A banner for each theme on the app's home screen | Done |
 | Look, part 5 | Drawn country flags beside the race's name | Done |
+| Look, part 6 | The app as a poster: its first screen, then a race, the big races and themes, and the rest | Part 1 of 4 |
 | The big ones, part 1 | The list of great races of other series, and the rule for who comes first | Done |
 | The big ones, part 2 | They show in the next-session widget and on the watch, with a switch in the settings | Done |
 | The big ones, part 3 | A row in the app, a screen for each big race with the organiser's page, and the whole list | Done |
@@ -156,29 +157,47 @@ From centering the car, 2026-12-23.
   there the disc rises from the corner behind the car. The car is a little smaller in large, and in medium on a small
   iPhone.
 
-From the banner (Look, part 4), 2026-12-23.
+From the poster (Look, part 6), 2026-12-24. It took the place of the banner of part 4.
 
-- **Asked for: a banner above the season list,** although the app otherwise stays minimal. Each theme has its own line,
-  and most have faint words behind it. All of them are in `BannerWords.all`: a new theme needs an entry there.
-- **It counts calendar days where the viewer is,** and changes at midnight, when a session starts or usually ends,
-  and when the app comes back to the front. Which race, and how far the sheet is off, come from `SessionOutlook`, so it
-  agrees with the widgets. A race that is not confirmed gets no number.
-- **Its text is at least 4.5:1 against the pixels behind it,** which a test checks on the drawn banner. The faint words
-  are cleared behind the small line. At accessibility text sizes they and the car are left out.
+- **Asked for: a bolder look for the app's own screens,** which were system lists with only a tint. The owner chose this
+  from three working versions: a poster, on which the days to the race are the picture, all of it on the theme's field.
+  It adds nothing to do. The widgets and the watch stay as they were.
+- **It is still a `List` in a `NavigationStack`,** with `posterScreen()` and `posterRow(_:)` from `PosterScreen.swift`.
+  So large text, VoiceOver and the bar's glass come from the system.
+- **No text lies on a pattern.** The pattern is printed on a disc behind the car, in the colour of the theme's icon
+  ground, and `PosterTests` compares the letters with the pixels behind them. Everything else is on the plain field.
+- **In dark mode the three light themes swap their field and their text** (`Theme.onScreen(in:)`), so that no screen is
+  bright at night. The nine others have a dark field already, and look the same in both.
+- **The town is the large word,** because "British" or "Portuguese" says little alone. The race's name is beside it.
+- **The poster counts calendar days where the viewer is,** and changes at midnight, when a session starts or usually
+  ends, and when the app comes back to the front. Which race, and how far the sheet is off, come from `SessionOutlook`,
+  so it agrees with the widgets. A race that is not confirmed gets no number. A tap opens the race.
+- **The race on the poster is not in the list below,** so what its row would say stands under the poster: the weekend's
+  dates, "Sprint", the night, the viewer's own time and the note.
+- **A coming race's row has the day of the race, and not those of the whole weekend,** which are on its screen and in
+  what VoiceOver says. Its country is only the flag. At accessibility text sizes, which have neither the tall figures
+  nor a flag, the row says the dates and the country in words.
+- **The car may touch the edge of the number on a small iPhone,** and a test measures how much of it is hidden.
+- **The standings are a button in the bar,** without the round that the old row showed. The standings say it themselves.
+- **Each theme's line is the screen's title,** and its faint words are at the foot of the list. All of them are in
+  `PosterWords.all`: a new theme needs an entry there.
+- **At accessibility text sizes** the car, the disc and the tall figures of the days are left out.
+- **A new screen that is not a poster yet** gets the system's look and the theme's tint, in `HomeView.destination`.
 
 From the flags (Look, part 5), 2026-12-23.
 
 - **Asked for: a drawn flag instead of an emoji.** It says where the race is held, so it follows the circuit's country.
-  It stands right after the first line of the next-session card, the next race in the calendar, and a coming race in the
-  app's list. In small and medium that line is the session's name: beside the longer races' names there is no room.
+  It stands right after the first line of the next-session card, the next race in the calendar, and the poster and the
+  coming races in the app, there at the right edge. In small and medium that line is the session's name: beside the
+  longer races' names there is no room.
 - **The text never gives way:** without room for both at full size there is no flag, such as beside "Sprint Qualifying"
   in small. The calendar's other rows have none: a column of flags drew the eye away from the next race.
 - **No flag without its colours,** so none on tinted and clear Home Screens: Italy, France and Belgium look alike there.
 
 From PR 4, part 2, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
-- **Asked for:** the banner stands for the next race on top of the list, so there is no second countdown.
-- **While a session is on, the banner's small line says so,** in the widgets' words. The large line is the theme's.
+- **Asked for:** the poster stands for the next race on top of the list, so there is no second countdown.
+- **While a session is on, the poster says so** in place of the race's date, in the widgets' words.
 - **The list starts with the race that is next.** Races that are over have a section of their own below, the latest
   first, with only a name and dates. So the list opens at now without scrolling by itself.
 - **One rule for the night:** `nightName` gives "Saturday night" for a time before 5 AM. `nightText` uses it, and so do
@@ -425,7 +444,7 @@ From the result under the sheet, 2026-12-24. Defaults, unless marked as asked fo
 - **Between iPhone and watch,** the message has only the results that were lifted, and the receiver only adds them. No
   message can cover anything, and none can bring standings. The iPhone sends all it knows; the watch only what was
   lifted on it.
-- **Nothing else in the app knows a result:** not the notifications, the alarms, the race's own screen or the banner.
+- **Nothing else in the app knows a result:** not the notifications, the alarms, the race's own screen or the poster.
 - **Known limit:** on a Sprint weekend, if the race is run hours earlier than the calendar says, and the standings are
   fetched before the calendar, its result counts as the Sprint's. And in a season with a cancelled race, a round that is
   one too high is not noticed.
@@ -649,8 +668,8 @@ From the big ones, part 2, 2026-12-24. Defaults, unless marked as asked for by t
 
 From the big ones, part 3, 2026-12-24. Defaults.
 
-- **One row on the home screen, only while a big race leads.** It is below the banner and any alarm news, and has the
-  widget's words. The season's list stays Grands Prix only.
+- **One row on the home screen, only while a big race leads.** It is right below the poster, above any alarm news, and
+  has the widget's words. The season's list stays Grands Prix only.
 - **A screen for each race has the date, the start there and here, and the organiser's page,** with the day it was
   read, so that anybody can check a date. It has a clock of its own, because the home screen's follows only what
   comes first there.
@@ -700,7 +719,6 @@ From the big ones, part 4, 2026-12-24. Defaults, unless marked as asked for by t
 Someone who did not know the app used it for a race week in the simulator (2026-12-24). What got in the way most is
 fixed. Still open, the most bothersome first:
 
-- A tap on the banner does nothing, though it is about a race.
 - VoiceOver reads the pickers for the waking hours as "From" and "To", without saying of what.
 - In a far time zone the app says "Sunday night" for a session after midnight, and the widgets do not.
 - With notifications off, nothing says that the switches for the sessions still choose which ones can have an alarm.

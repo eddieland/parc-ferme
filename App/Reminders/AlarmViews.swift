@@ -67,11 +67,10 @@ struct AlarmRow: View {
                 .fixedSize(horizontal: false, vertical: true)
             if item.isOwn { OwnTimeLabel() }
             if !item.isConfirmed {
-                Text("The race is not confirmed.")
-                    .foregroundStyle(.secondary)
+                Text("The race is not confirmed.").quiet()
             }
             switch item.state {
-            case .open: Text("The alarm would ring at \(ring).").foregroundStyle(.secondary)
+            case .open: Text("The alarm would ring at \(ring).").quiet()
             case .set: Label("Rings at \(ring)", systemImage: "alarm").foregroundStyle(.tint)
             case .failed: Label("The alarm could not be set", systemImage: "exclamationmark.triangle")
             }
