@@ -445,6 +445,8 @@ For the reminders:
 
 ## Notes for the watch app
 
+- **The rules are in `.claude/skills/native-watch`,** and "Left to refine" there compares this app with Apple's
+  guidance for watchOS 27.
 - **What is on the screens is in the package,** in `WatchScreens.swift`, so that `WatchScreenTests` can draw it. `Watch`
   has only the lists around it, which a test cannot draw.
 - **A title is on the right, below the clock,** and has room for "Emilia-Romagna GP".
