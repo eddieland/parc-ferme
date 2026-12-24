@@ -421,6 +421,8 @@ From the two PRs of step 7, 2026-12-23. Defaults, unless marked as asked for by 
   icons for an app.
 - **The minimum is watchOS 26,** as in the package and as iOS has it, so that CI's Xcode 26.6 can build the iPhone app
   that carries it. No work is spent on it.
+- **The Smart Stack may suggest the next session** from an hour before each session until its usual end, and at no other
+  time. Only sessions with a published time count.
 - **`make build` covers the watch too,** so `make build-watch` is gone.
 - **Not seen yet on a real watch:** the largest size, whose measures are taken from Apple's guidelines, how promptly the
   system reloads, and the Smart Stack.
@@ -498,7 +500,7 @@ From the big ones, part 1, 2026-12-24. Defaults, unless marked as asked for by t
   widget. `SessionOutlookText.swift` turns it into text.
 - **`SeasonStore.shared.season(at:)`** gives the season to show: this year's until its last race has ended, then the
   next one if it is known. `Race.isOver(at:)` is false while the race is under way.
-- **Timeline provider:** use `OutlookProvider`, or do as it does. `SeasonUpdater.widgets.refresh()` comes first, and all
+- **Timeline provider:** use `OutlookProvider`, or do as it does. `SeasonUpdater.refreshCalendar()` comes first, and all
   widgets can share it: callers at the same moment share one request, and the file lock covers the app. Ask for the next
   timeline at the last change or at `nextFetch(after:)`, whichever is first.
 - **The app already reloads every widget** when new data arrives or the theme changes, also new kinds.

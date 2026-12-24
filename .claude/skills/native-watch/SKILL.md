@@ -94,6 +94,8 @@ The same view appears in three ways, and only one of them has a background.
    `TimelineEntry.relevance`, with its score, does nothing on the watch.
 2. **Be sparing.** From an hour before a session until its usual end, not the whole weekend **(ours)**. Something that
    is always relevant never is. `.scheduled` ranks higher than `.default`, and `.informational` lower.
+   `SeasonStore.sessionWindows(from:)` has the times. The system asks from time to time, so
+   call `invalidateRelevance(ofKind:)` when a new calendar is saved.
 3. **Start with a timeline.** That is Apple's advice for an app that is also on iOS, and people can pin or add that
    kind. Apple also suggests a second widget with a `RelevanceConfiguration`, which appears only when it is relevant and
    can show several things at once. Not for now **(ours)**. If it comes, `associatedKind(_:)` prevents doubles.
@@ -164,22 +166,19 @@ look is brief.
 ## Left to refine
 
 The app and its complications are built. `PLAN.md` has the decisions, under "The Apple Watch": keep what was asked for.
-Compared with Apple's guidance, from reading the code and not on a watch, these are left. The first two matter most.
+Compared with Apple's guidance, from reading the code and not on a watch, these are left. The first matters most.
 
-1. **The Smart Stack does not know when a session is near.** Nothing implements `relevance()`. `OutlookProvider` is the
-   place, and it does nothing on the iPhone. That type knows only when an `Outlook` changes, so the package has to give
-   it the sessions' times. [reference.md](reference.md#code-to-start-from) has a start.
-2. **Text under 12 pt on the smallest watch.** The round shape's name is 11 pt and may shrink to 80%. In the wide
+1. **Text under 12 pt on the smallest watch.** The round shape's name is 11 pt and may shrink to 80%. In the wide
    shapes, lines of 14 and 15 pt may shrink to 60%, and team names from 17 to 10. The app's screens may shrink to 60%
    too, also their footnotes. The tests only check that nothing is cut off: let them also measure how far a text shrinks
    with the longest names, and shorten words before type.
-3. **The first page in Always On.** Its field fills the screen. Apple suggests to take away large areas of colour with
+2. **The first page in Always On.** Its field fills the screen. Apple suggests to take away large areas of colour with
    `isLuminanceReduced`, most of all the light ones: Tangerine, Blueberry and Workshop. Look first at what the system's
    dimming does.
-4. **The standings in the gallery** say "Nothing fetched yet" before the first fetch. A preview has to show what the
+3. **The standings in the gallery** say "Nothing fetched yet" before the first fetch. A preview has to show what the
    widget looks like.
-5. **The top of Infograph** has room for the race along the dial, with `showsWidgetLabel`.
-6. **The icon,** a question for the owner. The watch cuts it to a circle, where the car and the painted name only just
+4. **The top of Infograph** has room for the race along the dial, with `showsWidgetLabel`.
+5. **The icon,** a question for the owner. The watch cuts it to a circle, where the car and the painted name only just
    fit, off the middle. Apple wants the subject in the middle and no unneeded words. The car alone would be clearer,
    made by `design/recolor.py`.
 

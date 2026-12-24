@@ -4,9 +4,8 @@ import WidgetKit
 
 struct NextSessionWatchWidget: Widget {
     var body: some WidgetConfiguration {
-        // Complications already on a face are matched by `kind`, so it must never change.
         StaticConfiguration(
-            kind: "NextSession",
+            kind: SessionOutlook.widgetKind,
             // As many as on the iPhone, and one for each midnight of that week.
             provider: OutlookProvider(outlooks: SeasonStore.shared.dailyOutlooks, limit: 30)
         ) { entry in

@@ -48,6 +48,27 @@ struct SessionOutlookTests {
         }
     }
 
+    /// For the Smart Stack: near a session, and at no other time.
+    @Test func mattersFromAnHourBeforeASessionUntilItsEnd() {
+        var unsure = Race.sample("Unsure Grand Prix", circuit: "unsure", times: [.race: "2030-05-12T13:00:00Z"])
+        unsure.status = .notConfirmed
+        let store = store([
+            weekend, unsure, .sample("Later Grand Prix", circuit: "later", times: [.race: "2030-05-19"]),
+        ])
+        func windows(at now: String, limit: Int = 20) -> [String] {
+            store.sessionWindows(from: date(now), limit: limit).map { window in
+                "\(window.start.formatted(.iso8601)) \(Int(window.duration / 60))"
+            }
+        }
+        let race = "2030-05-05T12:00:00Z 180"
+        #expect(
+            windows(at: "2030-04-01T09:00:00Z") == ["2030-05-03T09:00:00Z 120", "2030-05-04T13:00:00Z 120", race])
+        #expect(windows(at: "2030-04-01T09:00:00Z", limit: 1) == ["2030-05-03T09:00:00Z 120"])
+        // Under way, and then over.
+        #expect(windows(at: "2030-05-05T14:59:00Z") == [race])
+        #expect(windows(at: "2030-05-05T15:00:00Z").isEmpty)
+    }
+
     @Test func hasAnEntryOnlyWhereSomethingChanges() {
         let outlooks = store([weekend]).outlooks(from: date("2030-04-01T09:00:00Z"), in: .gmt)
         #expect(
