@@ -266,12 +266,37 @@ extension Race {
 
     /// Opens the app at this race. Only a widget can use it: the app registers no scheme.
     public var link: URL {
-        URL(string: "race:")!.appending(queryItems: [URLQueryItem(name: "id", value: id)])
+        URL(string: "race:")!.with(id: id)
     }
 
     /// The race's `id` in such a link.
     public static func id(in link: URL) -> String? {
-        guard link.scheme == "race" else { return nil }
-        return URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "id" }?.value
+        link.raceID(scheme: "race")
+    }
+}
+
+extension BigRace {
+    /// Opens this race in the app, as the link of a widget.
+    public var link: URL { URL(string: "big-race:")!.with(id: id) }
+
+    /// The race's `id` in such a link.
+    public static func id(in link: URL) -> String? {
+        link.raceID(scheme: "big-race")
+    }
+}
+
+extension UpNext {
+    /// Opens what leads. None between two seasons.
+    public var link: URL? { bigRace?.race.link ?? session.session?.race.link }
+}
+
+extension URL {
+    fileprivate func with(id: String) -> Self {
+        appending(queryItems: [URLQueryItem(name: "id", value: id)])
+    }
+
+    fileprivate func raceID(scheme: String) -> String? {
+        guard self.scheme == scheme else { return nil }
+        return URLComponents(url: self, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "id" }?.value
     }
 }

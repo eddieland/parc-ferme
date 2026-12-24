@@ -78,11 +78,15 @@ private struct BigRaceSection: View {
     var body: some View {
         Section {
             Toggle("Great races of other series", isOn: $isOn)
+            NavigationLink("Which races", value: HomeView.Screen.bigRaces)
         } header: {
             Text("Weeks without a Grand Prix")
         } footer: {
             Text(
-                "The widgets and the watch then count down to a race such as Le Mans. A Grand Prix always comes first.")
+                """
+                The widgets, the watch and the app then count down to a race such as Le Mans. A Grand Prix always \
+                comes first.
+                """)
         }
         .onChange(of: isOn) {
             BigRaceStore.shared.isOn = isOn

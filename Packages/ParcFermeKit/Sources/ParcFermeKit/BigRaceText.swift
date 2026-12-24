@@ -21,7 +21,8 @@ extension BigRaceOutlook {
         return dayText(style.weekday(short ? .abbreviated : .wide))
     }
 
-    var headline: Text { headline(short: false) }
+    /// The same in full.
+    public var headline: Text { headline(short: false) }
 
     /// In one unit, for the round complication.
     var briefHeadline: Text {
@@ -46,7 +47,7 @@ extension BigRaceOutlook {
     /// When it starts for the viewer, such as "Sat, Jun 12, 4:00 PM", or how long it goes on.
     ///
     /// The time is formatted when it is drawn, so that it follows the device's 12 or 24 hour setting.
-    var when: Text {
+    public var when: Text {
         let date = style.month(.abbreviated).day()
         let dateAndDay = date.weekday(.abbreviated)
         guard let start = race.start.start else {
@@ -91,10 +92,7 @@ extension BigRaceOutlook {
 
     /// The day of a race without a start time. It is the venue's: elsewhere it can begin or end on the day beside it.
     private func venueDay(_ style: Date.FormatStyle) -> Text {
-        let day = dayText(style)
-        let noon = race.day.noon(in: race.timeZone)
-        return race.timeZone.secondsFromGMT(for: noon) == timeZone.secondsFromGMT(for: noon)
-            ? day : Text("\(day) at the track")
+        race.atTheTrack(dayText(style), for: timeZone)
     }
 
     /// The first day, for the viewer if the time is known.
@@ -103,6 +101,50 @@ extension BigRaceOutlook {
     }
 
     private var style: Date.FormatStyle { Date.FormatStyle(timeZone: timeZone) }
+}
+
+extension BigRace {
+    /// Such as "Saturday, June 12", or "Feb 24 to Feb 27", for the viewer if the time is known.
+    public func dateText(in timeZone: TimeZone) -> Text {
+        let style = Date.FormatStyle(timeZone: timeZone)
+        let first = start.day(in: timeZone).noon(in: timeZone)
+        guard case .until(let last) = length else {
+            let day = Text(first, format: style.weekday(.wide).month(.wide).day())
+            return hasKnownStart ? day : atTheTrack(day, for: timeZone)
+        }
+        let short = style.month(.abbreviated).day()
+        let days = Text("\(Text(first, format: short)) to \(Text(last.noon(in: timeZone), format: short))")
+        return atTheTrack(days, for: timeZone)
+    }
+
+    /// Says so if the viewer's clocks differ from those at the track, where even the day can be another one.
+    func atTheTrack(_ day: Text, for timeZone: TimeZone) -> Text {
+        let noon = self.day.noon(in: self.timeZone)
+        return self.timeZone.secondsFromGMT(for: noon) == timeZone.secondsFromGMT(for: noon)
+            ? day : Text("\(day) at the track")
+    }
+
+    /// The start where the viewer is. Nil if the time is not known.
+    public func startTimeText(in timeZone: TimeZone) -> Text? {
+        start.start.map { Text($0, format: Date.FormatStyle(timeZone: timeZone).hour().minute()) }
+    }
+
+    /// The start on the clocks at the track, if they show another time: see `Session.trackTimeText`.
+    public func trackTimeText(in timeZone: TimeZone, locale: Locale = .current) -> LocalizedStringResource? {
+        Session(kind: .race, time: start).trackTimeText(at: self.timeZone, in: timeZone, locale: locale)
+    }
+
+    /// Nil for something that goes on for days, whose date says it.
+    public var lengthText: LocalizedStringResource? {
+        switch length {
+        case .hours(let hours): "\(hours) hours"
+        case .about(let hours): "About \(hours) hours"
+        case .until: nil
+        }
+    }
+
+    /// Whether it is a race whose start time the organiser has not published.
+    public var isMissingTime: Bool { !hasKnownStart }
 }
 
 extension SessionOutlook {

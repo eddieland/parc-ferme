@@ -16,6 +16,14 @@ public struct BigRaceOutlook: Outlook {
     public let now: Date
     public let timeZone: TimeZone
 
+    public init(race: BigRace, now: Date, timeZone: TimeZone) {
+        self.race = race
+        self.now = now
+        self.timeZone = timeZone
+    }
+
+    public var isOver: Bool { race.isOver(at: now) }
+
     /// Nil before it starts, and on the day of a race whose start time is not known.
     public var progress: Progress? {
         let span = race.span

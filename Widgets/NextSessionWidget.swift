@@ -31,7 +31,7 @@ struct NextSessionView: View {
                     theme: entry.theme, isForWeekend: family == .systemLarge && session != nil,
                     hasCar: true)
             }
-            .widgetURL(entry.outlook.bigRace == nil ? session?.race.link : nil)
+            .widgetURL(entry.outlook.link)
     }
 
     private var session: NextSession? { entry.outlook.session.session }
