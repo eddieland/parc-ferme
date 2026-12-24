@@ -55,6 +55,12 @@ public struct Day: Hashable, Comparable, Sendable {
         Int(noon(in: .gmt).timeIntervalSince(other.noon(in: .gmt)) / 86400)
     }
 
+    /// From 1 for Sunday to 7 for Saturday.
+    var weekday: Int { Calendar.gregorian(in: .gmt).component(.weekday, from: noon(in: .gmt)) }
+
+    /// The Monday of its week. A race weekend belongs to one such week, wherever the viewer's own week starts.
+    var monday: Self { adding(days: -((weekday + 5) % 7)) }
+
     public static func < (a: Self, b: Self) -> Bool {
         (a.year, a.month, a.day) < (b.year, b.month, b.day)
     }
