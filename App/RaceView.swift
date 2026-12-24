@@ -96,27 +96,26 @@ private struct RaceHeader: View {
                 }
                 .font(.title3.bold())
                 .foregroundStyle(theme.accent)
-                Text(race.locality)
-                    .font(.poster(size: 104))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.3)
-                    .frame(height: 94)
+                PosterTown(race.locality)
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 4) {
                         CountryFlag(race.country, height: 44)
-                            .padding(.bottom, 8)
+                            .padding(.vertical, 10)
                         Text(race.circuitName)
                             .font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(race.country)
                             .font(.subheadline)
                             .quiet()
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    // Very large text needs the room.
-                    if !textSize.isAccessibilitySize {
+                    // Large text needs the room: a circuit can have a long word in its name.
+                    if textSize < .xxLarge {
                         PosterCar(theme: theme, stage: stage)
                             .frame(width: 176)
                             .padding(.trailing, -6)
+                            // The disc is higher than the car, and must not touch the town.
+                            .padding(.top, 14)
                     }
                 }
             }
@@ -131,6 +130,7 @@ private struct RaceHeader: View {
                 }
                 if let note = race.note, race.status != .cancelled, !race.isOver(at: outlook.now) {
                     Text(note)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(.top, 12)
@@ -138,8 +138,9 @@ private struct RaceHeader: View {
         .padding(.bottom, 6)
     }
 
-    /// The widgets' rule for the race that is next. Any other has its car still covered, or out.
+    /// The widgets' rule for the race that is next. Any other has its car still covered, or out if it was held.
     private var stage: CoverStage {
+        guard race.status == .scheduled else { return .covered }
         if outlook.session?.race.id == race.id { return outlook.stage }
         return race.isOver(at: outlook.now) ? .uncovered : .covered
     }
@@ -161,6 +162,7 @@ private struct DayRow<Sessions: View>: View {
             if textSize.isAccessibilitySize {
                 day?.fullDayText(in: timeZone)
                     .font(.posterTitle)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: 12) { sessions }
             } else {
@@ -204,25 +206,34 @@ private struct SessionRow: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        // Beside each other, line by line, so that each has the width that the other leaves. Below each other in very
-        // large text.
-        let layout =
-            textSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        let isLarge = textSize.isAccessibilitySize
+        let side = isLarge ? Alignment.leading : .trailing
         VStack(alignment: .leading, spacing: 2) {
-            layout {
-                Text(item.session.kind.name)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                item.timeText(in: timeZone, oldFont: .footnote)
-                    .monospacedDigit()
+            // Below each other where they do not fit on one line, such as with an old time before the new one.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    name
+                    Spacer(minLength: 8)
+                    time
+                }
+                .lineLimit(1)
+                VStack(alignment: .leading, spacing: 2) {
+                    name
+                    time
+                        .multilineTextAlignment(isLarge ? .leading : .trailing)
+                        .frame(maxWidth: .infinity, alignment: side)
+                }
             }
             .font(.title3.bold())
+            let layout =
+                isLarge
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
             layout {
                 stateText
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(isMarked ? theme.field : theme.accent)
-                VStack(alignment: textSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
+                VStack(alignment: side.horizontal, spacing: 2) {
                     if let official {
                         // The pencil is beside the time already.
                         Text("Your time")
@@ -232,11 +243,12 @@ private struct SessionRow: View {
                     if let trackTime { Text(trackTime) }
                 }
                 .font(.footnote)
-                .frame(maxWidth: .infinity, alignment: textSize.isAccessibilitySize ? .leading : .trailing)
+                .frame(maxWidth: .infinity, alignment: side)
             }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
+        .frame(minHeight: 44)
         // At full strength on the accent, where a paler text would be hard to read.
         .opacity(item.state == .over ? Theme.quietOpacity : 1)
         .foregroundStyle(isMarked ? theme.field : theme.text)
@@ -246,6 +258,12 @@ private struct SessionRow: View {
         .accessibilityLabel(
             [official, night.map { Text($0) }, trackTime.map { Text($0) }].compactMap(\.self)
                 .reduce(item.description(in: timeZone)) { Text("\($0), \($1)") })
+    }
+
+    private var name: some View { Text(item.session.kind.name) }
+
+    private var time: some View {
+        item.timeText(in: timeZone, oldFont: .footnote).monospacedDigit()
     }
 
     /// The official time, below one that the person has set.

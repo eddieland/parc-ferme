@@ -167,12 +167,8 @@ struct PosterCard: View {
                     .padding(.bottom, 10)
             }
             if let race {
-                Text(race.locality)
-                    .font(.poster(size: 104))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.3)
+                PosterTown(race.locality)
                     .opacity(textOpacity)
-                    .frame(height: 94)
                 HStack {
                     Text(race.name)
                         .font(.title3.bold())
@@ -302,6 +298,25 @@ struct PosterCard: View {
         }
         let time = session.time.start == nil ? Text("time to be confirmed") : session.spokenTimeText(in: timeZone)
         return Text("\(name), \(session.fullDayText(in: timeZone)), \(time)")
+    }
+}
+
+/// The town of a race, as large as the width allows.
+public struct PosterTown: View {
+    let name: String
+
+    public init(_ name: String) {
+        self.name = name
+    }
+
+    public var body: some View {
+        Text(name)
+            .font(.poster(size: 104))
+            .lineLimit(1)
+            .minimumScaleFactor(0.3)
+            // Without the room that the font leaves above its letters, but with that for the tail of a "g".
+            .frame(height: 94)
+            .padding(.bottom, 8)
     }
 }
 
