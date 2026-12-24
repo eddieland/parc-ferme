@@ -118,7 +118,8 @@ public struct SeasonStore: Sendable {
     func save(_ record: StandingsRecord, from start: Date) -> Bool {
         whileLatest(start, for: .standings) {
             let year = record.standings.year
-            let now = record.fetchedAt
+            // The answer came after the request began, and that is not a time to come.
+            let now = record.hasWrongTime == true ? record.fetchedAt : max(record.fetchedAt, record.changedAt)
             let old = try shownResults()
             var results = old
             // For good, or it would count once that time has come.

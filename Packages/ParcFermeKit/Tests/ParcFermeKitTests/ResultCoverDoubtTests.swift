@@ -239,6 +239,23 @@ struct ResultCoverDoubtTests {
         #expect(title(device) == "2 results, up to Second GP" && outlook(device).label?.round == 1)
     }
 
+    /// Every request takes some time. The table of a lifted race then comes when the next race has begun, as on a watch
+    /// that was not used in between.
+    @Test func aTableThatComesAfterTheNextRaceHasBegun() async throws {
+        let device = Self.device()
+        await fetch("2030-03-10T13:00:00Z", 1, afterFirst, on: device, arrival: "2030-03-10T13:00:02Z")
+        try lift(on: device)
+        let heard = SessionReference(year: 2030, race: "Second Grand Prix", circuitID: "second", kind: .race)
+        device.now = date("2030-05-12T12:30:00Z")
+        try device.store.lift(
+            LiftedResults(sessions: [LiftedResult(session: heard, until: date("2030-05-05T13:00:00Z"))]),
+            at: device.now)
+        await fetch("2030-05-12T13:00:00Z", 2, afterSecond, on: device, arrival: "2030-05-12T13:00:02Z")
+        #expect(title(device) == "Third GP" && outlook(device).label?.round == 1)
+        try lift(on: device)
+        #expect(outlook(device).cover == nil && outlook(device).label?.round == 2)
+    }
+
     /// A lost calendar is not that of a season before this app.
     @Test func aFinalWhoseCalendarIsDamagedStaysCovered() async throws {
         let device = Self.device([first, last])
