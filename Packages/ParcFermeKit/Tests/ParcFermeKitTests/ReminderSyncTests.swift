@@ -7,10 +7,16 @@ import Testing
 private actor FakeSystem: ReminderSystem {
     private(set) var notifications: [String: PlannedNotification] = [:]
     private(set) var added = 0
+    private(set) var alarms: [UUID: SessionAlarm] = [:]
     private var refuses = false
+    private var alarmLimit = Int.max
+    private var allowsAlarms = true
 
     func refuse(_ refuses: Bool) { self.refuses = refuses }
     func forget(_ id: String) { notifications[id] = nil }
+    func limitAlarms(to limit: Int) { alarmLimit = limit }
+    func allowAlarms(_ allows: Bool) { allowsAlarms = allows }
+    func loseAlarms() { alarms = [:] }
 
     func canNotify() -> Bool { true }
     func pendingNotifications() -> [String: Date] { notifications.mapValues(\.fireDate) }
@@ -24,6 +30,20 @@ private actor FakeSystem: ReminderSystem {
     }
 
     func removeNotifications(_ ids: Set<String>) { notifications = notifications.filter { !ids.contains($0.key) } }
+
+    func canSetAlarms() -> Bool { allowsAlarms }
+    func pendingAlarms() -> Set<UUID> { Set(alarms.keys) }
+
+    func setAlarm(_ alarm: SessionAlarm) throws {
+        // As iOS does with an ID that it has already.
+        guard allowsAlarms, alarms[alarm.id] == nil, alarms.count < alarmLimit else {
+            throw CocoaError(.featureUnsupported)
+        }
+        alarms[alarm.id] = alarm
+        added += 1
+    }
+
+    func cancelAlarm(_ id: UUID) { alarms[id] = nil }
 }
 
 struct ReminderSyncTests {
@@ -41,7 +61,7 @@ struct ReminderSyncTests {
 
     private func run(_ season: Season, at now: Date? = nil) async throws {
         try await ReminderSync(store: store, system: system)
-            .run(season: season, now: now ?? self.now)
+            .run(season: season, now: now ?? self.now, timeZone: zone("Europe/London"), isOpen: false)
     }
 
     private func season(_ times: String...) -> Season {
@@ -160,6 +180,100 @@ struct ReminderSyncTests {
         try await run(season("2030-05-05T13:00:00Z"))
         #expect(await system.notifications.count == 1)
         #expect(try store.record().notifications.count == 1)
+    }
+
+    // MARK: Alarms
+
+    /// A season with a race at 1:00 AM on each of these days, and a yes to all of them.
+    private func nights(_ days: String...) throws -> Season {
+        let season = Season(
+            year: 2_030,
+            races: days.enumerated().map { index, day in
+                .sample("Race \(index) Grand Prix", circuit: "c\(index)", times: [.race: "\(day)T00:00:00Z"])
+            }, source: .bundled(Day("2029-12-01")!))
+        var settings = try store.settings()
+        settings.acceptAll(like: season.reference(to: .race, of: season.races[0]))
+        try store.save(settings)
+        return season
+    }
+
+    @Test func setsEachAlarmOnce() async throws {
+        let season = try nights("2030-05-05", "2030-05-12")
+        try await run(season)
+        try await run(season)
+        #expect(await system.alarms.count == 2)
+        #expect(await system.added == 2)
+    }
+
+    @Test func anAlarmForAMovedRaceIsNotLeftBehind() async throws {
+        try await run(try nights("2030-05-05"))
+        try await run(try nights("2030-05-06"))
+        #expect(await system.alarms.values.map(\.fireDate) == [date("2030-05-05T23:45:00Z")])
+        #expect(try store.record().changes.count == 1)
+    }
+
+    @Test func removesAlarmsThatItDoesNotKnow() async throws {
+        try await run(try nights("2030-05-05"))
+        // The record is lost, and the race has moved.
+        try FileManager.default.removeItem(at: folder.url.appending(path: "record.json"))
+        try await run(try nights("2030-05-06"))
+        #expect(await system.alarms.values.map(\.fireDate) == [date("2030-05-05T23:45:00Z")])
+    }
+
+    @Test func putsBackLostAlarms() async throws {
+        let season = try nights("2030-05-05")
+        try await run(season)
+        await system.loseAlarms()
+        try await run(season)
+        #expect(await system.alarms.count == 1)
+    }
+
+    @Test func aRefusedAlarmBecomesANotificationUntilItCanBeSet() async throws {
+        let season = try nights("2030-05-05", "2030-05-12", "2030-05-19")
+        await system.limitAlarms(to: 1)
+        try await run(season)
+        // The next one has the alarm.
+        #expect(await system.alarms.values.map(\.raceName) == ["Race 0 Grand Prix"])
+        #expect(await system.notifications.count == 2)
+        await system.limitAlarms(to: 10)
+        try await run(season)
+        #expect(await system.alarms.count == 3)
+        #expect(await system.notifications.isEmpty)
+    }
+
+    @Test func alarmsThatAreNotAllowedAreNotTried() async throws {
+        let season = try nights("2030-05-05")
+        await system.allowAlarms(false)
+        try await run(season)
+        #expect(await system.alarms.isEmpty)
+        #expect(await system.notifications.count == 1)
+    }
+
+    /// Such as from the first version, which knew no alarms.
+    @Test func readsTheRecordOfAnOlderVersion() async throws {
+        try await run(season("2030-05-05T13:00:00Z"))
+        let url = folder.url.appending(path: "record.json")
+        let record = try #require(String(data: Data(contentsOf: url), encoding: .utf8))
+        let fields = ["alarms", "rang", "offered", "changes", "suspended"].map { "\"\($0)\":[]" }
+        var older = record.replacingOccurrences(of: "\"kind\":\"session\",", with: "")
+        for field in fields { older = older.replacingOccurrences(of: "\(field),", with: "") }
+        for field in fields { older = older.replacingOccurrences(of: ",\(field)", with: "") }
+        #expect(older.count < record.count)
+        try Data(older.utf8).write(to: url)
+        #expect(try store.record().notifications.count == 1)
+        try await run(season("2030-05-05T13:00:00Z"))
+        #expect(await system.added == 1)
+    }
+
+    @Test func aChangeStaysUntilItIsRead() async throws {
+        try await run(try nights("2030-05-05"))
+        let season = try nights("2030-05-06")
+        try await run(season)
+        try await run(season)
+        let change = try #require(try store.record().changes.first)
+        try await ReminderSync(store: store, system: system).run(
+            season: season, now: now, timeZone: zone("Europe/London"), isOpen: true, dismissed: [change.id])
+        #expect(try store.record().changes.isEmpty)
     }
 
     @Test func settingsFromAnOlderVersionKeepWhatTheyHave() throws {

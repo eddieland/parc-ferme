@@ -1,131 +1,251 @@
 import Foundation
 
-/// A notification that should be pending.
-public struct PlannedNotification: Hashable, Codable, Sendable, Identifiable {
-    /// What every ID begins with, so that the app's other notifications can be told apart.
-    public static let idPrefix = "plan, "
+/// What iOS allows, as far as it matters for the plan.
+public struct ReminderAccess: Equatable, Sendable {
+    public var canNotify: Bool
+    public var canSetAlarms: Bool
+    /// The alarms that iOS has just refused, although alarms are allowed.
+    var refused: Set<UUID> = []
 
-    /// The same for as long as it is about the same thing, so that a new one replaces the old one.
-    public let id: String
-    public internal(set) var fireDate: Date
-    public let title: String
-    public internal(set) var body: String
-    /// The sessions it is about.
-    let marks: [SessionMark]
-}
-
-/// What was pending after the last time the plan was applied, and what has been said since the beginning.
-public struct ReminderRecord: Equatable, Codable, Sendable {
-    public internal(set) var notifications: [PlannedNotification] = []
-    /// The sessions that a notification has come for, with the start they had then.
-    var announced: Set<SessionMark> = []
-
-    public init() {
-        // Nothing is pending yet.
-    }
-
-    /// The record with the times that iOS really holds. They differ if the app was ended before it could save the
-    /// record. What iOS still holds for later has not come, whatever the record says.
-    func corrected(by pending: [String: Date]) -> Self {
-        var record = self
-        for index in notifications.indices {
-            // iOS keeps whole seconds.
-            if let date = pending[notifications[index].id],
-                abs(date.timeIntervalSince(notifications[index].fireDate)) >= 1
-            {
-                record.notifications[index].fireDate = date
-            }
-        }
-        return record
-    }
-
-    /// The record at a later moment: what was due by then has come.
-    func advanced(to now: Date) -> Self {
-        var record = self
-        let due = notifications.filter { $0.fireDate <= now }
-        record.notifications.removeAll { $0.fireDate <= now }
-        record.announced.formUnion(due.flatMap(\.marks))
-        // A session is long over after a week, and its time will not change any more.
-        record.announced = record.announced.filter { $0.start > now.addingTimeInterval(-7 * 24 * 3600) }
-        return record
+    public init(canNotify: Bool, canSetAlarms: Bool) {
+        self.canNotify = canNotify
+        self.canSetAlarms = canSetAlarms
     }
 }
 
 /// Everything that should be pending at one moment.
 public struct ReminderPlan: Equatable, Sendable {
-    /// iOS keeps this many for an app, and drops the others without a word.
+    /// iOS keeps this many notifications for an app, and drops the others without a word.
     static let limit = 64
-    /// iOS needs a moment to take a notification. One that is due sooner could be too late, and then never come.
+    /// iOS needs a moment to take something in. What is due sooner could be too late, and then never come.
     static let shortestNotice: TimeInterval = 5
+    /// How long before the coming race weekend its night sessions are worth a question.
+    static let offerTime: TimeInterval = 7 * 24 * 3600
+    /// When to ask on the evening before: this long before the person goes to bed, or later if that has passed.
+    static let eveningOffers: [TimeInterval] = [3 * 3600, 2 * 3600, 3600, 1800]
 
     /// In the order they come, and never more than iOS keeps.
-    public private(set) var notifications: [PlannedNotification] = []
+    public internal(set) var notifications: [PlannedNotification] = []
     /// How many more there would be if iOS kept them.
-    public private(set) var left = 0
+    public internal(set) var left = 0
+    /// Every alarm that has a yes, in the order they ring.
+    public internal(set) var alarms: [SessionAlarm] = []
+    /// The alarms that have a yes, but that iOS does not take. A notification comes in their place, if it can.
+    public internal(set) var unset: [SessionAlarm] = []
+    /// Whether each of those has its notification.
+    public var isUnsetNotified: Bool {
+        unset.allSatisfy { alarm in notifications.contains { $0.id == PlannedNotification.id(of: alarm.session) } }
+    }
+
+    /// How long before each session its alarm rings, or would ring, in minutes.
+    public internal(set) var alarmLeads: [SessionReference: Int] = [:]
+    /// The followed sessions at night that can still have an alarm, all season.
+    public internal(set) var nights: [NightSession] = []
+    /// The ones of the coming race weekend: the only ones to ask about in the app.
+    public internal(set) var comingNights: [NightSession] = []
+    /// What the app did to alarms by itself and the person has not dismissed yet, latest first.
+    public internal(set) var changes: [AlarmChange] = []
+    /// Sessions whose alarm is gone for a reason that can pass, although it still has a yes.
+    var suspended: Set<SessionReference> = []
 
     /// Decides what should be pending. It is the one place that does, and it changes nothing itself.
     ///
     /// - Parameters:
     ///   - season: the season to follow.
     ///   - settings: what the person chose.
-    ///   - record: what was pending after the last plan. Its notifications that are due by now count as sent.
-    ///   - canNotify: whether iOS lets the app send notifications.
+    ///   - record: what was pending after the last plan. What is due by now counts as sent, or as rung.
+    ///   - access: what iOS allows.
+    ///   - isOpen: whether the person is looking at the app, so that it can show a change itself.
     ///   - now: the moment to plan for.
+    ///   - timeZone: where the person is. Their waking hours are on the clock there.
+    ///   - locale: how to write dates and times.
     public init(
-        season: Season, settings: ReminderSettings, record: ReminderRecord, canNotify: Bool, now: Date
+        season: Season, settings: ReminderSettings, record: ReminderRecord, access: ReminderAccess, isOpen: Bool,
+        now: Date, timeZone: TimeZone, locale: Locale = .current
     ) {
-        let record = record.advanced(to: now)
-        guard settings.notifies, canNotify else { return }
-        let announced = Set(record.announced.compactMap { season.current($0) })
+        var planner = ReminderPlanner(
+            season: season, settings: settings, record: record.advanced(to: now), access: access, isOpen: isOpen,
+            now: now, timeZone: timeZone, locale: locale)
+        planner.run()
+        self = planner.plan
+    }
+
+    /// An empty plan, for the planner to fill.
+    init() {
+        // Every list is empty.
+    }
+}
+
+/// Fills a plan, step by step.
+struct ReminderPlanner {
+    let season: Season
+    let settings: ReminderSettings
+    let record: ReminderRecord
+    let access: ReminderAccess
+    let isOpen: Bool
+    let now: Date
+    let timeZone: TimeZone
+    let locale: Locale
+
+    var plan = ReminderPlan()
+    var hours: WakingHours { settings.wakingHours }
+
+    init(
+        season: Season, settings: ReminderSettings, record: ReminderRecord, access: ReminderAccess, isOpen: Bool,
+        now: Date, timeZone: TimeZone, locale: Locale
+    ) {
+        self.season = season
+        self.settings = settings
+        // Under the names that the races have now.
+        self.record = record.renamed(for: season)
+        self.access = access
+        self.isOpen = isOpen
+        self.now = now
+        self.timeZone = timeZone
+        self.locale = locale
+    }
+
+    mutating func run() {
         for race in season.races where race.status != .cancelled {
-            for session in race.sessions where settings.followed.contains(session.kind.group) {
-                guard let start = session.time.start, start > now else { continue }
-                let mark = SessionMark(session: season.reference(to: session.kind, of: race), start: start)
-                guard !announced.contains(mark) else { continue }
-                let id = "\(PlannedNotification.idPrefix)\(mark.session.id)"
-                let planned = record.notifications.first { $0.id == id }?.fireDate
-                guard let fireDate = Self.fireDate(start: start, lead: settings.lead, planned: planned, now: now)
-                else { continue }
-                notifications.append(
-                    PlannedNotification(
-                        id: id, fireDate: fireDate, title: session.kind.title(start: start, at: fireDate),
-                        body: race.status == .notConfirmed ? "\(race.name). Not confirmed." : race.name,
-                        marks: [mark]))
-            }
+            for session in race.sessions { add(session, of: race) }
         }
+        plan.alarms.sort { ($0.fireDate, $0.name) < ($1.fireDate, $1.name) }
+        plan.unset.sort { ($0.fireDate, $0.name) < ($1.fireDate, $1.name) }
+        plan.nights.sort { $0.start < $1.start }
+        findComingNights()
+        addEveningOffers()
+        addChanges()
         keepWhatFits()
     }
 
-    /// When to ring for a session: the chosen time before it, or the next shorter choice if that has passed already.
-    private static func fireDate(start: Date, lead: Int, planned: Date?, now: Date) -> Date? {
+    // MARK: One session
+
+    /// A session has an alarm, or else a notification, and never both.
+    private mutating func add(_ session: Session, of race: Race) {
+        guard let start = session.time.start, start > now else { return }
+        let reference = season.reference(to: session.kind, of: race)
+        let mark = SessionMark(session: reference, start: start)
+        guard !record.rang.contains(mark) else { return }
+
+        let isFollowed = settings.followed.contains(session.kind.group)
+        let isAtNight = !hours.contains(start, in: timeZone)
+        let answer = season.answer(for: reference, in: settings.answers)
+        let hasRule = isFollowed && settings.rules.contains { $0.year == season.year && $0.group == session.kind.group }
+        // By day the notification is enough. Without one, a yes to this very session still counts.
+        let isNotified = settings.notifies && access.canNotify && isFollowed
+        let wantsAlarm = answer.map { $0.isYes && (isAtNight || !isNotified) } ?? (hasRule && isAtNight)
+
+        let pending = record.alarms.first { $0.session == reference }?.fireDate
+        let lead = answer?.lead ?? settings.alarmLead
+        plan.alarmLeads[reference] = lead
+        let ringsAt = fireDate(start: start, lead: lead, pending: pending)
+        if let ringsAt, isAtNight, isFollowed {
+            plan.nights.append(
+                NightSession(
+                    session: reference, raceName: race.name, kind: session.kind,
+                    isConfirmed: race.status == .scheduled, start: start, ringsAt: ringsAt,
+                    answer: wantsAlarm ? .yes : answer == nil ? .open : .declined))
+        }
+        if wantsAlarm, let ringsAt {
+            add(
+                SessionAlarm(
+                    session: reference, raceName: race.name, kind: session.kind,
+                    isConfirmed: race.status == .scheduled, start: start, fireDate: ringsAt))
+        } else if isNotified, !record.announced.contains(mark) {
+            let pending = record.notifications.first { $0.id == PlannedNotification.id(of: reference) }?.fireDate
+            guard let date = fireDate(start: start, lead: settings.lead, pending: pending) else { return }
+            plan.notifications.append(
+                PlannedNotification(
+                    id: PlannedNotification.id(of: reference), kind: .session, fireDate: date,
+                    title: session.kind.title(start: start, at: date),
+                    body: race.status == .notConfirmed ? "\(race.name). Not confirmed." : race.name, marks: [mark]))
+        }
+    }
+
+    private mutating func add(_ alarm: SessionAlarm) {
+        if access.canSetAlarms, !access.refused.contains(alarm.id) {
+            plan.alarms.append(alarm)
+            return
+        }
+        plan.unset.append(alarm)
+        // The person asked to be told at this time, so it comes then and not at the usual one.
+        guard access.canNotify, !record.announced.contains(alarm.mark) else { return }
+        plan.notifications.append(
+            PlannedNotification(
+                id: PlannedNotification.id(of: alarm.session), kind: .session, fireDate: alarm.fireDate,
+                title: alarm.kind.title(start: alarm.start, at: alarm.fireDate),
+                body: "\(alarm.raceName). The alarm could not be set.", marks: [alarm.mark]))
+    }
+
+    /// The chosen time before a session, or the next shorter choice if that has passed already.
+    private func fireDate(start: Date, lead: Int, pending: Date?) -> Date? {
         for choice in [lead] + ReminderSettings.leads.filter({ $0 < lead }) {
             let date = start.addingTimeInterval(-60 * Double(choice))
-            // One that is already pending is left alone to the last second: if it moved now, it could come twice.
-            if date > now.addingTimeInterval(shortestNotice) || (date > now && date == planned) { return date }
+            if isInTime(date, pending: pending) { return date }
         }
         return nil
     }
 
+    /// What is already pending is left alone to the last second: if it moved now, it could come twice.
+    private func isInTime(_ date: Date, pending: Date?) -> Bool {
+        date > now.addingTimeInterval(ReminderPlan.shortestNotice) || (date > now && date == pending)
+    }
+
+    // MARK: Offers
+
+    private mutating func findComingNights() {
+        guard settings.offersAlarms, let race = season.nextSession(after: now)?.race else { return }
+        plan.comingNights = plan.nights.filter { night in
+            season.race(of: night.session) == race && night.start.timeIntervalSince(now) < ReminderPlan.offerTime
+        }
+    }
+
+    /// One question for each night, on the evening before it.
+    private mutating func addEveningOffers() {
+        guard settings.offersAlarms, settings.offersInEvening, access.canNotify else { return }
+        let open = plan.nights.filter { night in
+            night.answer == .open
+                && !record.offered.contains(SessionMark(session: night.session, start: night.start))
+        }
+        let nights = Dictionary(grouping: open) { hours.lastEnd(before: $0.start, in: timeZone) }
+        for case (let bedtime?, let sessions) in nights {
+            let id = "\(PlannedNotification.idPrefix)offer, \(sessions[0].session.id)"
+            let pending = record.notifications.first { $0.id == id }?.fireDate
+            let evening = ReminderPlan.eveningOffers.lazy.map { bedtime.addingTimeInterval(-$0) }
+                .first { [hours, timeZone] in hours.contains($0, in: timeZone) && isInTime($0, pending: pending) }
+            guard let evening else { continue }
+            let asked = sessions.filter { $0.ringsAt > evening }
+            guard !asked.isEmpty else { continue }
+            plan.notifications.append(
+                PlannedNotification(offer: asked, id: id, at: evening, in: timeZone, locale: locale))
+        }
+    }
+
+    // MARK: The limit
+
     /// Keeps the next ones. The last one says that it is the last, because nothing else would: others may be left out,
     /// have no time yet, or be in a season that is not out yet.
     private mutating func keepWhatFits() {
-        notifications.sort { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
-        left = max(0, notifications.count - Self.limit)
-        notifications.removeLast(left)
-        guard !notifications.isEmpty else { return }
-        notifications[notifications.count - 1].body +=
-            left > 0
+        plan.notifications.sort { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
+        plan.left = max(0, plan.notifications.count - ReminderPlan.limit)
+        plan.notifications.removeLast(plan.left)
+        guard let last = plan.notifications.lastIndex(where: { $0.kind == .session }) else { return }
+        plan.notifications[last].body +=
+            plan.left > 0
             ? "\nThis is the last one planned. Open the app to get more."
             : "\nThis is the last one planned for now. Open the app from time to time, so that it can plan more."
     }
 }
 
 extension Season {
-    /// The mark under the name that the session's race has now, or nil if the race is gone.
-    func current(_ mark: SessionMark) -> SessionMark? {
-        race(of: mark.session).map { race in
-            SessionMark(session: reference(to: mark.session.kind, of: race), start: mark.start)
-        }
+    /// The answer for a session, also if its race had another name or circuit when it was given.
+    func answer(for session: SessionReference, in answers: [AlarmAnswer]) -> AlarmAnswer? {
+        answers.last { current($0.session) == session }
+    }
+
+    /// The reference under the name that the session's race has now, or nil if the race is gone.
+    func current(_ session: SessionReference) -> SessionReference? {
+        race(of: session).map { reference(to: session.kind, of: $0) }
     }
 }
 
@@ -139,6 +259,16 @@ extension SessionKind {
         case 1: "\(name) in 1 minute"
         case 60: "\(name) in 1 hour"
         default: "\(name) in \(minutes) minutes"
+        }
+    }
+
+    /// As in "an alarm for the race".
+    var inSentence: String {
+        switch self {
+        case .race: "the race"
+        case .sprint: "the Sprint"
+        case .qualifying: "qualifying"
+        default: String(localized: name)
         }
     }
 }

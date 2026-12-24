@@ -10,15 +10,19 @@ final class ReminderModel {
     private(set) var plan: ReminderPlan?
     /// Nil until the first sync.
     private(set) var permission: ReminderPermission?
+    private(set) var alarmPermission = ReminderPermission.notAsked
+    /// Where the person is, as of the last sync. Views that show a time read it here, so that they follow a change.
+    private(set) var timeZone = TimeZone.current
     /// The saved settings are damaged. Until the person has read that, what is pending stays as it is.
     private(set) var areDamaged = false
 
     private let store: ReminderStore
-    private let system = SystemNotifications()
+    private let system = SystemReminders()
     private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "", category: "reminders")
     private var isLoaded = false
     private var running: Task<Void, Never>?
     private var isOutdated = false
+    private var dismissed: Set<AlarmChange.ID> = []
 
     init(store: ReminderStore = .shared) {
         self.store = store
@@ -29,41 +33,96 @@ final class ReminderModel {
     private static let isLive = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
 
     func change(_ edit: (inout ReminderSettings) -> Void) {
+        save(edit)
+        Task { await sync() }
+    }
+
+    private func save(_ edit: (inout ReminderSettings) -> Void) {
         load()
+        // A button on a notification can come here first. Nothing may replace the settings before the person knows.
+        guard !areDamaged else { return }
         let old = settings
         edit(&settings)
         do {
             try store.save(settings)
             isLoaded = true
-            areDamaged = false
         } catch {
             // The screen then shows what counts.
             settings = old
             log.error("The settings were not saved: \(error)")
         }
-        Task { await sync() }
     }
 
     /// Goes back to the defaults, because nothing can bring damaged settings back.
-    func reset() { change { $0 = ReminderSettings() } }
+    func reset() {
+        do {
+            try store.save(ReminderSettings())
+            areDamaged = false
+        } catch {
+            log.error("The settings were not reset: \(error)")
+        }
+        Task { await sync() }
+    }
 
     /// Turns notifications on or off. iOS asks for permission the first time they are turned on, and never before.
     func setNotifies(_ notifies: Bool) {
         change { $0.notifies = notifies }
         // The old plan is empty, which would read as if there were nothing to plan.
         plan = nil
-        if notifies { askPermission() }
+        if notifies { askToNotify() }
     }
 
-    func askPermission() {
+    /// Offers in the evening come as notifications, so they need the same permission.
+    func setOffersInEvening(_ offers: Bool) {
+        change { $0.offersInEvening = offers }
+        if offers { askToNotify() }
+    }
+
+    func askToNotify() {
         guard Self.isLive else { return }
         Task {
-            await system.askPermission()
+            await system.notifications.askPermission()
             // Shown at once. The plan takes longer.
-            permission = await system.permission()
+            permission = await system.notifications.permission()
             await sync()
         }
     }
+
+    // MARK: Alarms
+
+    /// Sets an alarm for each of these sessions. The first yes is also when iOS asks for permission.
+    func setAlarms(for sessions: [SessionReference]) async {
+        save { settings in
+            for session in sessions { settings.answer(true, for: session) }
+        }
+        await askForAlarms()
+    }
+
+    /// Sets an alarm for this session and for all of its kind at night this season.
+    func setAlarms(like session: SessionReference) async {
+        save { $0.acceptAll(like: session) }
+        await askForAlarms()
+    }
+
+    func removeAlarms(for sessions: [SessionReference]) async {
+        save { settings in
+            for session in sessions { settings.answer(false, for: session) }
+        }
+        await sync()
+    }
+
+    /// Takes a change to an alarm off the screen.
+    func dismiss(_ change: AlarmChange) {
+        dismissed.insert(change.id)
+        Task { await sync() }
+    }
+
+    func askForAlarms() async {
+        if Self.isLive { await system.alarms.askPermission() }
+        await sync()
+    }
+
+    // MARK: The plan
 
     /// Plans again. Any number can ask at once: they share one run, or wait for one more if something has changed.
     func sync() async {
@@ -86,15 +145,21 @@ final class ReminderModel {
     private func syncOnce() async {
         guard Self.isLive else { return }
         load()
+        let dismissed = dismissed
+        timeZone = .current
         do {
             // Before the first unlock after a restart, the files cannot be read. What is pending stays.
             guard let season = try SeasonStore.shared.readableSeason(at: .now) else { return }
             plan = try await ReminderSync(store: store, system: system)
-                .run(season: season, now: .now)
+                .run(
+                    season: season, now: .now, timeZone: timeZone,
+                    isOpen: UIApplication.shared.applicationState == .active, dismissed: dismissed)
+            self.dismissed.subtract(dismissed)
         } catch {
             log.error("The reminders were not planned: \(error)")
         }
-        permission = await system.permission()
+        permission = await system.notifications.permission()
+        alarmPermission = system.alarms.permission()
     }
 
     private func load() {
@@ -111,24 +176,26 @@ final class ReminderModel {
 }
 
 extension View {
-    /// Plans again when the clock changes while the app is open, and asks for the background refresh.
+    /// Plans again when the clock or the time zone changes while the app is open, and asks for the background refresh.
     func keepsReminders(_ reminders: ReminderModel) -> some View { modifier(ReminderKeeper(reminders: reminders)) }
 }
 
 private struct ReminderKeeper: ViewModifier {
     let reminders: ReminderModel
     @Environment(\.scenePhase) private var scenePhase
+    private let zoneChanges = NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)
     private let clockChanges = NotificationCenter.default.publisher(
         for: UIApplication.significantTimeChangeNotification)
 
     func body(content: Content) -> some View {
         content
+            .onReceive(zoneChanges) { _ in Task { await reminders.sync() } }
             .onReceive(clockChanges) { _ in Task { await reminders.sync() } }
             .onChange(of: scenePhase) {
                 if scenePhase == .background { BackgroundRefresh.schedule() }
             }
             .alert(
-                "Your notification settings were reset",
+                "Your notifications and alarms were reset",
                 // The button ends it, by saving the defaults.
                 isPresented: .constant(reminders.areDamaged)
             ) {

@@ -13,6 +13,15 @@ public enum SessionGroup: String, CaseIterable, Codable, Sendable {
         case .race: SessionKind.race.name
         }
     }
+
+    /// As in "every race at night".
+    public var inSentence: String {
+        let name = String(localized: name)
+        return switch self {
+        case .practice, .qualifying, .race: name.lowercased()
+        case .sprintQualifying, .sprint: name
+        }
+    }
 }
 
 extension SessionKind {
@@ -33,10 +42,16 @@ public struct SessionReference: Hashable, Codable, Sendable {
     let year: Int
     let race: String
     let circuitID: String
-    let kind: SessionKind
+    public let kind: SessionKind
 
     /// Unique in a season, and the same each time while the race keeps its name and circuit.
     var id: String { "\(year), \(race), \(circuitID), \(kind.rawValue)" }
+
+    /// Whether it can be the same session under another name or at another circuit.
+    func isLike(_ other: Self) -> Bool {
+        year == other.year && kind == other.kind
+            && (Race.event(race) == Race.event(other.race) || circuitID == other.circuitID)
+    }
 }
 
 extension Season {

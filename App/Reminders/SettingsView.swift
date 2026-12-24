@@ -13,6 +13,8 @@ struct SettingsView: View {
                     Toggle(group.name, isOn: isFollowed(group))
                 }
             }
+            WakingHoursSection()
+            AlarmSettingsSection()
             #if DEBUG
                 DebugSection()
             #endif
@@ -52,7 +54,7 @@ private struct NotificationSection: View {
                         Label(
                             "iOS has not allowed notifications yet, so none can come.",
                             systemImage: "exclamationmark.triangle")
-                        Button("Allow notifications") { reminders.askPermission() }
+                        Button("Allow notifications") { reminders.askToNotify() }
                     }
                 }
                 LeadPicker(
@@ -125,6 +127,51 @@ struct LeadPicker: View {
         }
         // A menu cuts its text off at the largest sizes.
         .pickerStyle(.navigationLink)
+    }
+}
+
+private struct WakingHoursSection: View {
+    @Environment(ReminderModel.self) private var reminders
+
+    var body: some View {
+        Section {
+            ClockPicker(title: "From", minutes: hour(\.start))
+            ClockPicker(title: "To", minutes: hour(\.end))
+        } header: {
+            Text("When you are awake")
+        } footer: {
+            Text("For a session outside these hours the app can set an alarm. Notifications come at any time.")
+        }
+    }
+
+    private func hour(_ key: any WritableKeyPath<WakingHours, Int> & Sendable) -> Binding<Int> {
+        Binding {
+            reminders.settings.wakingHours[keyPath: key]
+        } set: { minutes in
+            reminders.change { $0.wakingHours[keyPath: key] = minutes }
+        }
+    }
+}
+
+/// Picks a time on the clock, which belongs to no date and no time zone.
+private struct ClockPicker: View {
+    let title: LocalizedStringKey
+    @Binding var minutes: Int
+
+    var body: some View {
+        DatePicker(title, selection: date, displayedComponents: .hourAndMinute)
+            // In UTC every day has all its hours, so that no time is missing where the clocks change.
+            .environment(\.timeZone, .gmt)
+    }
+
+    private var date: Binding<Date> {
+        Binding {
+            Date(timeIntervalSinceReferenceDate: Double(minutes) * 60)
+        } set: { date in
+            let day = 24 * 60
+            let total = Int((date.timeIntervalSinceReferenceDate / 60).rounded(.down))
+            minutes = ((total % day) + day) % day
+        }
     }
 }
 

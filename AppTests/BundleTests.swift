@@ -53,6 +53,12 @@ struct BundleTests {
         #expect(Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String] == ["fetch"])
     }
 
+    /// Without this text, iOS lets the app set no alarm at all.
+    @Test func alarmsAreExplained() throws {
+        let text = Bundle.main.object(forInfoDictionaryKey: "NSAlarmKitUsageDescription") as? String
+        #expect(try #require(text).isEmpty == false)
+    }
+
     @Test func testsNeverUseTheNetwork() {
         #expect(SeasonUpdater.live == nil)
     }

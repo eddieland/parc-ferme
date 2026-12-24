@@ -28,8 +28,8 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
   `git sparse-checkout set --no-cone '/*' '!/design/'`.
 - Themes: colours and names in `Theme.swift` in the package; the icons and the Lime cars are made by
   `design/recolor.py`, never by hand. `CarImage.swift` repaints the cars for the other themes.
-- Notifications: `Reminders` in the package decides what is pending, and `App/Reminders` passes it to iOS. Change the
-  rules only in `ReminderPlan`.
+- Notifications and alarms: `Reminders` in the package decides what is pending, and `App/Reminders` passes it to iOS.
+  Change the rules only in `ReminderPlan`.
 - `App`, `Widgets`: the two targets. `AppTests`: checks of the built bundles only.
 
 ## Checks

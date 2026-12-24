@@ -1,6 +1,6 @@
 import Foundation
 
-/// What someone chose about notifications.
+/// What someone chose about notifications and alarms.
 public struct ReminderSettings: Equatable, Sendable {
     /// The choices for how long before a session, in minutes and longest first. Zero is at the start.
     public static let leads = [60, 30, 15, 10, 5, 0]
@@ -9,6 +9,17 @@ public struct ReminderSettings: Equatable, Sendable {
     public var notifies = false
     /// How long before the start a notification comes, in minutes.
     public var lead = 15
+    public var wakingHours = WakingHours()
+
+    /// Whether the app asks about an alarm for a session at night.
+    public var offersAlarms = true
+    /// Whether a notification asks too, on the evening before.
+    public var offersInEvening = false
+    /// How long before the start an alarm rings, in minutes.
+    public var alarmLead = 15
+    /// The answers so far. One for the session itself counts more than a rule.
+    var answers: [AlarmAnswer] = []
+    public internal(set) var rules: Set<AlarmRule> = []
 
     public init() {
         // The defaults are above.
@@ -17,7 +28,7 @@ public struct ReminderSettings: Equatable, Sendable {
 
 extension ReminderSettings: Codable {
     enum CodingKeys: CodingKey {
-        case followed, notifies, lead
+        case followed, notifies, lead, wakingHours, offersAlarms, offersInEvening, alarmLead, answers, rules
     }
 
     /// Takes the default for whatever an older version of the app did not save.
@@ -26,5 +37,11 @@ extension ReminderSettings: Codable {
         followed = try values.decodeIfPresent(Set<SessionGroup>.self, forKey: .followed) ?? followed
         notifies = try values.decodeIfPresent(Bool.self, forKey: .notifies) ?? notifies
         lead = try values.decodeIfPresent(Int.self, forKey: .lead) ?? lead
+        wakingHours = try values.decodeIfPresent(WakingHours.self, forKey: .wakingHours) ?? wakingHours
+        offersAlarms = try values.decodeIfPresent(Bool.self, forKey: .offersAlarms) ?? offersAlarms
+        offersInEvening = try values.decodeIfPresent(Bool.self, forKey: .offersInEvening) ?? offersInEvening
+        alarmLead = try values.decodeIfPresent(Int.self, forKey: .alarmLead) ?? alarmLead
+        answers = try values.decodeIfPresent([AlarmAnswer].self, forKey: .answers) ?? answers
+        rules = try values.decodeIfPresent(Set<AlarmRule>.self, forKey: .rules) ?? rules
     }
 }

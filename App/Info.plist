@@ -8,6 +8,8 @@
 	<array>
 		<string>$(APP_BUNDLE_ID).refresh</string>
 	</array>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>To wake you for a session at night. An alarm is only set when you say yes to it.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

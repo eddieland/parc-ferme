@@ -13,7 +13,11 @@ struct HomeView: View {
     @State private var openedRace: Race.ID?
     @State private var hasWidget = true
 
-    private enum Screen { case settings, theme }
+    /// What the path can hold. A tap on a widget empties it, so every link of this screen belongs here.
+    enum Screen: Hashable {
+        case settings, theme
+        case alarm(SessionReference)
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -41,6 +45,7 @@ struct HomeView: View {
                 switch screen {
                 case .settings: SettingsView()
                 case .theme: ThemeView()
+                case .alarm(let session): AlarmView(session: session)
                 }
             }
         }
@@ -92,6 +97,7 @@ private struct SeasonList: View {
 
     private var content: some View {
         List {
+            AlarmSection()
             Section {
                 ForEach(season.races) { race in
                     RaceRow(race: race, isOver: race.isOver(at: now))

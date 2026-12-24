@@ -1,0 +1,96 @@
+import CryptoKit
+import Foundation
+
+/// A session that starts while someone sleeps, with the moment an alarm rings for it.
+public struct NightSession: Hashable, Codable, Sendable, Identifiable {
+    public enum Answer: String, Codable, Sendable {
+        case open, yes, declined
+    }
+
+    public let session: SessionReference
+    public let raceName: String
+    public let kind: SessionKind
+    public let isConfirmed: Bool
+    public let start: Date
+    public let ringsAt: Date
+    public let answer: Answer
+
+    public var id: String { session.id }
+    /// "Race, Australian Grand Prix"
+    public var name: String { "\(String(localized: kind.name)), \(raceName)" }
+}
+
+/// An alarm that should be set, or is.
+public struct SessionAlarm: Hashable, Codable, Sendable, Identifiable {
+    public let session: SessionReference
+    public let raceName: String
+    public let kind: SessionKind
+    public let isConfirmed: Bool
+    public let start: Date
+    public let fireDate: Date
+
+    /// What the alarm says. The beginning is all that fits in the Dynamic Island, so the most important comes first.
+    public var title: String {
+        "\(kind.title(start: start, at: fireDate)): \(raceName)\(isConfirmed ? "" : " (not confirmed)")"
+    }
+
+    public var name: String { "\(String(localized: kind.name)), \(raceName)" }
+
+    var mark: SessionMark { SessionMark(session: session, start: start) }
+
+    /// Made from everything the alarm is, because iOS cannot change an alarm. A changed one is another alarm, and an
+    /// unchanged one has the same ID in every run, so that it is never set twice.
+    public var id: UUID {
+        let text = "\(session.id)|\(start.timeIntervalSince1970)|\(fireDate.timeIntervalSince1970)|\(title)"
+        var bytes = Array(SHA256.hash(data: Data(text.utf8)).prefix(16))
+        // The marks of a UUID that is made from a hash.
+        bytes[6] = bytes[6] & 0x0F | 0x80
+        bytes[8] = bytes[8] & 0x3F | 0x80
+        let digits = bytes.map { byte in (byte < 16 ? "0" : "") + String(byte, radix: 16) }.joined()
+        var parts: [Substring] = []
+        var rest = digits[...]
+        for length in [8, 4, 4, 4, 12] {
+            parts.append(rest.prefix(length))
+            rest = rest.dropFirst(length)
+        }
+        guard let id = UUID(uuidString: parts.joined(separator: "-")) else { preconditionFailure("Not a UUID") }
+        return id
+    }
+}
+
+/// Something the app did to an alarm by itself, which the person has to know.
+public struct AlarmChange: Hashable, Codable, Sendable, Identifiable {
+    enum Event: String, Codable {
+        case moved, notConfirmed, setAgain, removed
+    }
+
+    /// Why an alarm was removed.
+    enum Reason: String, Codable {
+        case gone, cancelled, dropped, timeUnknown, refused, byDay
+    }
+
+    var session: SessionReference
+    let event: Event
+    /// Of a removal, unless it was only too late for the alarm.
+    let reason: Reason?
+    /// "Race, Australian Grand Prix"
+    public internal(set) var name: String
+    /// As of the last plan: it names times, which depend on the choices and on where the person is.
+    public internal(set) var text: String
+    /// When a notification says it. Nil if the app was open: it shows the change itself.
+    var notifiesAt: Date?
+    /// It is of no use any more from then on.
+    let expires: Date
+
+    /// One for each session: only the latest change counts.
+    public var id: String { session.id }
+
+    public var title: String {
+        switch event {
+        case .moved: "Alarm moved"
+        case .notConfirmed: "Not confirmed"
+        case .setAgain: "Alarm set again"
+        case .removed: "Alarm removed"
+        }
+    }
+}

@@ -3,11 +3,13 @@ import SwiftUI
 @main
 struct ParcFermeApp: App {
     @State private var themes = ThemeModel()
-    @State private var reminders = ReminderModel()
+    @State private var reminders: ReminderModel
 
     init() {
+        let reminders = ReminderModel()
+        self.reminders = reminders
         // Before the launch ends, or iOS does not pass on the notification that started the app.
-        NotificationHandler.shared.start()
+        NotificationHandler.shared.start(reminders)
     }
 
     var body: some Scene {
