@@ -3,7 +3,7 @@ import UserNotifications
 
 /// Shows notifications while the app is open too, which iOS would drop, and takes the answers to an offer.
 @MainActor
-final class NotificationHandler: NSObject, @MainActor UNUserNotificationCenterDelegate {
+final class NotificationHandler: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationHandler()
     /// Where a notification has the sessions it is about.
     nonisolated static let sessionsKey = "sessions"
@@ -34,7 +34,9 @@ final class NotificationHandler: NSObject, @MainActor UNUserNotificationCenterDe
             ], intentIdentifiers: [])
     }
 
-    func userNotificationCenter(
+    // Apple does not say on which thread iOS calls these two, so they must work on any.
+
+    nonisolated func userNotificationCenter(
         _: UNUserNotificationCenter, willPresent _: UNNotification,
         withCompletionHandler show: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
@@ -42,21 +44,19 @@ final class NotificationHandler: NSObject, @MainActor UNUserNotificationCenterDe
     }
 
     /// iOS wants its answer on the main thread. The async form of this method does not promise that.
-    func userNotificationCenter(
+    nonisolated func userNotificationCenter(
         _: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
         withCompletionHandler finish: @escaping () -> Void
     ) {
-        // Any other tap only opens the app, which shows the offer itself.
-        guard let action = Action(rawValue: response.actionIdentifier),
-            let data = response.notification.request.content.userInfo[Self.sessionsKey] as? Data,
-            let sessions = try? JSONDecoder().decode([SessionReference].self, from: data)
-        else {
-            finish()
-            return
-        }
-        Task {
-            await answer(action, for: sessions)
-            finish()
+        let action = Action(rawValue: response.actionIdentifier)
+        let data = response.notification.request.content.userInfo[Self.sessionsKey] as? Data
+        let sessions = data.flatMap { try? JSONDecoder().decode([SessionReference].self, from: $0) }
+        // It is only called once, below.
+        nonisolated(unsafe) let finish = finish
+        Task { @MainActor in
+            // Any other tap only opens the app, which shows the offer itself.
+            if let action, let sessions { await answer(action, for: sessions) }
+            unsafe finish()
         }
     }
 

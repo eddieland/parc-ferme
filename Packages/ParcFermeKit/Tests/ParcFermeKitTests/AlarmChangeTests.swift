@@ -257,4 +257,33 @@ struct AlarmChangeTests: AlarmPlanning {
         #expect(result.notifications.isEmpty)
         #expect(result.changes.map(\.title) == ["Alarm removed"])
     }
+
+    /// Told that a notification comes instead, or that the alarm comes back, the person has to hear that it does not.
+    @Test(arguments: ["2030-03-10T13:00:00Z", "2030-03-10"])
+    func aCancellationAfterARemovalIsNews(time: String) {
+        let before = race(atNight)
+        let removed = plan(race(time), yes(before), record: applied(plan(before, yes(before))))
+        let told = applied(removed)
+        let still = plan(race(time), yes(before), record: told, at: "2030-03-08T13:00:00Z")
+        #expect(still.changes.map(\.text) == removed.changes.map(\.text))
+        #expect(!still.notifications.contains { $0.kind == .change })
+        let cancelled = plan(
+            race(time, status: .cancelled), yes(before), record: applied(still), at: "2030-03-08T14:00:00Z")
+        #expect(cancelled.changes.map(\.text) == ["Race, Example Grand Prix: the race is cancelled."])
+        #expect(cancelled.notifications.map(\.kind) == [.change])
+        let later = plan(
+            race(time, status: .cancelled), yes(before), record: applied(cancelled), at: "2030-03-08T15:00:00Z")
+        #expect(later.changes.count == 1)
+        #expect(later.notifications.isEmpty)
+    }
+
+    /// After the session the reason stays as it was told: that it has started by then is no news.
+    @Test func aRemovalKeepsItsReasonAfterTheSession() {
+        let before = race(atNight)
+        let day = race("2030-03-10T13:00:00Z")
+        let removed = applied(plan(day, yes(before), record: applied(plan(before, yes(before)))))
+        let after = plan(day, yes(before), record: removed, at: "2030-03-10T14:00:00Z")
+        #expect(after.changes.map(\.text) == removed.changes.map(\.text))
+        #expect(after.notifications.isEmpty)
+    }
 }

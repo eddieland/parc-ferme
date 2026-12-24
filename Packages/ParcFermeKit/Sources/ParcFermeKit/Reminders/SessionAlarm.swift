@@ -64,8 +64,15 @@ public struct AlarmChange: Hashable, Codable, Sendable, Identifiable {
         case moved, notConfirmed, setAgain, removed
     }
 
+    /// Why an alarm was removed.
+    enum Reason: String, Codable {
+        case gone, cancelled, dropped, timeUnknown, refused, byDay
+    }
+
     var session: SessionReference
     let event: Event
+    /// Of a removal, unless it was only too late for the alarm.
+    let reason: Reason?
     /// "Race, Australian Grand Prix"
     public internal(set) var name: String
     /// As of the last plan: it names times, which depend on the choices and on where the person is.

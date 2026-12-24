@@ -268,7 +268,9 @@ From part 2 of PR 6, 2026-12-23. Defaults, unless marked as asked for by the own
 - **Changes are told** in the app until they are dismissed, or for a week after the session. If the app was closed, a
   notification tells them too, in waking hours, if notifications are allowed. A yes to an alarm does not ask for that
   permission, because it is asked only when someone turns on notifications or the evening question. The settings say so.
-- **What happened is saved, not the sentence.** The text is written again in each run, so it never names an old time.
+- **What happened is saved, not the sentence.** The text is written again in each run, so it never names an old time. If
+  an alarm was removed and the reason changes, such as a race moved to the day that is then cancelled, that is told as a
+  new change.
 - **Each alarm's ID is made from what it is:** session, start, time and title. AlarmKit refuses an ID that it already
   has (tried), and cannot change an alarm. So nothing is set twice, a changed alarm is a new one, and whatever the plan
   does not know is cancelled. The new one is set before the old one goes.
