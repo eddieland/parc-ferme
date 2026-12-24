@@ -79,8 +79,8 @@ struct StandingsRecord: Codable, Equatable {
     /// When it first gave this answer.
     let changedAt: Date
 
-    /// The record after a new answer to a request of this time. If the app was suspended in between, the answer can come
-    /// much later, and have a result that was not there when it was asked for.
+    /// The record after a new answer to a request of this time. If the app was suspended in between, the answer can
+    /// come much later, and have a result that was not there when it was asked for.
     static func updated(_ old: Self?, _ standings: Standings, at now: Date, answered: Date? = nil) -> Self {
         let answered = max(answered ?? now, now)
         let isSame = old?.standings == standings
