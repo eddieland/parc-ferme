@@ -11,13 +11,16 @@ struct HomeView: View {
     @State private var season = SeasonStore.shared.season(at: .now)
     @State private var standings = Self.readStandings()
     @State private var championship = Championship.drivers
+    /// The moment that the screens show. Stored, and not read while drawing: each new moment gives the banner a new
+    /// schedule, which draws it again.
+    @State private var now = Date.now
     @State private var path: [Screen] = []
-    @State private var openedRace: Race.ID?
     @State private var hasWidget = true
 
     /// What the path can hold. A tap on a widget empties it, so every link of this screen belongs here.
     enum Screen: Hashable {
         case settings, theme, standings
+        case race(Race.ID)
         case alarm(SessionReference)
     }
 
@@ -26,8 +29,8 @@ struct HomeView: View {
             Group {
                 if let season {
                     SeasonList(
-                        season: season, now: .now, showsWidgetHint: !hasWidget,
-                        standings: standings[championship]?.label, openedRace: $openedRace)
+                        season: season, now: now, showsWidgetHint: !hasWidget,
+                        standings: standings[championship]?.label)
                 } else {
                     ContentUnavailableView("No calendar yet", systemImage: "calendar")
                 }
@@ -49,6 +52,7 @@ struct HomeView: View {
                 switch screen {
                 case .settings: SettingsView()
                 case .theme: ThemeView()
+                case .race(let id): raceView(id)
                 case .alarm(let session): AlarmView(session: session)
                 case .standings: StandingsView(championship: $championship, outlooks: standings)
                 }
@@ -60,8 +64,8 @@ struct HomeView: View {
                 self.championship = championship
                 path = [.standings]
             } else {
-                path = []
-                openedRace = Race.id(in: link)
+                let race = season?.races.first { $0.id == Race.id(in: link) }
+                path = race.map { [.race($0.id)] } ?? []
             }
         }
         .task(id: scenePhase) {
@@ -81,12 +85,35 @@ struct HomeView: View {
                 WidgetCenter.shared.reloadAllTimelines()
             }
         }
+        .task(id: Moment(phase: scenePhase, season: season)) {
+            guard scenePhase == .active, let season else { return }
+            for change in season.changes(from: .now) {
+                guard (try? await Task.sleep(for: .seconds(change.timeIntervalSinceNow))) != nil else { return }
+                now = max(change, .now)
+            }
+        }
         .keepsReminders(reminders)
     }
 
     private static func readStandings() -> [Championship: StandingsOutlook] {
         Dictionary(
             uniqueKeysWithValues: Championship.allCases.map { ($0, SeasonStore.shared.standings($0, at: .now)) })
+    }
+
+    /// What the moments to wait for depend on.
+    private struct Moment: Equatable {
+        let phase: ScenePhase
+        let season: Season?
+    }
+
+    @ViewBuilder
+    private func raceView(_ id: Race.ID) -> some View {
+        if let season, let race = season.races.first(where: { $0.id == id }) {
+            RaceView(race: race, outlook: season.outlook(at: now))
+        } else {
+            // A new calendar can come while the race is open.
+            ContentUnavailableView("This race is no longer in the calendar", systemImage: "calendar")
+        }
     }
 }
 
@@ -104,22 +131,11 @@ private struct SeasonList: View {
     let now: Date
     let showsWidgetHint: Bool
     let standings: StandingsOutlook.Label?
-    /// The race that a tap on a widget asked for. Cleared once it has been shown.
-    @Binding var openedRace: Race.ID?
 
     var body: some View {
-        ScrollViewReader { list in
-            content.task(id: openedRace) {
-                guard let openedRace else { return }
-                withAnimation { list.scrollTo(openedRace, anchor: .center) }
-                // Cancelled when another race is opened: that one stays highlighted.
-                guard (try? await Task.sleep(for: .seconds(2))) != nil else { return }
-                withAnimation { self.openedRace = nil }
-            }
-        }
-    }
-
-    private var content: some View {
+        // The season starts with the race that is next. What is over comes last, the latest first.
+        let coming = season.races.filter { !$0.isOver(at: now) }
+        let past = Array(season.races.filter { $0.isOver(at: now) }.reversed())
         List {
             ThemeBanner(theme: themes.theme, season: season, now: now)
                 .listRowInsets(EdgeInsets())
@@ -132,37 +148,56 @@ private struct SeasonList: View {
                     }
                 }
             }
-            Section {
-                ForEach(season.races) { race in
-                    RaceRow(race: race, isOver: race.isOver(at: now))
-                        .listRowBackground(race.id == openedRace ? Rectangle().fill(.tint.opacity(0.25)) : nil)
-                }
-            } header: {
-                VStack(alignment: .leading, spacing: 8) {
-                    if showsWidgetHint {
-                        Text("To add the widget, touch and hold the Home Screen, then tap Edit.")
-                            .font(.footnote)
-                            .fontWeight(.regular)
+            if !coming.isEmpty {
+                Section {
+                    ForEach(coming) { race in
+                        NavigationLink(value: HomeView.Screen.race(race.id)) { RaceRow(race: race) }
                     }
-                    Text("\(String(season.year)) season")
+                } header: {
+                    header
+                } footer: {
+                    if past.isEmpty { footer }
                 }
-            } footer: {
-                VStack(alignment: .leading, spacing: 8) {
-                    if season.isOver(at: now) {
-                        Text("The season is over. The next one appears here when its calendar is out.")
+            }
+            if !past.isEmpty {
+                Section {
+                    ForEach(past) { race in
+                        NavigationLink(value: HomeView.Screen.race(race.id)) { PastRaceRow(race: race) }
                     }
-                    SourceText(source: season.source)
-                    Text("Unofficial. Not associated with Formula 1.")
+                } header: {
+                    if coming.isEmpty { header } else { Text("Past Races") }
+                } footer: {
+                    footer
                 }
-                .padding(.top, 8)
             }
         }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if showsWidgetHint {
+                Text("To add the widget, touch and hold the Home Screen, then tap Edit.")
+                    .font(.footnote)
+                    .fontWeight(.regular)
+            }
+            Text("\(String(season.year)) season")
+        }
+    }
+
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if season.isOver(at: now) {
+                Text("The season is over. The next one appears here when its calendar is out.")
+            }
+            SourceText(source: season.source)
+            Text("Unofficial. Not associated with Formula 1.")
+        }
+        .padding(.top, 8)
     }
 }
 
 private struct RaceRow: View {
     let race: Race
-    let isOver: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -173,7 +208,6 @@ private struct RaceRow: View {
                 Spacer(minLength: 8)
                 if race.isSprintWeekend {
                     Text("Sprint")
-                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -182,19 +216,52 @@ private struct RaceRow: View {
             switch race.status {
             case .scheduled:
                 Text("\(race.dateText()) · Race \(race.raceTimeText())")
+                if let night = race.raceTime?.start?.nightName() {
+                    NightLabel(night: night)
+                }
             case .notConfirmed:
                 Text("\(race.dateText()) · Not confirmed")
             case .cancelled:
                 Text("\(race.dateText()) · Cancelled")
             }
-            if let note = race.note, race.status != .cancelled, !isOver {
+            if let note = race.note, race.status != .cancelled {
                 Text(note)
                     .foregroundStyle(.secondary)
             }
         }
         .font(.subheadline)
-        .foregroundStyle(isOver || race.status == .cancelled ? .secondary : .primary)
+        .foregroundStyle(race.status == .cancelled ? .secondary : .primary)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A race that is over: its name and its dates.
+private struct PastRaceRow: View {
+    let race: Race
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                name.lineLimit(1)
+                Spacer(minLength: 8)
+                dates
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                name
+                dates
+            }
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var name: some View {
+        Text(race.name).strikethrough(race.status == .cancelled)
+    }
+
+    private var dates: some View {
+        Text(race.status == .cancelled ? "Cancelled" : race.dateText())
     }
 }
 

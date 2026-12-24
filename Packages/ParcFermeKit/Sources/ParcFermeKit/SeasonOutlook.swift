@@ -105,3 +105,15 @@ extension SessionOutlook {
         }
     }
 }
+
+extension Season {
+    /// What the app shows at this moment, by the widgets' rules.
+    public func outlook(at now: Date, in timeZone: TimeZone = .current) -> SessionOutlook {
+        ThemeBanner.outlook(of: self, at: now, in: timeZone)
+    }
+
+    /// Now and each later moment at which the app shows something else, as for the banner above the season.
+    public func changes(from now: Date, in timeZone: TimeZone = .current) -> some Sequence<Date> {
+        ThemeBanner.changes(in: self, from: now, in: timeZone)
+    }
+}

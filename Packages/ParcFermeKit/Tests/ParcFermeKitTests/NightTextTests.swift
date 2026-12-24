@@ -27,6 +27,16 @@ struct NightTextTests {
         #expect(date(time).nightText(in: zone("America/New_York"), locale: english) == text)
     }
 
+    /// The same words and the same rule, for a place that shows the time already.
+    @Test func theNightAloneHasTheSameName() {
+        for minute in stride(from: 0, to: 24 * 60, by: 30) {
+            let time = date("2030-03-10T00:00:00Z") + Double(minute * 60)
+            let night = time.nightName(in: .gmt, locale: english)
+            #expect(night == (minute < 5 * 60 ? "Saturday night" : nil))
+            #expect(time.nightText(in: .gmt, locale: english).hasPrefix(night ?? "Sunday, March 10"))
+        }
+    }
+
     @Test func theRingHasADayIfItIsAnother() {
         let start = date("2030-03-10T00:05:00Z")
         #expect(

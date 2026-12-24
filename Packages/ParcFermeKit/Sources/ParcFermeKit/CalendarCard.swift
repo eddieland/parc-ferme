@@ -164,6 +164,15 @@ public struct CalendarCard: View {
     }
 
     @ViewBuilder
+    private func line(_ race: Race, date: Text?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            name(race).minimumScaleFactor(0.8)
+            mark(race)
+            Spacer(minLength: 0)
+            date.layoutPriority(1)
+        }
+    }
+
     private func row(_ race: Race) -> some View {
         let date = Text(race.dateText(in: outlook.next.timeZone)).monospacedDigit()
         if isLargeText {
@@ -177,15 +186,12 @@ public struct CalendarCard: View {
             }
             .minimumScaleFactor(0.7)
         } else {
-            // Beside the longest names there is no room for "Not confirmed" and the dates.
+            // Beside "Not confirmed" the longest names need smaller type on the smallest iPhone. The dates go last.
             ViewThatFits(in: .horizontal) {
-                ForEach(race.statusText == nil ? [true] : [true, false], id: \.self) { hasDates in
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        name(race).minimumScaleFactor(0.8)
-                        mark(race)
-                        Spacer(minLength: 0)
-                        if hasDates { date.layoutPriority(1) }
-                    }
+                line(race, date: date)
+                if race.statusText != nil {
+                    line(race, date: date).font(size == .large ? .subheadline : .footnote)
+                    line(race, date: nil)
                 }
             }
             .padding(.vertical, size == .large ? 2.5 : 1)
