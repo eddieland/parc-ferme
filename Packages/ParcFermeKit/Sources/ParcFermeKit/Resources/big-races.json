@@ -1,0 +1,134 @@
+{
+  "races": [
+    {
+      "name": "Daytona 24 Hours",
+      "shortName": "Daytona",
+      "locality": "Daytona Beach",
+      "country": "United States",
+      "timeZoneID": "America/New_York",
+      "weekday": "Saturday",
+      "date": "2027-01-30",
+      "time": "13:40",
+      "hours": 24,
+      "sources": [
+        "https://www.imsa.com/events/2027-rolex-24-at-daytona/"
+      ],
+      "read": "2026-12-24"
+    },
+    {
+      "name": "Bathurst 12 Hours",
+      "shortName": "Bathurst",
+      "locality": "Bathurst",
+      "country": "Australia",
+      "timeZoneID": "Australia/Sydney",
+      "weekday": "Sunday",
+      "date": "2027-02-14",
+      "hours": 12,
+      "sources": [
+        "https://www.bathurst12hour.com.au/news/heart-of-racing-confirms-return-driving-trio-for-2027-12-hour"
+      ],
+      "read": "2026-12-24"
+    },
+    {
+      "name": "Daytona 500",
+      "shortName": "Daytona",
+      "locality": "Daytona Beach",
+      "country": "United States",
+      "timeZoneID": "America/New_York",
+      "weekday": "Sunday",
+      "date": "2027-02-21",
+      "aboutHours": 4,
+      "sources": [
+        "https://www.daytonainternationalspeedway.com/events/daytona-500/"
+      ],
+      "read": "2026-12-24"
+    },
+    {
+      "name": "Pre-season testing",
+      "shortName": "Testing",
+      "locality": "Sakhir",
+      "country": "Bahrain",
+      "timeZoneID": "Asia/Bahrain",
+      "weekday": "Wednesday",
+      "date": "2027-02-24",
+      "lastDay": "2027-02-27",
+      "sources": [
+        "https://www.formula1.com/en/racing/2027"
+      ],
+      "read": "2026-12-24"
+    },
+    {
+      "name": "Nürburgring 24 Hours",
+      "shortName": "Nürburg",
+      "locality": "Nürburg",
+      "country": "Germany",
+      "timeZoneID": "Europe/Berlin",
+      "weekday": "Saturday",
+      "date": "2027-05-29",
+      "time": "15:00",
+      "hours": 24,
+      "sources": [
+        "https://www.24h-media.de/media-downloads/meldungen/5499-6b1ffd395994b.pdf"
+      ],
+      "read": "2026-12-24"
+    },
+    {
+      "name": "Indianapolis 500",
+      "shortName": "Indy",
+      "locality": "Indianapolis",
+      "country": "United States",
+      "timeZoneID": "America/Indiana/Indianapolis",
+      "weekday": "Sunday",
+      "date": "2027-05-30",
+      "aboutHours": 4,
+      "sources": [
+        "https://www.indianapolismotorspeedway.com/events/indy500/event-info/schedule/sunday-may-30-indianapolis-500-2027"
+      ],
+      "read": "2026-12-24"
+    },
+    {
+      "name": "Le Mans 24 Hours",
+      "shortName": "Le Mans",
+      "locality": "Le Mans",
+      "country": "France",
+      "timeZoneID": "Europe/Paris",
+      "weekday": "Saturday",
+      "date": "2027-06-12",
+      "time": "16:00",
+      "hours": 24,
+      "sources": [
+        "https://www.24h-lemans.com/en/schedule"
+      ],
+      "read": "2026-12-24"
+    },
+    {
+      "name": "Spa 24 Hours",
+      "shortName": "Spa",
+      "locality": "Stavelot",
+      "country": "Belgium",
+      "timeZoneID": "Europe/Brussels",
+      "weekday": "Saturday",
+      "date": "2027-06-26",
+      "hours": 24,
+      "sources": [
+        "https://www.gt-world-challenge-europe.com/event/258/crowdstrike-24-hours-of-spa",
+        "https://www.gt4europeanseries.com/news/608/back-to-barcelona-imola-returns-2027-calendar-highlights"
+      ],
+      "read": "2026-12-24"
+    },
+    {
+      "name": "Bristol Night Race",
+      "shortName": "Bristol",
+      "locality": "Bristol",
+      "country": "United States",
+      "timeZoneID": "America/New_York",
+      "weekday": "Saturday",
+      "date": "2027-08-14",
+      "aboutHours": 3,
+      "sources": [
+        "https://www.bristolmotorspeedway.com/events/bass-pro-shops-night-race/"
+      ],
+      "read": "2026-12-24"
+    }
+  ]
+}
