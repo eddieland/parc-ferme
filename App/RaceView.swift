@@ -96,7 +96,7 @@ private struct RaceHeader: View {
                 }
                 .font(.title3.bold())
                 .foregroundStyle(theme.accent)
-                PosterTown(race.locality)
+                PosterName(race.locality)
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 4) {
                         CountryFlag(race.country, height: 44)
