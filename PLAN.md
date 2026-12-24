@@ -25,6 +25,7 @@ plan's, not GitHub's.
 | Look, part 1 | Colour themes in the shared package | Done |
 | Look, part 2 | The app icon in each theme, the theme picker and a themed widget | Done |
 | Look, part 3 | The car's sheet comes off as race day gets closer: five stages in every theme | Done |
+| Look, part 4 | A banner for each theme on the app's home screen | Done |
 | Checks | A strict compiler, SwiftLint, and one `make lint` for every file | Done |
 
 ## The next pull requests
@@ -128,6 +129,16 @@ From the sheet countdown (Look, part 3), 2026-12-23. Defaults.
   next one.
 - **A repainted car takes about 5 ms**, measured on a Mac, and the last few are kept in memory: five in the widget, and
   one for each theme in the app, whose theme screen shows them all.
+
+From the banner (Look, part 4), 2026-12-23.
+
+- **Asked for: a banner above the season list,** although the app otherwise stays minimal. Each theme has its own line,
+  and most have faint words behind it. All of them are in `BannerWords.all`: a new theme needs an entry there.
+- **It counts calendar days where the viewer is,** and changes at midnight, when a session starts or usually ends,
+  and when the app comes back to the front. Which race, and how far the sheet is off, come from `SessionOutlook`, so it
+  agrees with the widgets. A race that is not confirmed gets no number.
+- **Its text is at least 4.5:1 against the pixels behind it,** which a test checks on the drawn banner. The faint words
+  are cleared behind the small line. At accessibility text sizes they and the car are left out.
 
 From PR 3, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
