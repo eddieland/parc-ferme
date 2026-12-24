@@ -41,6 +41,8 @@ private struct PosterScreen: ViewModifier {
         content
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            // Rows fade out under the bar. A hard edge is a brighter band across the field.
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .background(theme.field)
             .foregroundStyle(theme.text)
             .tint(theme.accent)
@@ -154,7 +156,10 @@ struct PosterFactStyle: LabeledContentStyle {
         layout {
             configuration.label
                 .quiet()
-            VStack(alignment: isLarge ? .leading : .trailing, spacing: 2) { configuration.content }
+            configuration.content
+                .multilineTextAlignment(isLarge ? .leading : .trailing)
+                // In a list, an inner stack cuts long text at the largest size.
+                .fixedSize(horizontal: false, vertical: true)
                 .fontWeight(.semibold)
                 .frame(maxWidth: .infinity, alignment: isLarge ? .leading : .trailing)
         }

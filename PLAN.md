@@ -188,9 +188,11 @@ From the poster (Look, part 6), 2026-12-24. It took the place of the banner of p
   the field's colour, at full strength. The days have tall figures, like the season's rows.
 - **The car on a race's screen follows the widgets only for the race that is next.** Before that it is covered, and
   after it has no sheet. For a race that is cancelled or not confirmed it is always covered.
+- **Where only the accent would mark a button or a link, it has an outline or a line under it too:** in Tangerine the
+  accent is the colour of the text.
 - **A big race's screen has its town as the large word,** but no car: that is not the car of its series.
 - **The theme screen has the theme's name as the large word,** so a tap changes the whole screen at once.
-- **A new screen that is not a poster yet** gets the system's look and the theme's tint, in `HomeView.destination`.
+- **A new screen that is not a poster yet** gets the system's look and the theme's tint, from the `NavigationStack`.
 
 From the flags (Look, part 5), 2026-12-23.
 

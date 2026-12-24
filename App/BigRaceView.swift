@@ -31,6 +31,7 @@ struct BigRaceView: View {
     let timeZone: TimeZone
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var textSize
     /// The home screen's clock is not enough: that one follows what comes first there, and not each race.
     @State private var now = Date.now
     @Environment(ReminderModel.self) private var reminders
@@ -53,6 +54,8 @@ struct BigRaceView: View {
                 ForEach(race.sources, id: \.self) { page in
                     Link(page.host() ?? page.absoluteString, destination: page)
                         .fontWeight(.semibold)
+                        // One theme's accent is its text's colour.
+                        .underline()
                         .foregroundStyle(.tint)
                 }
                 PosterNote {
@@ -85,10 +88,14 @@ extension BigRaceView {
             LabeledContent("Date") { race.dateText(in: timeZone) }
             if let start = race.startTimeText(in: timeZone) {
                 LabeledContent("Start") {
-                    start
-                    if let there = race.trackTimeText(in: timeZone) {
-                        Text(there).font(.footnote)
+                    VStack(alignment: textSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
+                        start
+                        if let there = race.trackTimeText(in: timeZone) {
+                            Text(there).font(.footnote)
+                        }
                     }
+                    // Or VoiceOver reads the label again before the second time.
+                    .accessibilityElement(children: .combine)
                 }
             }
             if let length = race.lengthText { LabeledContent("Length") { Text(length) } }
@@ -117,6 +124,7 @@ private struct BigRaceHeader: View {
             HStack {
                 Text(race.country)
                     .font(.title3.bold())
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 CountryFlag(race.country, height: 44)
             }
@@ -148,8 +156,11 @@ private struct ReminderSection: View {
             }
             .pickerStyle(.inline)
             .labelsHidden()
-            if reminder.wrappedValue == .notification { NotificationPermissionRow() }
-            if reminders.plan?.isUnset(race) == true { AlarmPermissionRow() }
+            Group {
+                if reminder.wrappedValue == .notification { NotificationPermissionRow() }
+                if reminders.plan?.isUnset(race) == true { AlarmPermissionRow() }
+            }
+            .buttonStyle(.posterOutline)
         } else {
             Text("Great races of other series are off in Settings, so no reminder can come.")
         }
