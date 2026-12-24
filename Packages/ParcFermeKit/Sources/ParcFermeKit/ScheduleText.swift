@@ -38,9 +38,6 @@ extension ScheduledSession {
 }
 
 extension Race {
-    /// The town and the country, or the country alone.
-    var placeAndCountry: String { place.map { "\($0), \(country)" } ?? country }
-
     /// What to say beside its name, if anything.
     var statusText: LocalizedStringResource? {
         switch status {

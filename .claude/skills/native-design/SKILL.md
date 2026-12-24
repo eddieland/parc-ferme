@@ -33,6 +33,15 @@ the drawn car. Everything else should feel like part of iOS.
    be 24 pt, because a wrong tap there only opens the row beside it.
 10. **The gallery** gets one description for all sizes, which starts with a verb.
 
+## Live text
+
+A countdown that the system keeps up to date claims far more width in a widget than it needs, and a drawn preview does
+not show that.
+
+- Never measure it with `ViewThatFits`. Put a hidden plain copy in the layout and the live text over it, as
+  `CalendarCard` does.
+- Never give it `fixedSize()`: the system then stops drawing what comes after it.
+
 ## Clear, tinted and StandBy
 
 The system takes the background away and puts glass or a tint there. That is where a widget gets Liquid Glass: do not
