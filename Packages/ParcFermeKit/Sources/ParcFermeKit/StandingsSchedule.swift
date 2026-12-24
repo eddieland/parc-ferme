@@ -43,7 +43,8 @@ struct StandingsSchedule: Equatable {
 
     /// `record` is what is known about `year`.
     func isDue(_ record: StandingsRecord?, at now: Date) -> Bool {
-        guard let record else { return true }
+        // One from the future is from a wrong clock, and would keep the next results away until then.
+        guard let record, record.fetchedAt < now + 3600 else { return true }
         guard let last else { return false }
         if record.includes(last) { return last.laterLooks.contains { record.fetchedAt < $0 && now >= $0 } }
         return record.fetchedAt < last.deadline
@@ -102,15 +103,6 @@ extension SeasonStore {
     func standingsAreDue(at now: Date) -> Bool {
         let schedule = seasons(around: now).standingsSchedule(at: now)
         return schedule.isDue(standings(year: schedule.year), at: now)
-    }
-
-    /// The newest standings on this device: the last season's until this one has a result.
-    func latestStandings(at now: Date) -> StandingsRecord? { knownStandings(at: now).first }
-
-    /// Of the last few seasons, the newest first.
-    func knownStandings(at now: Date) -> [StandingsRecord] {
-        let year = Day(now, in: .gmt).year
-        return (year - 3...year).reversed().compactMap(standings(year:))
     }
 
     /// When a widget should next make a timeline. The API is asked only after a race or a Sprint. The week is for a

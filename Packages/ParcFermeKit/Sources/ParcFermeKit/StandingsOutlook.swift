@@ -8,6 +8,8 @@ public struct StandingsOutlook: Equatable, Sendable {
         public let round: Int
         /// Whether the season is over and every result is in.
         public let isFinal: Bool
+        /// Whether that round's Sprint is in, and its race is not.
+        public var isAfterSprint = false
         /// Whether the table is invented, for the widget gallery.
         public var isExample = false
     }
@@ -31,14 +33,29 @@ public struct StandingsOutlook: Equatable, Sendable {
         public var isFavourite = false
     }
 
+    /// What the person has not asked to see yet. It holds nothing of the results themselves.
+    public struct Cover: Equatable, Sendable {
+        /// What one tap lifts. Empty if this device does not know.
+        let results: LiftedResults
+        /// How many of them the API counts.
+        let count: Int
+        /// The last of them.
+        let race: Race?
+        let isSprint: Bool
+        /// Not while the last of them may still be under way: its result would then come without a cover.
+        public let canLift: Bool
+    }
+
     public let now: Date
     public let championship: Championship
-    /// Nil if no standings were ever fetched.
+    /// Nil if there are no standings that may show.
     public let label: Label?
     /// When the API was last asked for them, or nil as above.
     public let fetchedAt: Date?
     /// Every row, in the table's order.
     public let rows: [Row]
+    /// The next result that waits for a tap, or nil if everything on this device shows.
+    public var cover: Cover?
 
     /// The rows for a place with room for this many: from the top, and the favourite last if it is further down.
     public func rows(limit: Int) -> [Row] {
@@ -62,20 +79,23 @@ public struct StandingsChoice: Equatable, Identifiable, Sendable {
 }
 
 extension SeasonStore {
-    /// What to show at this moment. It never uses the network.
+    /// What to show at this moment: the newest table that gives away no covered result. It never uses the network.
     ///
     /// The favourite is the ID of a row that always shows. A preview, in the widget gallery, has to show what the
     /// widget looks like: before the first fetch it takes invented ones.
     public func standings(
         _ championship: Championship, at now: Date, favourite: String? = nil, isPreview: Bool = false
     ) -> StandingsOutlook {
-        var known = knownStandings(at: now)
+        let onDevice = standingsOnDevice(at: now)
+        var known = onDevice.visible
         let isExample = known.isEmpty && isPreview
+        let cover = isExample ? nil : onDevice.cover
         if isExample {
             known = [StandingsRecord(standings: .sample(year: Day(now, in: .gmt).year), fetchedAt: now, changedAt: now)]
         }
         guard let record = known.first else {
-            return StandingsOutlook(now: now, championship: championship, label: nil, fetchedAt: nil, rows: [])
+            return StandingsOutlook(
+                now: now, championship: championship, label: nil, fetchedAt: nil, rows: [], cover: cover)
         }
         var rows = record.standings.rows(championship)
         if let favourite {
@@ -96,17 +116,26 @@ extension SeasonStore {
             now: now, championship: championship,
             label: StandingsOutlook.Label(
                 year: record.standings.year, round: record.standings.round,
-                isFinal: seasons(around: now).isFinal(record, at: now), isExample: isExample),
-            fetchedAt: record.fetchedAt, rows: rows)
+                isFinal: seasons(around: now).isFinal(record, at: now),
+                isAfterSprint: !isExample && onDevice.endsWithSprint(record), isExample: isExample),
+            fetchedAt: record.fetchedAt, rows: rows, cover: cover)
     }
 
     /// Everyone who can be chosen as a favourite, in the order of the latest table. Those of earlier seasons come
     /// after it, so that a choice made before the first race of a season keeps its name.
+    ///
+    /// The order gives a result away as well, so while every table is covered it is that of the alphabet.
     public func standingsChoices(_ championship: Championship, at now: Date) -> [StandingsChoice] {
-        var seen: Set<String> = []
-        return knownStandings(at: now).flatMap { $0.standings.rows(championship) }
-            .filter { seen.insert($0.id).inserted }
-            .map { StandingsChoice(id: $0.id, name: $0.fullName) }
+        func choices(_ records: [StandingsRecord]) -> [StandingsChoice] {
+            var seen: Set<String> = []
+            return records.flatMap { $0.standings.rows(championship) }
+                .filter { seen.insert($0.id).inserted }
+                .map { StandingsChoice(id: $0.id, name: $0.fullName) }
+        }
+        let known = standingsOnDevice(at: now)
+        return known.visible.isEmpty
+            ? choices(known.records).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            : choices(known.visible)
     }
 }
 

@@ -92,7 +92,9 @@ public struct StandingsCard: View {
     private func header(_ label: StandingsOutlook.Label) -> some View {
         let name = Text(outlook.championship.name)
             .font(size == .small ? .footnote.bold() : size == .medium ? .headline : .title3.bold())
-        let season = Text(label.text).font(size == .large ? .subheadline : .footnote)
+        let season = label.text(with: outlook.cover)
+            .font(size == .large ? .subheadline : .footnote)
+            .accessibilityLabel(label.description(with: outlook.cover))
         // On two lines rather than in smaller type.
         return ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -162,10 +164,10 @@ public struct StandingsCard: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(outlook.championship.name)
                 .font(size == .large ? .title2.bold() : .headline)
-            Text("Nothing fetched yet")
+            Text(outlook.emptyTitle)
                 .font(size == .large ? .title3.bold() : .subheadline.bold())
                 .foregroundStyle(hasBackground ? theme.accent : .primary)
-            Text("Go online and open the app.")
+            Text(outlook.emptyText)
                 .font(size == .large ? .body : .footnote)
             if size == .large {
                 ThemeCar(theme: theme, stage: .covered)

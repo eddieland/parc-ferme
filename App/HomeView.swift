@@ -6,12 +6,12 @@ import WidgetKit
 struct HomeView: View {
     @Environment(ThemeModel.self) private var themes
     @Environment(ReminderModel.self) private var reminders
+    @Environment(StandingsModel.self) private var standings
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
     @State private var season = SeasonStore.shared.season(at: .now)
     /// Only for the big race. The season above has everything else.
     @State private var upNext = SeasonStore.shared.upNext(at: .now)
-    @State private var standings = Self.readStandings()
     @State private var championship = Championship.drivers
     /// The moment that the screens show. Stored, and not read while drawing: each new moment gives the poster a new
     /// schedule, which draws it again.
@@ -89,7 +89,7 @@ struct HomeView: View {
             guard scenePhase == .active else { return }
             timeZone = .current
             season = SeasonStore.shared.season(at: .now)
-            standings = Self.readStandings()
+            standings.update()
             hasWidget = (try? await WidgetCenter.shared.currentConfigurations().isEmpty) != true
             // A favourite may have been chosen in a widget since the last time.
             await WatchLink.shared.send()
@@ -110,8 +110,10 @@ struct HomeView: View {
             }
             // After the calendar, which says whether there is a new result.
             if await SeasonUpdater.live?.refresh(.standings) == true {
-                standings = Self.readStandings()
+                standings.update()
                 WidgetCenter.shared.reloadAllTimelines()
+                // With the switch on, the watch may show the new result too.
+                await WatchLink.shared.send()
             }
         }
         .task(id: Moment(phase: scenePhase, season: season, timeZone: timeZone)) {
@@ -134,11 +136,6 @@ struct HomeView: View {
         }
         .onChange(of: path.isEmpty) { reminders.setShowsList(path.isEmpty) }
         .keepsReminders(reminders)
-    }
-
-    private static func readStandings() -> [Championship: StandingsOutlook] {
-        Dictionary(
-            uniqueKeysWithValues: Championship.allCases.map { ($0, SeasonStore.shared.standings($0, at: .now)) })
     }
 
     /// What the reminders depend on, beside their settings.
@@ -170,7 +167,7 @@ struct HomeView: View {
         case .bigRaces: BigRaceList(now: upNext.now)
         case .bigRace(let id): bigRaceView(id)
         case .alarm(let session): AlarmView(session: session)
-        case .standings: StandingsView(championship: $championship, outlooks: standings, isFetching: isFetching)
+        case .standings: StandingsView(championship: $championship, isFetching: isFetching)
         }
     }
 
@@ -219,4 +216,5 @@ extension SeasonUpdater {
     HomeView()
         .environment(ThemeModel())
         .environment(ReminderModel())
+        .environment(StandingsModel())
 }

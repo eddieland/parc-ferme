@@ -113,7 +113,8 @@ The same view appears in three ways, and only one of them has a background.
    calls WatchConnectivity an extra, never the only way, because the iPhone can be away.
 3. **The iPhone sends what only it knows,** the theme, the favourites and the big races' switch: `WatchLink` sends them
    and `PhoneLink` receives. `updateApplicationContext` is right for that. The newest replaces what is waiting, and it
-   works while the watch is out of reach.
+   works while the watch is out of reach. The results that a person has lifted go both ways, by the same call. The
+   receiver only adds them, so without a message everything on the watch stays covered.
 4. **`transferCurrentComplicationUserInfo` is not used.** It has priority, 50 times a day, for a complication on the
    active face, and **new in watchOS 27: it works with WidgetKit.** Older articles say that it does not. The theme and
    the favourites do not need it. A moved start might: the watch now finds it at its next fetch. But `PLAN.md` decided

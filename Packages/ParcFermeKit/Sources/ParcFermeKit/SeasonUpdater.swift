@@ -86,7 +86,7 @@ public actor SeasonUpdater {
         do {
             var hasNews = try await fetchStandings(year: schedule.year, for: schedule.last, at: now)
             // Before the first result of a season, a new device shows the last one.
-            if !hasNews, store.latestStandings(at: now) == nil {
+            if !hasNews, store.standingsOnDevice(at: now).records.isEmpty {
                 hasNews = try await fetchStandings(year: schedule.year - 1, for: nil, at: now)
             }
             guard let last = schedule.last, store.standings(year: schedule.year)?.includes(last) != true else {
@@ -115,7 +115,8 @@ public actor SeasonUpdater {
         else { return false }
         let standings = Standings(
             year: year, round: drivers.round, drivers: drivers.rows, constructors: constructors.rows)
-        return store.save(.updated(old, standings, at: now), from: now) && old?.standings != standings
+        let record = StandingsRecord.updated(old, standings, at: now, answered: self.now())
+        return store.save(record, from: now) && old?.standings != standings
     }
 
     /// Returns whether an answer was saved, and how long to leave the API alone now.

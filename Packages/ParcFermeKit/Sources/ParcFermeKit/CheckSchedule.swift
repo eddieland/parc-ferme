@@ -60,10 +60,10 @@ struct CheckSchedule {
 extension Race {
     /// When each session starts: at a moment, or at some time of its day at the venue. Both times count if one is the
     /// person's own: the source can still correct the other.
-    var starts: [CheckSchedule.Start] {
-        sessions.flatMap { session in
-            [session.time] + [session.own?.official.map(SessionTime.at)].compactMap(\.self)
-        }.map { time in
+    var starts: [CheckSchedule.Start] { sessions.flatMap(starts(of:)) }
+
+    func starts(of session: Session) -> [CheckSchedule.Start] {
+        ([session.time] + [session.own?.official.map(SessionTime.at)].compactMap(\.self)).map { time in
             switch time {
             case .at(let start): .init(earliest: start, latest: start)
             case .toBeConfirmed(let day):

@@ -36,6 +36,8 @@ One after the other: two `make` commands at once clash over the project file.
   `design/recolor.py`, never by hand. `CarImage.swift` repaints the cars for the other themes.
 - Notifications and alarms: `Reminders` in the package decides what is pending, and `App/Reminders` passes it to iOS.
   Change the rules only in `ReminderPlan`.
+- What may show of the standings: `ResultCover.swift`. A result stays covered until the person lifts it, so take
+  standings only from `SeasonStore.standings`, and test each new way of showing them in `ResultCoverTests`.
 - Great races of other series: `big-races.json` in the package's resources. Once a year, replace it with the next
   year's. Read each date and time on the organiser's own page and write it as it stands there, with that page and the
   day you read it. Leave out what you cannot confirm: a wrong date is worse than none. `BigRace` refuses an entry that

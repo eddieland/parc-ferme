@@ -78,11 +78,19 @@ struct StandingsRecord: Codable, Equatable {
     let fetchedAt: Date
     /// When it first gave this answer.
     let changedAt: Date
+    /// Whether that was still to come at a later answer, so that the clock was wrong. Nil if not, as in older files.
+    var hasWrongTime: Bool?  // swiftlint:disable:this discouraged_optional_boolean - so that older files can be read
 
-    /// The record after a new answer.
-    static func updated(_ old: Self?, _ standings: Standings, at now: Date) -> Self {
-        Self(
-            standings: standings, fetchedAt: now,
-            changedAt: old?.standings == standings ? old?.changedAt ?? now : now)
+    /// The record after a new answer to a request of this time. If the app was suspended in between, the answer can
+    /// come much later, and have a result that was not there when it was asked for.
+    static func updated(_ old: Self?, _ standings: Standings, at now: Date, answered: Date? = nil) -> Self {
+        let answered = max(answered ?? now, now)
+        guard let old, old.standings == standings else {
+            return Self(standings: standings, fetchedAt: now, changedAt: answered)
+        }
+        // It keeps a time that is to come: an earlier one could say that it does not have the last race.
+        return Self(
+            standings: standings, fetchedAt: now, changedAt: old.changedAt,
+            hasWrongTime: old.changedAt > answered ? true : old.hasWrongTime)
     }
 }

@@ -68,9 +68,9 @@ public struct SeasonStore: Sendable {
 
     /// Reads every season that matters from last year on, once, so that many answers can come from the same data. With
     /// the person's own starts.
-    func seasons(around now: Date) -> KnownSeasons {
+    func seasons(around now: Date, also others: Set<Int> = []) -> KnownSeasons {
         let year = Day(now, in: .gmt).year
-        let years = Set(year - 1...year + 2).union(published.last.map { [$0.year] } ?? [])
+        let years = Set(year - 1...year + 2).union(published.last.map { [$0.year] } ?? []).union(others)
         let choices = (try? choices.choices()) ?? SessionChoices()
         return KnownSeasons(seasons: years.sorted().compactMap(season(year:)).map { $0.with(choices) })
     }
@@ -96,6 +96,11 @@ public struct SeasonStore: Sendable {
         return record
     }
 
+    /// Whether there is one, readable or not.
+    func hasCalendarFile(year: Int) -> Bool {
+        FileManager.default.fileExists(atPath: url("season-\(year)").path(percentEncoded: false))
+    }
+
     /// Saves the answer to the attempt that started at this time. Returns whether it did.
     func save(_ record: SeasonRecord, from start: Date) -> Bool {
         whileLatest(start, for: .calendar) { try write(record, "season-\(record.year)") }
@@ -109,8 +114,57 @@ public struct SeasonStore: Sendable {
         return record
     }
 
+    /// Saves both tables, and keeps the older ones that still show while the result is covered.
     func save(_ record: StandingsRecord, from start: Date) -> Bool {
-        whileLatest(start, for: .standings) { try write(record, "standings-\(record.standings.year)") }
+        whileLatest(start, for: .standings) {
+            let year = record.standings.year
+            // The answer came after the request began, and that is not a time to come.
+            let now = record.hasWrongTime == true ? record.fetchedAt : max(record.fetchedAt, record.changedAt)
+            let old = try shownResults()
+            var results = old
+            // For good, or it would count once that time has come.
+            results.lifted = old.lifted.known(at: now)
+            results.liftedHere = old.liftedHere.known(at: now)
+            let records = earlierStandings(year: year) + [standings(year: year), record].compactMap(\.self)
+            if results.showsAlways { results.lifted.add(known(records, results, at: now).older) }
+            if results != old { try write(results, Self.resultsFile) }
+            let needed = known(records, results, at: now).needed
+            // First, so that the older ones are never lost in between.
+            try write(needed.dropLast(), "earlier-standings-\(year)")
+            try write(record, "standings-\(year)")
+        }
+    }
+
+    /// The tables of a season from before the latest one, the oldest first.
+    func earlierStandings(year: Int) -> [StandingsRecord] {
+        let records: [StandingsRecord] = read("earlier-standings-\(year)") ?? []
+        return records.filter { $0.version == StandingsRecord.currentVersion && $0.standings.year == year }
+    }
+
+    private static let resultsFile = "shown-results"
+
+    /// Which results may show. It throws as `SessionChoicesStore.choices()` does. A damaged file covers everything.
+    func shownResults() throws -> ShownResults {
+        do {
+            return try JSONDecoder().decode(ShownResults.self, from: Data(contentsOf: url(Self.resultsFile)))
+        } catch CocoaError.fileReadNoSuchFile {
+            return ShownResults()
+        } catch is DecodingError {
+            return ShownResults()
+        }
+    }
+
+    /// Returns whether they are different now.
+    @discardableResult
+    func changeShownResults(_ edit: (inout ShownResults) -> Void) throws -> Bool {
+        // The widgets change them too, when they save a table.
+        try whileLocked(lock) {
+            let old = try shownResults()
+            var new = old
+            edit(&new)
+            if new != old { try write(new, Self.resultsFile) }
+            return new != old
+        }
     }
 
     /// What is asked for by itself, each with its own note of the last attempt.
@@ -212,8 +266,10 @@ public struct SeasonStore: Sendable {
     }
 
     private func withLock(_ work: () -> Bool) -> Bool {
-        (try? whileLocked(url("last-attempt").appendingPathExtension("lock"), work)) ?? false
+        (try? whileLocked(lock, work)) ?? false
     }
+
+    private var lock: URL { url("last-attempt").appendingPathExtension("lock") }
 
     /// When a widget, or the app in the background, should next try to fetch: once that is allowed again, but not all
     /// the time while the device is offline.

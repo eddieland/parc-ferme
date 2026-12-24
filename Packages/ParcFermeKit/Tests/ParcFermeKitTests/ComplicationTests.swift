@@ -107,10 +107,17 @@ struct ComplicationTests {
         let rows = [
             row(1, "Aston Martin", 1034), row(2, "Mercedes", 899), row(11, "Red Bull", 98.5, isFavourite: true),
         ]
-        for label in [StandingsOutlook.Label(year: 2027, round: 24, isFinal: false), nil] {
+        let labels = [
+            StandingsOutlook.Label(year: 2027, round: 24, isFinal: false),
+            StandingsOutlook.Label(year: 2027, round: 24, isFinal: false, isAfterSprint: true), nil,
+        ]
+        let cover = StandingsOutlook.Cover(
+            results: LiftedResults(), count: 1, race: nil, isSprint: false, canLift: true)
+        for (label, cover) in labels.flatMap({ [($0, nil), ($0, cover)] }) {
             let view = StandingsComplication(
                 outlook: StandingsOutlook(
-                    now: .now, championship: championship, label: label, fetchedAt: nil, rows: rows), colors: nil)
+                    now: .now, championship: championship, label: label, fetchedAt: nil, rows: rows, cover: cover),
+                colors: nil)
             #expect(try !isTruncated(view, in: size.area))
             try expectInside(view, size, "\(championship)")
             try expectLegible(view, size, "\(championship)")
