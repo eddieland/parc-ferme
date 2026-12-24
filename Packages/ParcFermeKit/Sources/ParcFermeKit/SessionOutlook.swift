@@ -98,11 +98,7 @@ extension SeasonStore {
     /// The default covers a race weekend from the week before it.
     public func outlooks(from now: Date, in timeZone: TimeZone = .current, limit: Int = 20) -> [SessionOutlook] {
         let seasons = seasons(around: now)
-        var outlooks = [seasons.outlook(at: now, in: timeZone)]
-        while outlooks.count < limit, let change = outlooks.last?.nextChange {
-            outlooks.append(seasons.outlook(at: change, in: timeZone))
-        }
-        return outlooks
+        return .timeline(from: now, limit: limit) { seasons.outlook(at: $0, in: timeZone) }
     }
 }
 

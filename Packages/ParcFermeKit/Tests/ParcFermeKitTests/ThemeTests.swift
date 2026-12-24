@@ -47,6 +47,22 @@ struct ThemeTests {
         #expect(bounds.maxX >= ThemePattern.size.width * 0.7)
     }
 
+    /// A table covers the whole card, so its text also stands on the pattern.
+    @Test(arguments: Theme.all)
+    func tablesAreReadableOnThePattern(theme: Theme) {
+        let shade = theme.shade.resolve(in: EnvironmentValues())
+        let solid = Color(red: Double(shade.red), green: Double(shade.green), blue: Double(shade.blue))
+        let back = theme.field.mix(with: solid, by: Double(shade.opacity), in: .device)
+        #expect(contrast(theme.text, back) >= contrast(theme.text, theme.field))
+        #expect(contrast(theme.accent, back) >= 4.5)
+    }
+
+    @Test(arguments: Theme.all)
+    func quietTextIsReadable(theme: Theme) {
+        let quiet = theme.field.mix(with: theme.text, by: Theme.quietOpacity, in: .device)
+        #expect(contrast(quiet, theme.field) >= 4.5)
+    }
+
     private func contrast(_ one: Color, _ other: Color) -> Float {
         let values = [one, other].map { color in
             let color = color.resolve(in: EnvironmentValues())

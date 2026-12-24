@@ -1,0 +1,47 @@
+import ParcFermeKit
+import WidgetKit
+
+struct OutlookEntry<Content: Outlook>: TimelineEntry {
+    let outlook: Content
+    let theme: Theme
+
+    var date: Date { outlook.now }
+}
+
+/// The timeline of every widget that shows the calendar.
+struct OutlookProvider<Content: Outlook>: TimelineProvider {
+    /// What to show from this moment on, for a viewer in this time zone, in at most so many steps.
+    let outlooks: @Sendable (Date, TimeZone, Int) -> [Content]
+
+    private func entries(from now: Date, limit: Int) -> [OutlookEntry<Content>] {
+        let theme = ThemeStore.shared.theme
+        // The default covers a race weekend from the week before it.
+        return outlooks(now, .current, limit).map { OutlookEntry(outlook: $0, theme: theme) }
+    }
+
+    func placeholder(in _: Context) -> OutlookEntry<Content> { entries(from: .now, limit: 1)[0] }
+
+    func getSnapshot(in context: Context, completion: @escaping @Sendable (OutlookEntry<Content>) -> Void) {
+        completion(placeholder(in: context))
+    }
+
+    /// Fetches first if it is time to, so that the widget stays right on a phone where the app is never opened.
+    func getTimeline(in _: Context, completion: @escaping @Sendable (Timeline<OutlookEntry<Content>>) -> Void) {
+        Task {
+            await SeasonUpdater.widgets.refresh()
+            let now = Date.now
+            let entries = entries(from: now, limit: 20)
+            // Without this the last entry could stay on screen after it stops being right.
+            let end = entries.last?.outlook.nextChange ?? .distantFuture
+            completion(Timeline(entries: entries, policy: .after(min(end, SeasonStore.shared.nextFetch(after: now)))))
+        }
+    }
+}
+
+extension SeasonUpdater {
+    /// iOS gives a widget only seconds to make a timeline, so this one waits less long for each answer than the app
+    /// does. There are two only while a race that is still to come is missing from the API's list.
+    static let widgets = SeasonUpdater(
+        store: .shared,
+        client: JolpicaClient(userAgent: AppIdentity.current.userAgent, transport: JolpicaClient.network(timeout: 8)))
+}

@@ -1,0 +1,113 @@
+import Foundation
+
+/// Something to show from one moment until the next change: an entry in a widget's timeline.
+public protocol Outlook: Equatable, Sendable {
+    var now: Date { get }
+    /// When to ask again, or nil if nothing more is known.
+    var nextChange: Date? { get }
+}
+
+extension SessionOutlook: Outlook {}
+
+/// What the weekend schedule and the season calendar show at one moment: the next session, and the coming races.
+public struct SeasonOutlook: Outlook {
+    public let next: SessionOutlook
+    /// The races of the season that are not over, in order. A cancelled one stays until its last session would start.
+    public let races: [Race]
+
+    public var now: Date { next.now }
+
+    /// The race to show first: the one of the next session. It is never a cancelled one.
+    public var race: Race? { next.session?.race }
+
+    /// The races that should have come before that one but are cancelled.
+    public var cancelledBefore: [Race] {
+        guard let race else { return [] }
+        return races.prefix { $0.id != race.id }.filter { $0.status == .cancelled }
+    }
+
+    public var nextChange: Date? {
+        // The end of any other race is also a change of the next session.
+        let ends = races.filter { $0.status == .cancelled }.compactMap { $0.end(after: now) }
+        return (ends + [next.nextChange].compactMap(\.self)).min()
+    }
+}
+
+extension SeasonStore {
+    /// What to show at this moment. It never uses the network.
+    public func seasonOutlook(at now: Date, in timeZone: TimeZone = .current) -> SeasonOutlook {
+        seasons(around: now).seasonOutlook(at: now, in: timeZone)
+    }
+
+    /// As `outlooks(from:in:limit:)`.
+    public func seasonOutlooks(
+        from now: Date, in timeZone: TimeZone = .current, limit: Int = 20
+    ) -> [SeasonOutlook] {
+        let seasons = seasons(around: now)
+        return .timeline(from: now, limit: limit) { seasons.seasonOutlook(at: $0, in: timeZone) }
+    }
+}
+
+extension Array where Element: Outlook {
+    /// One outlook for each change from now on.
+    static func timeline(from now: Date, limit: Int, outlook: (Date) -> Element) -> Self {
+        var outlooks = [outlook(now)]
+        while outlooks.count < limit, let change = outlooks.last?.nextChange { outlooks.append(outlook(change)) }
+        return outlooks
+    }
+}
+
+extension KnownSeasons {
+    func seasonOutlook(at now: Date, in timeZone: TimeZone) -> SeasonOutlook {
+        SeasonOutlook(
+            next: outlook(at: now, in: timeZone),
+            races: season(at: now)?.races.filter { !$0.isOver(at: now) } ?? [])
+    }
+}
+
+extension Race {
+    /// When no session is left, as `isOver(at:)` says, or nil if that has passed.
+    func end(after now: Date) -> Date? {
+        var end: Date?
+        while let next = nextSession(after: end ?? now) { end = next.until }
+        return end
+    }
+}
+
+/// One session of a weekend, and where it stands.
+public struct ScheduledSession: Equatable, Identifiable, Sendable {
+    public enum State: Sendable { case over, underWay, next, later }
+
+    public let session: Session
+    public let state: State
+
+    public var id: SessionKind { session.kind }
+}
+
+extension SessionOutlook {
+    /// Every session of this race, in order.
+    ///
+    /// Only the race of the next session has one that is next. In a race that is cancelled or not confirmed, nothing
+    /// is said to have run.
+    public func schedule(of race: Race) -> [ScheduledSession] {
+        guard race.status == .scheduled else {
+            return race.sessions.map { ScheduledSession(session: $0, state: .later) }
+        }
+        let underWay = race.sessionUnderWay(at: now)?.session
+        let next = race.nextSession(after: now)?.session
+        let left = race.sessions.firstIndex { $0 == underWay || $0 == next } ?? race.sessions.endIndex
+        return race.sessions.enumerated().map { index, session in
+            let state: ScheduledSession.State =
+                if session == underWay {
+                    .underWay
+                } else if index < left {
+                    .over
+                } else if session == next, race.id == self.session?.race.id {
+                    .next
+                } else {
+                    .later
+                }
+            return ScheduledSession(session: session, state: state)
+        }
+    }
+}
