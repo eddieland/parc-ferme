@@ -17,7 +17,7 @@ public struct NightSession: Hashable, Codable, Sendable, Identifiable {
 
     public var id: String { session.id }
     /// "Race, Australian Grand Prix"
-    public var name: String { "\(kind.name), \(raceName)" }
+    public var name: String { "\(String(localized: kind.name)), \(raceName)" }
 }
 
 /// An alarm that should be set, or is.
@@ -34,7 +34,7 @@ public struct SessionAlarm: Hashable, Codable, Sendable, Identifiable {
         "\(kind.title(start: start, at: fireDate)): \(raceName)\(isConfirmed ? "" : " (not confirmed)")"
     }
 
-    public var name: String { "\(kind.name), \(raceName)" }
+    public var name: String { "\(String(localized: kind.name)), \(raceName)" }
 
     var mark: SessionMark { SessionMark(session: session, start: start) }
 

@@ -21,9 +21,7 @@ struct AlarmSection: View {
                         if night.answer == .open {
                             OfferRow(night: night)
                         } else {
-                            NavigationLink {
-                                AlarmView(session: night.session)
-                            } label: {
+                            NavigationLink(value: HomeView.Screen.alarm(night.session)) {
                                 AlarmRow(item: AlarmItem(night, in: plan))
                             }
                         }

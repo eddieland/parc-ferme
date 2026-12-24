@@ -391,7 +391,7 @@ extension SessionKind {
         case .race: "the race"
         case .sprint: "the Sprint"
         case .qualifying: "qualifying"
-        default: name
+        default: String(localized: name)
         }
     }
 }

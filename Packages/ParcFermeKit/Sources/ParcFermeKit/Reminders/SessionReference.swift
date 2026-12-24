@@ -16,7 +16,8 @@ public enum SessionGroup: String, CaseIterable, Codable, Sendable {
 
     /// As in "every race at night".
     public var inSentence: String {
-        switch self {
+        let name = String(localized: name)
+        return switch self {
         case .practice, .qualifying, .race: name.lowercased()
         case .sprintQualifying, .sprint: name
         }
