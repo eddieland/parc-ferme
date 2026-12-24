@@ -198,6 +198,7 @@ struct HomeView: View {
         } else {
             // A new calendar can come while the race is open.
             ContentUnavailableView("This race is no longer in the calendar", systemImage: "calendar")
+                .posterScreen()
         }
     }
 }
