@@ -4,19 +4,16 @@ import Foundation
 extension ReminderPlanner {
     /// Compares the alarms with those that were set before, and says what is different without the person's doing.
     mutating func addChanges() {
-        var changes = record.changes.filter { $0.expires > now }.compactMap(updated)
+        var changes = earlierChanges()
         plan.suspended = record.suspended.filter { reference in
             isWanted(reference) && !plan.alarms.contains { $0.session == reference }
         }
-        for old in record.alarms {
-            guard let change = change(of: old) else { continue }
-            changes.removeAll { $0.id == change.id }
-            changes.insert(change, at: 0)
-            if !plan.alarms.contains(where: { $0.session == old.session }) { plan.suspended.insert(old.session) }
-        }
+        for old in record.alarms { compare(old, &changes) }
         for alarm in plan.alarms where record.suspended.contains(alarm.session) {
             changes.removeAll { $0.id == alarm.session.id }
-            changes.insert(change(.setAgain, of: alarm), at: 0)
+            let change = change(.setAgain, of: alarm)
+            changes.insert(change, at: 0)
+            noteTold(change)
         }
         // A change that the person removed the alarm for themselves is settled.
         changes.removeAll { change in !isWanted(change.session) && season.race(of: change.session) != nil }
@@ -35,13 +32,41 @@ extension ReminderPlanner {
         plan.changes = changes
     }
 
+    /// The changes that the person has not dismissed yet, as they have to be told now.
+    private mutating func earlierChanges() -> [AlarmChange] {
+        var changes: [AlarmChange] = []
+        for old in record.changes where old.expires > now {
+            guard let change = updated(old) else { continue }
+            changes.append(change)
+            if change.reason != old.reason { noteTold(change) }
+        }
+        return changes
+    }
+
+    /// Adds what has happened to an alarm since the last plan.
+    private mutating func compare(_ old: SessionAlarm, _ changes: inout [AlarmChange]) {
+        guard let change = change(of: old) else { return }
+        changes.removeAll { $0.id == change.id }
+        let new = plan.alarms.first { $0.session == old.session }
+        if new == nil { plan.suspended.insert(old.session) }
+        // It is back before anyone has heard that it had moved.
+        if change.event == .moved, change.oldStart == new?.start { return }
+        changes.insert(change, at: 0)
+        noteTold(change)
+    }
+
+    /// A change to an alarm says what has moved too, so that needs no other word.
+    private mutating func noteTold(_ change: AlarmChange) {
+        if change.event != .notConfirmed, change.reason != .refused { toldByAlarm.insert(change.session) }
+    }
+
     /// An earlier change as it has to be told now, or nil if it is not true any more.
     private func updated(_ change: AlarmChange) -> AlarmChange? {
         var change = change
         if let alarm = plan.alarms.first(where: { $0.session == change.session }) {
             if change.event == .removed || change.event == .notConfirmed && alarm.isConfirmed { return nil }
             change.name = alarm.name
-            change.text = text(for: change.event, alarm)
+            change.text = text(for: change.event, alarm, oldStart: change.oldStart)
         } else if change.event == .removed, let (reason, text) = removal(of: change.session, name: change.name) {
             // Another reason is news: what the person was told is not true any more.
             guard reason == change.reason else {
@@ -59,7 +84,7 @@ extension ReminderPlanner {
     }
 
     /// Whether the person still has a yes for this session, given for itself or for all of its kind.
-    private func isWanted(_ reference: SessionReference) -> Bool {
+    func isWanted(_ reference: SessionReference) -> Bool {
         // While its race is gone, no season can say under which name the answer was given.
         let answer =
             season.race(of: reference) == nil
@@ -80,7 +105,11 @@ extension ReminderPlanner {
             } else {
                 return nil
             }
-            return change(event, of: new)
+            // The start that the person knows is the one before a move that nobody has told them of yet.
+            let untold = record.changes.first { change in
+                change.id == old.session.id && change.event == .moved && change.notifiesAt.map { $0 > now } == true
+            }
+            return change(event, of: new, oldStart: event == .moved ? untold?.oldStart ?? old.start : nil)
         }
         guard isWanted(old.session) || season.race(of: old.session) == nil else { return nil }
         let (reason, text) = removal(of: old.session, name: old.name) ?? (nil, missedRemoval(of: old))
@@ -90,29 +119,36 @@ extension ReminderPlanner {
             until: old.start.addingTimeInterval(7 * 24 * 3600), reason: reason)
     }
 
-    private func change(_ event: AlarmChange.Event, of alarm: SessionAlarm) -> AlarmChange {
-        change(event, of: alarm.session, name: alarm.name, text: text(for: event, alarm), until: alarm.start)
+    private func change(
+        _ event: AlarmChange.Event, of alarm: SessionAlarm, oldStart: Date? = nil
+    ) -> AlarmChange {
+        change(
+            event, of: alarm.session, name: alarm.name, text: text(for: event, alarm, oldStart: oldStart),
+            until: alarm.start, oldStart: oldStart)
     }
 
     private func change(
         _ event: AlarmChange.Event, of session: SessionReference, name: String, text: String,
-        until expires: Date, reason: AlarmChange.Reason? = nil
+        until expires: Date, reason: AlarmChange.Reason? = nil, oldStart: Date? = nil
     ) -> AlarmChange {
         // Not at once if the person sleeps: the change can wait until they get up.
         let soon = now.addingTimeInterval(2 * ReminderPlan.shortestNotice)
         let awake = hours.firstAwake(from: soon, in: timeZone)
         return AlarmChange(
-            session: session, event: event, reason: reason, name: name, text: text, notifiesAt: isOpen ? nil : awake,
+            session: session, event: event, reason: reason, oldStart: oldStart, name: name, text: text,
+            notifiesAt: isOpen ? nil : awake,
             expires: max(expires, (awake ?? soon).addingTimeInterval(24 * 3600)))
     }
 
-    private func text(for event: AlarmChange.Event, _ alarm: SessionAlarm) -> String {
+    private func text(for event: AlarmChange.Event, _ alarm: SessionAlarm, oldStart: Date?) -> String {
         if event == .notConfirmed {
             return "\(alarm.name): The race is not in the latest calendar, but it is not cancelled either. "
                 + "The alarm stays."
         }
         let ring = alarm.fireDate.ringText(before: alarm.start, in: timeZone, locale: locale)
-        return "\(alarm.name): it starts \(alarm.start.nightText(in: timeZone, locale: locale)). "
+        let shift = oldStart.flatMap { alarm.start.shift(from: $0, in: timeZone, locale: locale) }
+        return "\(alarm.name): it \(shift.map { "now starts \($0)," } ?? "starts") "
+            + "\(alarm.start.nightText(in: timeZone, locale: locale)). "
             + "The alarm rings at \(ring).\(alarm.isConfirmed ? "" : " The race is not confirmed.")"
     }
 
@@ -139,8 +175,9 @@ extension ReminderPlanner {
         guard !record.rang.contains(SessionMark(session: reference, start: start)), hours.contains(start, in: timeZone)
         else { return nil }
         let isNotified = plan.notifications.contains { $0.id == PlannedNotification.id(of: reference) }
-        return because(
-            .byDay, "it now starts while you are awake\(isNotified ? ", so you get a notification instead" : "").")
+        let time = start.nightText(in: timeZone, locale: locale)
+        let instead = isNotified ? ", so you get a notification instead" : ""
+        return because(.byDay, "it now starts \(time), while you are awake\(instead).")
     }
 
     /// What to say of an alarm that is gone because it is too late for it.

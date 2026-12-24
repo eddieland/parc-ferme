@@ -38,17 +38,20 @@ public struct ReminderSync: Sendable {
     ///   - timeZone: where the person is.
     ///   - isOpen: whether the person is looking at the app, so that it can show a change to an alarm itself.
     ///   - dismissed: the changes that they have read.
+    ///   - read: the news that they have read.
     /// - Returns: what is planned now.
     /// - Throws: if the settings, the record or the alarms cannot be read, and nothing has changed then. Also if the
     ///   new record cannot be saved. The next run then goes by what iOS holds.
     @discardableResult
     public func run(
-        season: Season, now: Date, timeZone: TimeZone, isOpen: Bool, dismissed: Set<AlarmChange.ID> = []
+        season: Season, now: Date, timeZone: TimeZone, isOpen: Bool, dismissed: Set<AlarmChange.ID> = [],
+        read: [StartNews] = []
     ) async throws -> ReminderPlan {
         let settings = try store.settings()
         let pending = await system.pendingNotifications()
         var record = try store.record().corrected(by: pending)
         record.changes.removeAll { dismissed.contains($0.id) }
+        for news in read { record.told.formUnion(news.tells) }
         var access = ReminderAccess(canNotify: await system.canNotify(), canSetAlarms: await system.canSetAlarms())
         var pendingAlarms = try await system.pendingAlarms()
 
@@ -73,6 +76,9 @@ public struct ReminderSync: Sendable {
         record.alarms = plan.alarms
         record.changes = plan.changes
         record.suspended = plan.suspended
+        record.told = plan.told
+        record.shown = plan.shown
+        record.announcing = plan.announcing
         // Saved before the old alarms go. If the app is ended in between, none that is gone can pass for one that rang.
         try store.save(record)
         for id in pendingAlarms.subtracting(plan.alarms.map(\.id)) { await system.cancelAlarm(id) }

@@ -167,6 +167,7 @@ private struct SeasonList: View {
             ThemeBanner(theme: themes.theme, season: season, now: now)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
+            StartNewsSection()
             AlarmSection()
             Section {
                 NavigationLink(value: HomeView.Screen.standings) {

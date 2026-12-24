@@ -45,6 +45,14 @@ public struct ReminderPlan: Equatable, Sendable {
     public internal(set) var comingNights: [NightSession] = []
     /// What the app did to alarms by itself and the person has not dismissed yet, latest first.
     public internal(set) var changes: [AlarmChange] = []
+    /// The starts that have moved and that the person has not read about yet, the next one first.
+    public internal(set) var news: [StartNews] = []
+    /// What the person has been told about starts, by now.
+    var told: Set<ToldStart> = []
+    /// What of the news the app has shown.
+    var shown: Set<ToldStart> = []
+    /// What of the news is in the notification.
+    var announcing: Set<ToldStart> = []
     /// Sessions whose alarm is gone for a reason that can pass, although it still has a yes.
     var suspended: Set<SessionReference> = []
 
@@ -88,6 +96,8 @@ struct ReminderPlanner {
     let locale: Locale
 
     var plan = ReminderPlan()
+    /// The sessions whose move is told with their alarm.
+    var toldByAlarm: Set<SessionReference> = []
     var hours: WakingHours { settings.wakingHours }
 
     init(
@@ -115,6 +125,7 @@ struct ReminderPlanner {
         findComingNights()
         addEveningOffers()
         addChanges()
+        addNews()
         keepWhatFits()
     }
 

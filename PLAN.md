@@ -40,8 +40,8 @@ The owner's picks, 2026-12-24, in this order:
 1. **The big ones.** In weeks without a Grand Prix, the widgets, the watch and the app count down to a few great races
    of other series, so that the winter and August are not empty. A Grand Prix always comes first.
 2. **The start has moved.** When a session gets another start time, the app says so. In parts: the history of the
-   starts, with more requests in a race week (done); the old time struck through (done); saying it once; the widget
-   keeps the alarms right; a start of one's own.
+   starts, with more requests in a race week (done); the old time struck through (done); saying it once (done); the
+   widget keeps the alarms right; a start of one's own.
 3. **The result under the sheet.**
 4. **Then nothing new** until after the fourth race of the season, on 11 April 2027.
 
@@ -335,6 +335,16 @@ From the start that has moved, 2026-12-24. Defaults, unless marked as asked for 
   shapes and the complications have no room.
 - **Known limit:** "Checked" is about the calendar as a whole. If the API has only the date of a session and its time
   comes from the calendar in the app, that time was not confirmed by the check.
+- **Asked for: the app says once what moved and by how much.** Only for a session that the person follows or wants an
+  alarm for, and only if one of its times is in the next seven days. "Race starts 1 hour, 30 minutes earlier", and below
+  it the new time and the old one. If the app is open it is a card with OK, and otherwise a notification, if those are
+  turned on. Never both: what the app has shown does not come as a notification too.
+- **It goes by what the person was told last,** not by each change. Two moves before anyone heard of them are one, and a
+  start that is back by then is not mentioned. Whoever heard of the first one hears about the second one only.
+- **Several changes are one notification,** and a cancelled race is one, not one for each session. It waits until the
+  person gets up, unless a session would start before that.
+- **If the session has an alarm, only the alarm's own word is given,** which now says by how much too.
+- **Nothing promises that the app tells of every change.** It can only say what it has found.
 
 From the checks step, 2026-12-23. Asked for: strict and consistent checks, chosen by trying them on this code. Thirteen
 mistakes that an agent could make here were planted, to see which tool finds which.

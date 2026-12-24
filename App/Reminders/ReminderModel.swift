@@ -25,6 +25,7 @@ final class ReminderModel {
     private var running: Task<Void, Never>?
     private var isOutdated = false
     private var dismissed: Set<AlarmChange.ID> = []
+    private var read: [StartNews] = []
 
     init(store: ReminderStore = .shared) {
         self.store = store
@@ -119,6 +120,12 @@ final class ReminderModel {
         Task { await sync() }
     }
 
+    /// Takes news about a start off the screen.
+    func dismiss(_ news: StartNews) {
+        read.append(news)
+        Task { await sync() }
+    }
+
     func askForAlarms() async {
         if Self.isLive { await system.alarms.askPermission() }
         await sync()
@@ -147,7 +154,7 @@ final class ReminderModel {
     private func syncOnce() async {
         guard Self.isLive else { return }
         load()
-        let dismissed = dismissed
+        let (dismissed, read) = (dismissed, read)
         timeZone = .current
         do {
             // Before the first unlock after a restart, the files cannot be read. What is pending stays.
@@ -155,9 +162,10 @@ final class ReminderModel {
             plan = try await ReminderSync(store: store, system: system)
                 .run(
                     season: season, now: .now, timeZone: timeZone,
-                    isOpen: UIApplication.shared.applicationState == .active, dismissed: dismissed)
+                    isOpen: UIApplication.shared.applicationState == .active, dismissed: dismissed, read: read)
             self.dismissed.subtract(dismissed)
             isUnplanned = false
+            self.read.removeAll(where: read.contains)
         } catch {
             isUnplanned = true
             log.error("The reminders were not planned: \(error)")

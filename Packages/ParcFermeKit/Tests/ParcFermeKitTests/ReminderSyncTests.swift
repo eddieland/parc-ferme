@@ -87,6 +87,26 @@ struct ReminderSyncTests {
         #expect(await system.notifications.count == 1)
     }
 
+    /// The app is open. The person reads that a start has moved, and closes the app.
+    @Test func newsThatWasReadDoesNotComeBack() async throws {
+        let race = Race.sample(times: [.race: "2030-05-05T15:00:00Z"])
+        let move = StartMove(
+            session: SessionReference(year: 2030, race: race, kind: .race), from: .at(date("2030-05-05T13:00:00Z")),
+            noticed: now - 60)
+        let season = Season(year: 2030, races: [race], source: .api(now - 60), moves: [move])
+        let sync = ReminderSync(store: store, system: system)
+        func run(isOpen: Bool, read: [StartNews] = []) async throws -> ReminderPlan {
+            try await sync.run(season: season, now: now, timeZone: .gmt, isOpen: isOpen, read: read)
+        }
+        #expect(try await run(isOpen: false).notifications.map(\.kind) == [.news, .session])
+        let open = try await run(isOpen: true)
+        #expect(open.news.count == 1)
+        #expect(await system.notifications.values.map(\.kind) == [.session])
+        #expect(try await run(isOpen: true, read: open.news).news.isEmpty)
+        #expect(try await run(isOpen: false).news.isEmpty)
+        #expect(await system.notifications.values.map(\.kind) == [.session])
+    }
+
     @Test func turningItOffTakesEverythingAway() async throws {
         try await run(season("2030-05-05T13:00:00Z"))
         try store.save(ReminderSettings())

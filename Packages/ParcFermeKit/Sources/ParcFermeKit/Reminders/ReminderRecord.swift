@@ -8,6 +8,8 @@ public struct PlannedNotification: Hashable, Codable, Sendable, Identifiable {
         case offer, offers
         /// Says what the app did to an alarm.
         case change
+        /// Says which starts have moved.
+        case news
     }
 
     /// What every ID begins with, so that the app's other notifications can be told apart.
@@ -64,6 +66,9 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
     /// As in the plan.
     var changes: [AlarmChange] = []
     var suspended: Set<SessionReference> = []
+    var told: Set<ToldStart> = []
+    var shown: Set<ToldStart> = []
+    var announcing: Set<ToldStart> = []
 
     public init() {
         // Nothing is pending yet.
@@ -91,6 +96,7 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
             switch notification.kind {
             case .session: record.announced.formUnion(notification.marks)
             case .offer, .offers: record.offered.formUnion(notification.marks)
+            case .news: record.told.formUnion(announcing)
             case .change: break
             }
         }
@@ -115,6 +121,14 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
         record.rang = current(rang)
         record.offered = current(offered)
         record.suspended = Set(suspended.map { season.current($0) ?? $0 })
+        for set in [\Self.told, \.shown, \.announcing] {
+            record[keyPath: set] = Set(
+                self[keyPath: set].map { told in
+                    var told = told
+                    told.session = season.current(told.session) ?? told.session
+                    return told
+                })
+        }
         for index in changes.indices {
             let session = changes[index].session
             record.changes[index].session = season.current(session) ?? session
@@ -152,5 +166,8 @@ extension ReminderRecord {
         offered = try values.decodeIfPresent(Set<SessionMark>.self, forKey: .offered) ?? []
         changes = try values.decodeIfPresent([AlarmChange].self, forKey: .changes) ?? []
         suspended = try values.decodeIfPresent(Set<SessionReference>.self, forKey: .suspended) ?? []
+        told = try values.decodeIfPresent(Set<ToldStart>.self, forKey: .told) ?? []
+        shown = try values.decodeIfPresent(Set<ToldStart>.self, forKey: .shown) ?? []
+        announcing = try values.decodeIfPresent(Set<ToldStart>.self, forKey: .announcing) ?? []
     }
 }
