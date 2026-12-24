@@ -173,7 +173,15 @@ struct AlarmList: View {
             section("At night, without an alarm", items.filter { $0.state == .open })
         }
         .overlay {
-            if items.isEmpty, reminders.settings.rules.isEmpty {
+            if reminders.settings.rules.isEmpty, reminders.plan == nil {
+                if reminders.isUnplanned {
+                    ContentUnavailableView(
+                        "The alarms could not be read", systemImage: "alarm",
+                        description: Text("Close the app and open it again."))
+                } else {
+                    ProgressView("Looking for sessions at night")
+                }
+            } else if reminders.settings.rules.isEmpty, items.isEmpty {
                 ContentUnavailableView(
                     "No alarms", systemImage: "alarm",
                     description: Text("No session that you follow is at night."))

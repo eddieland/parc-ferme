@@ -517,6 +517,8 @@ From the big ones, part 2, 2026-12-24. Defaults, unless marked as asked for by t
 - **`HomeView` stores the moment that its screens show** and passes it down. Do not read `.now` in the body of a
   `TimelineView` that has another one inside: each pass gives the inner one a new schedule, which starts the next pass,
   and the app hangs on a white screen.
+- **Fetching and the reminders start apart.** iOS can take long to answer about notifications, and in a clean iOS 27.2
+  simulator it never does. What needs that answer must not hold up the rest.
 
 ## Notes for a new widget
 

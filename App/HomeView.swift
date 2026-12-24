@@ -18,6 +18,7 @@ struct HomeView: View {
     @State private var timeZone = TimeZone.current
     @State private var path: [Screen] = []
     @State private var hasWidget = true
+    @State private var isFetching = false
 
     /// What the path can hold. A tap on a widget empties it, so every link of this screen belongs here.
     enum Screen: Hashable {
@@ -56,7 +57,7 @@ struct HomeView: View {
                 case .theme: ThemeView()
                 case .race(let id): raceView(id)
                 case .alarm(let session): AlarmView(session: session)
-                case .standings: StandingsView(championship: $championship, outlooks: standings)
+                case .standings: StandingsView(championship: $championship, outlooks: standings, isFetching: isFetching)
                 }
             }
         }
@@ -82,11 +83,19 @@ struct HomeView: View {
             hasWidget = (try? await WidgetCenter.shared.currentConfigurations().isEmpty) != true
             // A favourite may have been chosen in a widget since the last time.
             await WatchLink.shared.send()
+        }
+        // On its own: iOS can take long to answer about notifications, and the calendar must not wait for that.
+        .task(id: Planning(phase: scenePhase, season: season)) {
+            guard scenePhase == .active else { return }
             await reminders.sync()
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            isFetching = true
+            defer { isFetching = false }
             if await SeasonUpdater.live?.refresh() == true {
                 season = SeasonStore.shared.season(at: .now)
                 WidgetCenter.shared.reloadAllTimelines()
-                await reminders.sync()
             }
             // After the calendar, which says whether there is a new result.
             if await SeasonUpdater.live?.refresh(.standings) == true {
@@ -109,6 +118,12 @@ struct HomeView: View {
     private static func readStandings() -> [Championship: StandingsOutlook] {
         Dictionary(
             uniqueKeysWithValues: Championship.allCases.map { ($0, SeasonStore.shared.standings($0, at: .now)) })
+    }
+
+    /// What the reminders depend on, beside their settings.
+    private struct Planning: Equatable {
+        let phase: ScenePhase
+        let season: Season?
     }
 
     /// What the moments to wait for depend on.
