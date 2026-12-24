@@ -22,8 +22,7 @@ plan's, not GitHub's.
 | 5 | The standings widget, and a standings screen in the app | Done |
 | 6, part 1 | Local notifications before sessions, and the settings screen | Done |
 | 6, part 2 | Alarms for sessions outside waking hours | Done |
-| 7, part 1 | Apple Watch: the complications | Done |
-| 7, part 2 | Apple Watch: a small app | |
+| 7 | Apple Watch: complications and a small app | Done |
 | Look, part 1 | Colour themes in the shared package | Done |
 | Look, part 2 | The app icon in each theme, the theme picker and a themed widget | Done |
 | Look, part 3 | The car's sheet comes off as race day gets closer: five stages in every theme | Done |
@@ -33,8 +32,7 @@ plan's, not GitHub's.
 
 ## The next pull requests
 
-**7, part 2. The watch app.** Asked for by the owner. Three short screens: the next session with its countdown and the
-car, the weekend with all sessions in local time, and the standings. No settings, alarms or notifications of its own.
+None is planned.
 
 ## Rules for all of them
 
@@ -389,7 +387,7 @@ What AlarmKit does, from Apple's documentation unless marked as tried:
 
 ### The Apple Watch
 
-From PR 7, part 1, 2026-12-23. Defaults, unless marked as asked for by the owner.
+From the two PRs of step 7, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
 - **Asked for:** the next session as circular, corner, rectangular and inline, the standings as rectangular, a countdown
   that runs by itself, and a watch that works without the iPhone after the first sync. No settings on the watch, nothing
@@ -405,6 +403,11 @@ From PR 7, part 1, 2026-12-23. Defaults, unless marked as asked for by the owner
 - **When it arrives,** as tried in the simulator: at once with the watch app open or closed. If the watch app was only
   suspended, it is there at that app's next run.
 - **Two standings complications,** drivers and constructors, because there is no setting to choose with.
+- **Asked for, in the app:** three short screens and no more. They are pages, one below the other: the next session with
+  the car, in the theme's colours, then the weekend and the standings as lists on black, with the theme's tint.
+- **The standings show four rows** of each table, with the favourite, and open in full from there. A tap on a standings
+  complication opens that table, and any other complication the next session.
+- **The weekend has no track time.** The iPhone app has it.
 - **The watch app needs no iPhone to run** (`WKRunsIndependentlyOfCompanionApp`), and an iPhone without a watch never
   notices it.
 - **The icon** is the Lime one, the same file for both platforms. It does not follow the theme: watchOS has no other
@@ -442,10 +445,10 @@ For the reminders:
 
 ## Notes for the watch app
 
-- **`Watch/NextSessionScreen.swift` is a stand-in.** It already fetches, keeps the theme and reloads the complications.
-- **A tap on a complication** opens the app with `race.link` or `Championship.link`, which nothing on the watch reads
-  yet.
-- **The views are there:** `ThemeCar` and `CarOnDisc` build for the watch, and `SeasonOutlook` has the weekend's days.
+- **What is on the screens is in the package,** in `WatchScreens.swift`, so that `WatchScreenTests` can draw it. `Watch`
+  has only the lists around it, which a test cannot draw.
+- **A title is on the right, below the clock,** and has room for "Emilia-Romagna GP".
+- **To try a link,** tap a complication: `simctl openurl` cannot open one, because the app registers no scheme.
 - **To see a state,** write a `season-<year>.json` as below in the watch app's App Group, and install the app again.
 
 ## Notes for the app's screens

@@ -126,7 +126,7 @@ extension SessionOutlook.Countdown {
 
 extension Race {
     /// "Bahrain GP": the name for where there is little room.
-    var shortName: String { name.replacingOccurrences(of: "Grand Prix", with: "GP") }
+    public var shortName: String { name.replacingOccurrences(of: "Grand Prix", with: "GP") }
 
     /// The town, unless the race is named after it, as in "Miami Grand Prix".
     var place: String? {

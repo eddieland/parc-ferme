@@ -77,6 +77,9 @@ A glance lasts a second or two, so a complication says one thing: what is next, 
 6. **Tests measure the shapes** at the sizes of the smallest and the largest watch: `ComplicationTests`. They run on the
    Mac, which has no corner and no curves, so look at those two once on a real face if you change their text.
 7. **To reload,** the system allows about 40 to 70 updates a day for a widget that is often seen. Live text costs none.
+8. **The app is three pages,** one below the other, and the Digital Crown moves through them. Only the first has the
+   theme's field and pattern. Lists stay on black with the system's rows, where the theme is only the tint: some fields
+   are light, and the system's text is white. The clock too, so the first page sets `toolbarColorScheme` for them.
 
 ## The app
 

@@ -52,7 +52,7 @@ struct CardContrastTests {
 }
 
 extension Theme {
-    fileprivate func with(text: Color, accent: Color) -> Theme {
+    func with(text: Color, accent: Color) -> Theme {
         Theme(
             id: id, name: name, emoji: emoji, car: car, ground: ground, field: field, text: text, accent: accent,
             pattern: pattern, patternColor: patternColor, lightTint: lightTint, darkTint: darkTint)

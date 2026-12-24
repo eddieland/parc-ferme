@@ -8,7 +8,7 @@ struct WatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            NavigationStack { NextSessionScreen(theme: phone.theme) }
+            WatchHome(choices: phone.choices)
         }
         // The iPhone's choices also arrive while the app is closed.
         .backgroundTask(.watchConnectivity) { await phone.receivePending() }

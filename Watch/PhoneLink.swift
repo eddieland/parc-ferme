@@ -2,10 +2,10 @@ import ParcFermeKit
 import WatchConnectivity
 import WidgetKit
 
-/// Receives the theme and the favourites from the iPhone, and keeps them for the complications.
+/// Receives the theme and the favourites from the iPhone, and keeps them for the app and its complications.
 @Observable @MainActor
 final class PhoneLink: NSObject {
-    private(set) var theme = PhoneChoicesStore.shared.choices.theme
+    private(set) var choices = PhoneChoicesStore.shared.choices
 
     override init() {
         super.init()
@@ -23,9 +23,9 @@ final class PhoneLink: NSObject {
     }
 
     private func receive(_ choices: PhoneChoices) {
-        guard choices != PhoneChoicesStore.shared.choices else { return }
+        guard choices != self.choices else { return }
         PhoneChoicesStore.shared.choices = choices
-        theme = choices.theme
+        self.choices = choices
         WidgetCenter.shared.reloadAllTimelines()
     }
 }
