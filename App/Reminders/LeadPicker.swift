@@ -30,7 +30,8 @@ private struct LeadList: View {
 
     var body: some View {
         List {
-            Picker(selection: $lead) {
+            // Also goes back if the person taps the one that is chosen already.
+            Picker(selection: Binding(get: { lead }, set: choose)) {
                 ForEach(ReminderSettings.leads.reversed(), id: \.self) { LeadText(lead: $0) }
             } label: {
                 Text(title)
@@ -41,7 +42,11 @@ private struct LeadList: View {
         }
         .posterTitle(String(localized: title))
         .posterScreen()
-        .onChange(of: lead) { dismiss() }
+    }
+
+    private func choose(_ choice: Int) {
+        lead = choice
+        dismiss()
     }
 }
 

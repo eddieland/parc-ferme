@@ -71,7 +71,16 @@ private struct BigRaceSection: View {
 
     var body: some View {
         PosterHeading(text: "Weeks without a Grand Prix")
+        // On this row and not on the note, which a list may not have made yet.
         Toggle("Great races of other series", isOn: $isOn)
+            .onChange(of: isOn) {
+                BigRaceStore.shared.isOn = isOn
+                WidgetCenter.shared.reloadAllTimelines()
+                Task {
+                    await WatchLink.shared.send()
+                    await reminders.sync()
+                }
+            }
         NavigationLink("Which races", value: HomeView.Screen.bigRaces)
         PosterNote {
             Text(
@@ -79,14 +88,6 @@ private struct BigRaceSection: View {
                 The widgets, the watch and the app then count down to a race such as Le Mans. A Grand Prix always \
                 comes first. When this is off, no reminder for these races comes either.
                 """)
-        }
-        .onChange(of: isOn) {
-            BigRaceStore.shared.isOn = isOn
-            WidgetCenter.shared.reloadAllTimelines()
-            Task {
-                await WatchLink.shared.send()
-                await reminders.sync()
-            }
         }
     }
 }

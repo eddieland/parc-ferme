@@ -67,15 +67,17 @@ struct OwnStartView: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
-            .alert("Your time was not saved", isPresented: $hasFailed) {
-                Button("OK") { hasFailed = false }
-            } message: {
-                Text("The session still has the time it had before. Please try again.")
-            }
         }
         // Also for the buttons in the bar, which do not get it from the poster.
         .tint(themes.theme.onScreen(in: colorScheme).accent)
-        .presentationDetents([.medium, .large])
+        // Outside that tint, which is for the theme's field and not for the system's alert.
+        .alert("Your time was not saved", isPresented: $hasFailed) {
+            Button("OK") { hasFailed = false }
+        } message: {
+            Text("The session still has the time it had before. Please try again.")
+        }
+        // With room for the first line below the wheel, which says that a time has passed.
+        .presentationDetents([.fraction(0.65), .large])
         // Not the glass of a half-height sheet, through which the poster behind it makes the text hard to read.
         .presentationBackground(themes.theme.onScreen(in: colorScheme).field)
     }
