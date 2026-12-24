@@ -26,5 +26,5 @@ indent_style = tab
 insert_final_newline = unset
 
 # One long line for each source it was made from.
-[season-*.json]
+[{season-*,big-races}.json]
 max_line_length = off

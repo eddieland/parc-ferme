@@ -28,6 +28,7 @@ plan's, not GitHub's.
 | Look, part 3 | The car's sheet comes off as race day gets closer: five stages in every theme | Done |
 | Look, part 4 | A banner for each theme on the app's home screen | Done |
 | Look, part 5 | Drawn country flags beside the race's name | Done |
+| The big ones, part 1 | The list of great races of other series, and the rule for who comes first | Done |
 | Checks | A strict compiler, SwiftLint, and one `make lint` for every file | Done |
 
 ## The next pull requests
@@ -433,6 +434,31 @@ For the reminders:
 - **Only one process may plan.** The iPhone app does, and writes `Reminders/record.json` in the App Group. A watch has
   its own App Group, so it needs a copy sent with WatchConnectivity, and should send a yes or no back the same way.
 - **`ReminderPlan` has no part of iOS in it,** so a watch app can use the same types and texts, such as `nightText`.
+
+From the big ones, part 1, 2026-12-24. Defaults, unless marked as asked for by the owner.
+
+- **Asked for: a type of its own, `BigRace`,** and not another entry in the season's races. Standings and confirmations
+  count on that list, and a session there ends after two hours.
+- **Asked for: every date and time comes from the organiser's own page,** and `big-races.json` keeps the page and the
+  day it was read beside each entry. The time is the one on the clocks there, as printed, and the app
+  works out the rest. The weekday is written beside the date, so that most slips fail; one of whole weeks does not.
+- **Asked for: a Grand Prix always comes first in its week.** That is from Monday, where the viewer is, until the end of
+  race day. A race that only starts in such a week is never counted down to, because the countdown would stop short, and
+  one that is still running when that Monday begins gives way: far east of the venue, that takes the last hours from
+  Le Mans. A cancelled Grand Prix has no week, and one that is not confirmed has.
+- **Of two big races in one week the first leads,** until it is over: Indianapolis follows the Nürburgring on race day.
+- **A race with only a day is shown until that day ends at the venue,** and is never said to be under way. Two of them
+  are races of 12 and 24 hours: their hours count as soon as the start time is in the file.
+- **In the list for 2027:** the 24 hours of Daytona, the Nürburgring, Le Mans and Spa, the 12 hours of Bathurst, the 500
+  miles of Daytona and Indianapolis, the night race at Bristol in August, and pre-season testing, which the official
+  calendar gives as 24 to 27 February.
+- **Without a start time as of 2026-12-24:** Bathurst, Daytona 500, Indianapolis, Spa and Bristol. Bristol's page shows
+  one, but the series says that its start times are still to come.
+- **The day of Spa comes from two pages of its organiser:** the event is from 24 to 27 June, and another race there on
+  26 June is before the start.
+- **Left out:** the 12 hours of Sebring, the 1000 km of Suzuka, Petit Le Mans, the Bathurst 1000 and the last races of
+  the endurance world championship are in weeks of a Grand Prix. The organiser's pages give two dates for the 6 hours of
+  Road America. No race in autumn was found that is worth it and in a free week.
 
 ## Open
 
