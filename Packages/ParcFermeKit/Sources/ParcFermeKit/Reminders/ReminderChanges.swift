@@ -4,7 +4,7 @@ import Foundation
 extension ReminderPlanner {
     /// Compares the alarms with those that were set before, and says what is different without the person's doing.
     mutating func addChanges() {
-        var changes = record.changes.filter { $0.expires > now }.compactMap(updated)
+        var changes = record.changes.filter { $0.expires > now && !isTurnedOff($0.session) }.compactMap(updated)
         plan.suspended = record.suspended.filter { reference in
             isWanted(reference) && !plan.alarms.contains { $0.session == reference }
         }
@@ -19,7 +19,7 @@ extension ReminderPlanner {
             changes.insert(change(.setAgain, of: alarm), at: 0)
         }
         // A change that the person removed the alarm for themselves is settled.
-        changes.removeAll { change in !isWanted(change.session) && season.race(of: change.session) != nil }
+        changes.removeAll { change in !isWanted(change.session) && race(of: change.session) != nil }
         for index in changes.indices {
             guard let date = changes[index].notifiesAt, date > now else { continue }
             if isOpen {
@@ -60,9 +60,11 @@ extension ReminderPlanner {
 
     /// Whether the person still has a yes for this session, given for itself or for all of its kind.
     private func isWanted(_ reference: SessionReference) -> Bool {
+        // No rule for the season counts for a big race.
+        if reference.isBigRace { return settings.answers.last { $0.session == reference }?.isYes == true }
         // While its race is gone, no season can say under which name the answer was given.
         let answer =
-            season.race(of: reference) == nil
+            race(of: reference) == nil
             ? settings.answers.last { $0.session.isLike(reference) }
             : season.answer(for: reference, in: settings.answers)
         if let answer { return answer.isYes }
@@ -71,6 +73,7 @@ extension ReminderPlanner {
     }
 
     private func change(of old: SessionAlarm) -> AlarmChange? {
+        guard !isTurnedOff(old.session) else { return nil }
         if let new = plan.alarms.first(where: { $0.session == old.session }) {
             let event: AlarmChange.Event
             if new.start != old.start {
@@ -82,7 +85,8 @@ extension ReminderPlanner {
             }
             return change(event, of: new)
         }
-        guard isWanted(old.session) || season.race(of: old.session) == nil else { return nil }
+        // While a race is gone, no season can say whether the person removed the alarm. A big race keeps its name.
+        guard isWanted(old.session) || (race(of: old.session) == nil && !old.session.isBigRace) else { return nil }
         let (reason, text) = removal(of: old.session, name: old.name) ?? (nil, missedRemoval(of: old))
         // Long enough for someone who gets no notifications and does not open the app every day.
         return change(
@@ -121,7 +125,7 @@ extension ReminderPlanner {
         func because(_ reason: AlarmChange.Reason, _ text: String) -> (AlarmChange.Reason, String) {
             (reason, "\(name): \(text)")
         }
-        guard let race = season.race(of: reference) else {
+        guard let race = race(of: reference) else {
             return because(.gone, "the race is no longer in the calendar.")
         }
         if race.status == .cancelled { return because(.cancelled, "the race is cancelled.") }
@@ -136,7 +140,9 @@ extension ReminderPlanner {
             return because(
                 .refused, access.canSetAlarms ? "iOS did not take it." : "alarms are off for this app in iOS Settings.")
         }
-        guard !record.rang.contains(SessionMark(session: reference, start: start)), hours.contains(start, in: timeZone)
+        // One for a big race rings by day too.
+        guard !record.rang.contains(SessionMark(session: reference, start: start)), !reference.isBigRace,
+            hours.contains(start, in: timeZone)
         else { return nil }
         let isNotified = plan.notifications.contains { $0.id == PlannedNotification.id(of: reference) }
         return because(
@@ -145,7 +151,7 @@ extension ReminderPlanner {
 
     /// What to say of an alarm that is gone because it is too late for it.
     private func missedRemoval(of old: SessionAlarm) -> String {
-        guard let start = season.race(of: old.session)?.sessions.first(where: { $0.kind == old.kind })?.time.start,
+        guard let start = race(of: old.session)?.sessions.first(where: { $0.kind == old.kind })?.time.start,
             start > now
         else { return "\(old.name): it was moved to an earlier time and has started." }
         return record.rang.contains(SessionMark(session: old.session, start: start))

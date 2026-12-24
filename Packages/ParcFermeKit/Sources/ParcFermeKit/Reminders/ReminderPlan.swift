@@ -52,6 +52,7 @@ public struct ReminderPlan: Equatable, Sendable {
     ///
     /// - Parameters:
     ///   - season: the season to follow.
+    ///   - bigRaces: the races of other series that may have a reminder. None if the person turned them off.
     ///   - settings: what the person chose.
     ///   - record: what was pending after the last plan. What is due by now counts as sent, or as rung.
     ///   - access: what iOS allows.
@@ -60,12 +61,12 @@ public struct ReminderPlan: Equatable, Sendable {
     ///   - timeZone: where the person is. Their waking hours are on the clock there.
     ///   - locale: how to write dates and times.
     public init(
-        season: Season, settings: ReminderSettings, record: ReminderRecord, access: ReminderAccess, isOpen: Bool,
-        now: Date, timeZone: TimeZone, locale: Locale = .current
+        season: Season, bigRaces: [BigRace], settings: ReminderSettings, record: ReminderRecord,
+        access: ReminderAccess, isOpen: Bool, now: Date, timeZone: TimeZone, locale: Locale = .current
     ) {
         var planner = ReminderPlanner(
-            season: season, settings: settings, record: record.advanced(to: now), access: access, isOpen: isOpen,
-            now: now, timeZone: timeZone, locale: locale)
+            season: season, bigRaces: bigRaces, settings: settings, record: record.advanced(to: now), access: access,
+            isOpen: isOpen, now: now, timeZone: timeZone, locale: locale)
         planner.run()
         self = planner.plan
     }
@@ -79,6 +80,7 @@ public struct ReminderPlan: Equatable, Sendable {
 /// Fills a plan, step by step.
 struct ReminderPlanner {
     let season: Season
+    let bigRaces: [BigRace]
     let settings: ReminderSettings
     let record: ReminderRecord
     let access: ReminderAccess
@@ -91,10 +93,11 @@ struct ReminderPlanner {
     var hours: WakingHours { settings.wakingHours }
 
     init(
-        season: Season, settings: ReminderSettings, record: ReminderRecord, access: ReminderAccess, isOpen: Bool,
-        now: Date, timeZone: TimeZone, locale: Locale
+        season: Season, bigRaces: [BigRace], settings: ReminderSettings, record: ReminderRecord,
+        access: ReminderAccess, isOpen: Bool, now: Date, timeZone: TimeZone, locale: Locale
     ) {
         self.season = season
+        self.bigRaces = bigRaces
         self.settings = settings
         // Under the names that the races have now.
         self.record = record.renamed(for: season)
@@ -109,6 +112,7 @@ struct ReminderPlanner {
         for race in season.races where race.status != .cancelled {
             for session in race.sessions { add(session, of: race) }
         }
+        for race in bigRaces { add(race) }
         plan.alarms.sort { ($0.fireDate, $0.name) < ($1.fireDate, $1.name) }
         plan.unset.sort { ($0.fireDate, $0.name) < ($1.fireDate, $1.name) }
         plan.nights.sort { $0.start < $1.start }
@@ -151,18 +155,24 @@ struct ReminderPlanner {
                 SessionAlarm(
                     session: reference, raceName: race.name, kind: session.kind,
                     isConfirmed: race.status == .scheduled, start: start, fireDate: ringsAt))
-        } else if isNotified, !record.announced.contains(mark) {
-            let pending = record.notifications.first { $0.id == PlannedNotification.id(of: reference) }?.fireDate
-            guard let date = fireDate(start: start, lead: settings.lead, pending: pending) else { return }
-            plan.notifications.append(
-                PlannedNotification(
-                    id: PlannedNotification.id(of: reference), kind: .session, fireDate: date,
-                    title: session.kind.title(start: start, at: date),
-                    body: race.status == .notConfirmed ? "\(race.name). Not confirmed." : race.name, marks: [mark]))
+        } else if isNotified {
+            addNotification(for: mark, raceName: race.name, isConfirmed: race.status == .scheduled)
         }
     }
 
-    private mutating func add(_ alarm: SessionAlarm) {
+    /// At the usual time, unless it has come already.
+    mutating func addNotification(for mark: SessionMark, raceName: String, isConfirmed: Bool) {
+        guard !record.announced.contains(mark) else { return }
+        let id = PlannedNotification.id(of: mark.session)
+        let pending = record.notifications.first { $0.id == id }?.fireDate
+        guard let date = fireDate(start: mark.start, lead: settings.lead, pending: pending) else { return }
+        plan.notifications.append(
+            PlannedNotification(
+                id: id, kind: .session, fireDate: date, title: mark.session.kind.title(start: mark.start, at: date),
+                body: isConfirmed ? raceName : "\(raceName). Not confirmed.", marks: [mark]))
+    }
+
+    mutating func add(_ alarm: SessionAlarm) {
         if access.canSetAlarms, !access.refused.contains(alarm.id) {
             plan.alarms.append(alarm)
             return
@@ -178,7 +188,7 @@ struct ReminderPlanner {
     }
 
     /// The chosen time before a session, or the next shorter choice if that has passed already.
-    private func fireDate(start: Date, lead: Int, pending: Date?) -> Date? {
+    func fireDate(start: Date, lead: Int, pending: Date?) -> Date? {
         for choice in [lead] + ReminderSettings.leads.filter({ $0 < lead }) {
             let date = start.addingTimeInterval(-60 * Double(choice))
             if isInTime(date, pending: pending) { return date }
@@ -230,6 +240,9 @@ struct ReminderPlanner {
         plan.left = max(0, plan.notifications.count - ReminderPlan.limit)
         plan.notifications.removeLast(plan.left)
         guard let last = plan.notifications.lastIndex(where: { $0.kind == .session }) else { return }
+        // Big races are asked for one by one. With nothing planned for the season, none has to follow them.
+        let areAlone = plan.notifications.allSatisfy { $0.kind != .session || $0.marks.allSatisfy(\.session.isBigRace) }
+        guard settings.notifies || plan.left > 0 || !areAlone else { return }
         plan.notifications[last].body +=
             plan.left > 0
             ? "\nThis is the last one planned. Open the app to get more."

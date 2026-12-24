@@ -45,20 +45,11 @@ private struct NotificationSection: View {
                 "Notify me before a session",
                 isOn: Binding(get: { reminders.settings.notifies }, set: { reminders.setNotifies($0) }))
             if reminders.settings.notifies {
-                if reminders.permission == .refused {
-                    PermissionRow(
-                        text: "Notifications are off for this app, so none can come.",
-                        url: UIApplication.openNotificationSettingsURLString)
-                } else if reminders.permission == .notAsked {
-                    // Behind iOS's question, or because the app was closed before there was an answer, or because the
-                    // settings came from another iPhone.
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label(
-                            "iOS has not allowed notifications yet, so none can come.",
-                            systemImage: "exclamationmark.triangle")
-                        Button("Allow notifications") { reminders.askToNotify() }
-                    }
-                }
+                NotificationPermissionRow()
+            }
+            // A reminder for a big race comes at this time too, and does not need the switch.
+            if reminders.settings.notifies || reminders.settings.notifies(ofAnyOf: BigRaceStore.shared.races, at: .now)
+            {
                 LeadPicker(
                     title: "When",
                     lead: Binding(
@@ -73,6 +64,7 @@ private struct NotificationSection: View {
 }
 
 private struct BigRaceSection: View {
+    @Environment(ReminderModel.self) private var reminders
     @State private var isOn = BigRaceStore.shared.isOn
 
     var body: some View {
@@ -85,13 +77,16 @@ private struct BigRaceSection: View {
             Text(
                 """
                 The widgets, the watch and the app then count down to a race such as Le Mans. A Grand Prix always \
-                comes first.
+                comes first. When this is off, no reminder for these races comes either.
                 """)
         }
         .onChange(of: isOn) {
             BigRaceStore.shared.isOn = isOn
             WidgetCenter.shared.reloadAllTimelines()
-            Task { await WatchLink.shared.send() }
+            Task {
+                await WatchLink.shared.send()
+                await reminders.sync()
+            }
         }
     }
 }
@@ -115,6 +110,28 @@ private struct PlannedText: View {
             }
             if UIApplication.shared.backgroundRefreshStatus != .available {
                 Text("Background App Refresh is off, so a changed time only arrives when you open the app.")
+            }
+        }
+    }
+}
+
+/// What is missing before a notification can come. Nothing if they are allowed.
+struct NotificationPermissionRow: View {
+    @Environment(ReminderModel.self) private var reminders
+
+    var body: some View {
+        if reminders.permission == .refused {
+            PermissionRow(
+                text: "Notifications are off for this app, so none can come.",
+                url: UIApplication.openNotificationSettingsURLString)
+        } else if reminders.permission == .notAsked {
+            // Behind iOS's question, or because the app was closed before there was an answer, or because the settings
+            // came from another iPhone.
+            VStack(alignment: .leading, spacing: 8) {
+                Label(
+                    "iOS has not allowed notifications yet, so none can come.",
+                    systemImage: "exclamationmark.triangle")
+                Button("Allow notifications") { reminders.askToNotify() }
             }
         }
     }

@@ -16,7 +16,7 @@ struct ReminderPlanTests {
         canNotify: Bool = true, at now: String = "2030-01-01T00:00:00Z"
     ) -> ReminderPlan {
         ReminderPlan(
-            season: season, settings: settings ?? self.settings(), record: record,
+            season: season, bigRaces: [], settings: settings ?? self.settings(), record: record,
             access: ReminderAccess(canNotify: canNotify, canSetAlarms: true), isOpen: false, now: date(now),
             timeZone: .gmt)
     }

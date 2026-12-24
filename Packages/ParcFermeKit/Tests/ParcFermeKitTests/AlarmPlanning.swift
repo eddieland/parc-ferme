@@ -26,7 +26,8 @@ extension AlarmPlanning {
         at now: String = "2030-03-08T12:00:00Z", in timeZone: TimeZone? = nil
     ) -> ReminderPlan {
         ReminderPlan(
-            season: season, settings: settings, record: record, access: access, isOpen: isOpen, now: date(now),
+            season: season, bigRaces: [], settings: settings, record: record, access: access, isOpen: isOpen,
+            now: date(now),
             timeZone: timeZone ?? london, locale: Locale(identifier: "en_US"))
     }
 

@@ -34,6 +34,7 @@ public struct ReminderSync: Sendable {
     ///
     /// - Parameters:
     ///   - season: the season to plan for.
+    ///   - bigRaces: the races of other series that may have a reminder.
     ///   - now: the time.
     ///   - timeZone: where the person is.
     ///   - isOpen: whether the person is looking at the app, so that it can show a change to an alarm itself.
@@ -43,7 +44,8 @@ public struct ReminderSync: Sendable {
     ///   new record cannot be saved. The next run then goes by what iOS holds.
     @discardableResult
     public func run(
-        season: Season, now: Date, timeZone: TimeZone, isOpen: Bool, dismissed: Set<AlarmChange.ID> = []
+        season: Season, bigRaces: [BigRace], now: Date, timeZone: TimeZone, isOpen: Bool,
+        dismissed: Set<AlarmChange.ID> = []
     ) async throws -> ReminderPlan {
         let settings = try store.settings()
         let pending = await system.pendingNotifications()
@@ -54,8 +56,8 @@ public struct ReminderSync: Sendable {
 
         func makePlan() -> ReminderPlan {
             ReminderPlan(
-                season: season, settings: settings, record: record, access: access, isOpen: isOpen, now: now,
-                timeZone: timeZone)
+                season: season, bigRaces: bigRaces, settings: settings, record: record, access: access, isOpen: isOpen,
+                now: now, timeZone: timeZone)
         }
         var plan = makePlan()
         // The new alarms come before the old ones go, so that there is no moment without one. When iOS refuses one, the

@@ -44,6 +44,9 @@ public struct BigRace: Hashable, Sendable {
         return DateInterval(start: start, end: end)
     }
 
+    /// Whether its start time is known and still to come.
+    public func isAhead(at now: Date) -> Bool { start.start.map { $0 > now } ?? false }
+
     public func isOver(at now: Date) -> Bool { span.end <= now }
 
     /// Whether it can be said to be running between its start and its end: not when only the day of a race is known.

@@ -20,6 +20,8 @@ public struct ReminderSettings: Equatable, Sendable {
     /// The answers so far. One for the session itself counts more than a rule.
     var answers: [AlarmAnswer] = []
     public internal(set) var rules: Set<AlarmRule> = []
+    /// The big races to notify about. It does not depend on `notifies`, which is for the Grands Prix.
+    var notifiedBigRaces: Set<SessionReference> = []
 
     public init() {
         // The defaults are above.
@@ -28,7 +30,8 @@ public struct ReminderSettings: Equatable, Sendable {
 
 extension ReminderSettings: Codable {
     enum CodingKeys: CodingKey {
-        case followed, notifies, lead, wakingHours, offersAlarms, offersInEvening, alarmLead, answers, rules
+        case followed, notifies, lead, wakingHours, offersAlarms, offersInEvening, alarmLead, answers, rules,
+            notifiedBigRaces
     }
 
     /// Takes the default for whatever an older version of the app did not save.
@@ -43,5 +46,7 @@ extension ReminderSettings: Codable {
         alarmLead = try values.decodeIfPresent(Int.self, forKey: .alarmLead) ?? alarmLead
         answers = try values.decodeIfPresent([AlarmAnswer].self, forKey: .answers) ?? answers
         rules = try values.decodeIfPresent(Set<AlarmRule>.self, forKey: .rules) ?? rules
+        notifiedBigRaces =
+            try values.decodeIfPresent(Set<SessionReference>.self, forKey: .notifiedBigRaces) ?? notifiedBigRaces
     }
 }

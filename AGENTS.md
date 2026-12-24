@@ -37,7 +37,8 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
 - Great races of other series: `big-races.json` in the package's resources. Once a year, replace it with the next
   year's. Read each date and time on the organiser's own page and write it as it stands there, with that page and the
   day you read it. Leave out what you cannot confirm: a wrong date is worse than none. `BigRace` refuses an entry that
-  is incomplete or cannot be right, and a test refuses one in the week of a Grand Prix.
+  is incomplete or cannot be right, and a test refuses one in the week of a Grand Prix. Never change a race's name
+  within its year: a reminder that somebody asked for belongs to that name.
 - `App`, `Widgets`: the iPhone's targets. `Watch`, `WatchWidgets`: the watch app and its complications, which the iPhone
   app carries. `AppTests`: checks of the built bundles only.
 - `.claude/skills/native-design`: what a widget or a screen must look like, from Apple's published guidelines. Read it

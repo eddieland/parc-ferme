@@ -124,6 +124,18 @@ final class ReminderModel {
         await sync()
     }
 
+    // MARK: Big races
+
+    /// The first one of each kind is also when iOS asks for permission.
+    func setReminder(_ reminder: BigRaceReminder, for race: BigRace) {
+        save { $0.setReminder(reminder, for: race) }
+        switch reminder {
+        case .off: Task { await sync() }
+        case .notification: askToNotify()
+        case .alarm: Task { await askForAlarms() }
+        }
+    }
+
     // MARK: The plan
 
     /// Plans again. Any number can ask at once: they share one run, or wait for one more if something has changed.
@@ -154,7 +166,7 @@ final class ReminderModel {
             guard let season = try SeasonStore.shared.readableSeason(at: .now) else { return }
             plan = try await ReminderSync(store: store, system: system)
                 .run(
-                    season: season, now: .now, timeZone: timeZone,
+                    season: season, bigRaces: BigRaceStore.shared.races, now: .now, timeZone: timeZone,
                     isOpen: UIApplication.shared.applicationState == .active, dismissed: dismissed)
             self.dismissed.subtract(dismissed)
             isUnplanned = false
