@@ -22,12 +22,16 @@ public struct JolpicaClient: Sendable {
         self.transport = transport
     }
 
-    public static let network: Transport = {
+    public static let network = network(timeout: 20)
+
+    /// Waits this many seconds for each answer.
+    public static func network(timeout: TimeInterval) -> Transport {
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 20
+        configuration.timeoutIntervalForRequest = timeout
+        configuration.timeoutIntervalForResource = timeout
         let session = URLSession(configuration: configuration)
         return { try await session.data(for: $0) }
-    }()
+    }
 
     /// Every race the API lists for the season: none if it does not have the season yet.
     ///

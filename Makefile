@@ -16,7 +16,7 @@ ZIZMOR := uvx zizmor==1.33.1
 LINTS := lint-layout lint-swift lint-identity lint-markdown lint-editorconfig lint-workflows \
 	lint-workflow-security
 
-.PHONY: tools project build test test-kit lint format $(LINTS)
+.PHONY: tools project build build-watch test test-kit lint format $(LINTS)
 
 tools: ## Install the pinned XcodeGen and SwiftLint into .tools/; the targets below do it when needed
 	scripts/install-tools.sh
@@ -30,6 +30,10 @@ project: .tools/installed ## Write ParcFerme.xcodeproj from project.yml
 build: project ## Release build for a device, unsigned
 	$(XCODEBUILD) build -derivedDataPath build/device -configuration Release \
 		-destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -quiet
+
+build-watch: ## The shared package for watchOS: the plan has a watch app at the end
+	cd Packages/ParcFermeKit && xcodebuild build -scheme ParcFermeKit -derivedDataPath ../../build/watch \
+		-destination 'generic/platform=watchOS' CODE_SIGNING_ALLOWED=NO -quiet
 
 test: project ## Every test, in the simulator named by SIMULATOR
 	$(XCODEBUILD) test -derivedDataPath build/simulator -destination 'platform=iOS Simulator,name=$(SIMULATOR)'

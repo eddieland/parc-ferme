@@ -1,0 +1,102 @@
+import SwiftUI
+
+extension SessionOutlook {
+    /// The line that says what this is about, such as "Practice 1".
+    var title: LocalizedStringResource {
+        switch content {
+        case .next(let next), .underWay(let next): next.session.kind.name
+        case .seasonOver: "Season over"
+        }
+    }
+
+    /// The largest text: the countdown, which the system keeps up to date, or the words that take its place.
+    var headline: Text { headline(short: false) }
+
+    /// Short is "26 hours" instead of "26 hours, 12 minutes", and no words that repeat what is beside them.
+    func headline(short: Bool) -> Text {
+        if let countdown { return countdown.text(in: timeZone, short: short) }
+        return switch content {
+        case .next(let next): Text(short ? "TBC" : next.race.status == .notConfirmed ? "Not confirmed" : "Time TBC")
+        case .underWay: Text(short ? "Now" : "Under way")
+        case .seasonOver(let year): Text("No \(String(year)) dates yet")
+        }
+    }
+
+    /// When the session starts for the viewer, such as "Tomorrow, 12:30 PM".
+    ///
+    /// The time is formatted when it is drawn, so that it follows the device's 12 or 24 hour setting.
+    var when: Text? {
+        guard let session else { return nil }
+        guard let start = session.start else {
+            let day = session.session.time.day(in: timeZone).noon(in: timeZone)
+            let date = Text(day, format: style.weekday(.abbreviated).month(.abbreviated).day())
+            // Not twice, when "Time TBC" is the largest text.
+            return countdown == nil && session.race.status == .scheduled ? date : Text("\(date), time TBC")
+        }
+        let time = Text(start, format: style.hour().minute())
+        if case .underWay = content { return Text("Started \(time)") }
+        return switch nearDay {
+        case .today: Text("Today, \(time)")
+        case .tomorrow: Text("Tomorrow, \(time)")
+        case nil: Text(start, format: style.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
+        }
+    }
+
+    /// The start as a time alone, once the day needs no saying.
+    var startTime: Text? {
+        guard let start = session?.start, nearDay != nil || isUnderWay else { return nil }
+        return Text(start, format: style.hour().minute())
+    }
+
+    var isUnderWay: Bool {
+        if case .underWay = content { true } else { false }
+    }
+
+    private var style: Date.FormatStyle {
+        Date.FormatStyle(timeZone: timeZone)
+    }
+}
+
+extension SessionOutlook.Countdown {
+    func text(in timeZone: TimeZone, short: Bool = false) -> Text {
+        switch self {
+        case .days(let day):
+            Text(.currentDate, format: Self.daysLeft(to: day, in: timeZone))
+        case .hoursAndMinutes(let start):
+            Text(
+                .currentDate,
+                format: .offset(
+                    to: start, allowedFields: [.hour, .minute], maxFieldCount: short ? 1 : 2, sign: .never))
+        case .clock(let start):
+            Text(.currentDate, format: .timer(countingDownIn: start - 2 * 86400..<start))
+        }
+    }
+
+    /// To the last second of that day, so that the number drops at midnight, as days do on a calendar.
+    static func daysLeft(to day: Day, in timeZone: TimeZone) -> SystemFormatStyle.DateOffset {
+        SystemFormatStyle.DateOffset(
+            to: day.end(in: timeZone) - 1, allowedFields: [.day], maxFieldCount: 1, sign: .never
+        ).calendar(.gregorian(in: timeZone))
+    }
+}
+
+extension Race {
+    /// "Bahrain GP": the name for where there is little room.
+    var shortName: String { name.replacingOccurrences(of: "Grand Prix", with: "GP") }
+
+    /// The town, unless the race is named after it, as in "Miami Grand Prix".
+    var place: String? {
+        name.localizedStandardContains(locality) ? nil : locality
+    }
+
+    /// Opens the app at this race. Only a widget can use it: the app registers no scheme.
+    public var link: URL {
+        URL(string: "race:")!.appending(queryItems: [URLQueryItem(name: "id", value: id)])
+    }
+
+    /// The race's `id` in such a link.
+    public static func id(in link: URL) -> String? {
+        guard link.scheme == "race" else { return nil }
+        return URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "id" }?.value
+    }
+}

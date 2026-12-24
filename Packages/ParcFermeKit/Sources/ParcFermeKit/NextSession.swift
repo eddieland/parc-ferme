@@ -10,7 +10,8 @@ public struct NextSession: Equatable, Sendable {
     public var start: Date? { session.time.start }
 
     /// When this answer stops being right: ask again then. It is `start`, or for a session without a time the end of
-    /// its day at the venue, or the start of a later session of the weekend if that comes first.
+    /// its day at the venue, or the start of a later session of the weekend if that comes first. For a session under
+    /// way it is the usual end.
     public let until: Date
 }
 
@@ -25,6 +26,9 @@ extension Season {
         }
         return nil
     }
+
+    /// Whether no session is left or under way.
+    public func isOver(at now: Date) -> Bool { nextSession(after: now) == nil && sessionUnderWay(at: now) == nil }
 }
 
 extension Race {
@@ -34,8 +38,8 @@ extension Race {
         return zone
     }()
 
-    /// Whether the race itself has started, or its day has passed if the time is not known.
-    public func isOver(at now: Date) -> Bool { nextSession(after: now) == nil }
+    /// Whether the race itself has probably ended, or its day has passed if the time is not known.
+    public func isOver(at now: Date) -> Bool { nextSession(after: now) == nil && sessionUnderWay(at: now) == nil }
 
     func nextSession(after now: Date) -> NextSession? {
         let lastStarted = sessions.lastIndex { $0.time.start.map { $0 <= now } ?? false }

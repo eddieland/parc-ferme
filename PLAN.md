@@ -16,11 +16,12 @@ plan's, not GitHub's.
 | --- | --- | --- |
 | 1 | The project: app screen, placeholder widget, tests, lint, CI, docs | Done |
 | 2 | Models, API client, disk cache and a bundled 2027 calendar | Done |
-| 3 | The next-session widget | Next |
-| 4 | Weekend schedule and season calendar widgets | |
+| 3 | The next-session widget | Done |
+| 4 | Weekend schedule and season calendar widgets | Next |
 | 5 | The standings widget | |
 | 6, part 1 | Local notifications before sessions, and the settings screen | Done |
 | 6, part 2 | Alarms for sessions outside waking hours | Next |
+| 7 | Apple Watch: complications and a small app | |
 | Look, part 1 | Colour themes in the shared package | Done |
 | Look, part 2 | The app icon in each theme, the theme picker and a themed widget | Done |
 | Look, part 3 | The car's sheet comes off as race day gets closer: five stages in every theme | Done |
@@ -28,14 +29,17 @@ plan's, not GitHub's.
 
 ## The next pull requests
 
-**3. Next-session widget.** A live countdown, in small, medium and Lock Screen sizes, in the chosen theme.
-
 **4. Weekend schedule and season calendar widgets.** Medium and large.
 
 **5. Standings widget.** Drivers and constructors.
 
 **6, part 2. Alarms.** For a session that someone follows and that starts outside their waking hours, the app offers a
 real alarm, and never sets one without a yes.
+
+**7. Apple Watch.** Asked for by the owner, after everything else. Complications for the next session and its
+countdown: circular, rectangular, inline and corner. A small watch app with the next session, the weekend and the
+standings. The watch cannot read the phone's App Group, so it needs its own copy of the data: its own fetch within the
+same limits, or a copy sent by the phone.
 
 ## Rules for all of them
 
@@ -46,7 +50,7 @@ real alarm, and never sets one without a yes.
 - Every pull request that changes the UI carries simulator screenshots in light and dark.
 - Design is original: no Formula 1 logos, fonts or artwork, and nothing copied from another app.
 
-**Out of scope:** live timing, Live Activities, news, accounts, Android, Apple Watch.
+**Out of scope:** live timing, Live Activities, news, accounts, Android.
 
 ## Data
 
@@ -100,8 +104,8 @@ From PR 1 and the themes step, 2026-12-23. Defaults, unless marked as asked for 
   and the oldest supported iOS are covered. A booted simulator overloads the `xcode-27` image
   ([runner-images#15553](https://github.com/actions/runner-images/issues/15553)). CI signs nothing with an identity: the
   device build is unsigned, and the simulator build is signed ad hoc, which the App Group needs.
-- **The next-session widget keeps the kind `NextSession`.** iOS matches widgets already on a Home Screen by it, so PR 3
-  should fill in the same widget.
+- **The next-session widget keeps the kind `NextSession`.** iOS matches widgets already on a Home Screen by it, so it
+  never changes.
 - **Asked for: an icon of a car under a white sheet, and colour themes that change it.** Twelve themes, named for their
   look, with one emoji among them. Lime is the default. [design/README.md](design/README.md) has the idea, what was
   dropped, and how to remake the files.
@@ -123,10 +127,39 @@ From PR 1 and the themes step, 2026-12-23. Defaults, unless marked as asked for 
 From the sheet countdown (Look, part 3), 2026-12-23. Defaults.
 
 - **The stage follows the date where the viewer is:** nose from 21 days before race day, halo from 7, nearly off from
-  the first day of the weekend, and uncovered on race day. When the race starts, the sheet goes back on for the next
-  one.
+  the first day of the weekend, and uncovered on race day, until the race has ended. Then the sheet goes back on for the
+  next one.
 - **A repainted car takes about 5 ms**, measured on a Mac, and the last few are kept in memory: five in the widget, and
   one for each theme in the app, whose theme screen shows them all.
+
+From PR 3, 2026-12-23. Defaults, unless marked as asked for by the owner.
+
+- **The sheet is the countdown.** The small and medium widgets show the stage of the sheet. Beside a card with the same
+  half-covered car every day, it says "far away" or "today" before anything is read, and the widget is a little
+  different each week. The pull request has pictures of both.
+- **The car is fully covered** for a race that is not confirmed.
+- **How it counts:** days until the day before, hours and minutes on the day before, and seconds on the day itself. Days
+  are the viewer's calendar days, not blocks of 24 hours. The system draws all three.
+- **A timeline entry only where something changes:** a session's start or usual end, the midnights at which "Tomorrow"
+  or "Today" appears, and the days on which the sheet moves. At most 20 entries, which covers a race weekend from a week
+  before it.
+- **A session is "Under way" for its usual length,** because no source publishes an end: 1 hour for practice and
+  qualifying, 45 minutes for Sprint and Sprint Qualifying, 2 hours for the race, or until the next session starts. The
+  app's list agrees with it.
+- **Without a time there is no countdown in hours.** The widget counts days to the date, then says "Time TBC". A race
+  that is not confirmed gets no countdown at all.
+- **The widget fetches by itself,** within the same limit as the app. A time can change in the week of a race, and a
+  widget that needs its app to be opened would then be wrong exactly when it matters. A file lock around the note of the
+  last attempt keeps the app and the widgets to one request between them. The lock is never held during a request: iOS
+  ends an app that is suspended while it holds one. An app that wakes up with an old answer does not overwrite what the
+  widget has saved since. The widget waits 8 seconds for each answer, and asks iOS for a new timeline at most every 6
+  hours for this.
+- **The Lock Screen shapes use fixed text sizes,** because their space is fixed. Very large text on the Home Screen
+  leaves out the car and the town.
+- **On a square widget the pattern fades higher up,** so that the date line stays readable over it.
+- **How to add the widget** is one line above the list, shown only while no widget is installed.
+- **Asked for: an Apple Watch app at the end.** The Lock Screen views use only what watchOS also has, the shared package
+  builds for watchOS, and CI checks that with `make build-watch`. It takes about 10 seconds.
 
 From PR 2, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
@@ -149,8 +182,9 @@ From PR 2, 2026-12-23. Defaults, unless marked as asked for by the owner.
 - **Cancelled means that the API's own flag says so.** A race that is only missing from the list is shown as "Not
   confirmed". The app asks for the flag only while a race that is still to come is missing, as one more request.
 - **How often it asks:** once a day, or twice from four days before a session. After a failure it waits six hours, or
-  longer if `Retry-After` says so, up to a week. Being offline does not count. The time is on disk, so launches do not
-  add requests.
+  longer if `Retry-After` says so, up to a week. After no answer at all, as on a weak signal, it waits 15 minutes, so
+  that a widget's failure does not hold up the app. Being offline does not count. The time is on disk, so launches do
+  not add requests.
 - **The cache keeps the API's answer as it came**, in the App Group, and the published calendar is added when it is
   read. A new version of the app can so correct its own calendar. A damaged file counts as no file.
 - **After the last race** the finished season stays on screen until the next one is known.
@@ -201,8 +235,9 @@ From PR 6, 2026-12-23. Defaults, unless marked as asked for by the owner.
 - **Damaged settings stop nothing.** What is pending stays until the person has read that the settings are reset.
 - **The widget does not plan.** It could: in the simulator, a widget extension can add to the app's notifications. But
   two processes would then write one record, and that risks what must never happen: twice, or not at all.
-- **What only the next run can fix:** until the app runs again, a notification does not know of a changed time. A flight
-  or a clock change does not matter: each comes at a fixed moment, and says how long, not what time.
+- **What only the next run can fix:** until the app runs again, a notification does not know of a changed time, also
+  when the widget has already fetched it. A flight or a clock change does not matter: each comes at a fixed moment, and
+  says how long, not what time.
 - **Known limit:** a moment that passes while notifications are off in iOS Settings counts as announced, because the app
   cannot tell it from one that came. Twice would be worse.
 - **A Focus or the scheduled summary can hold a notification back,** and that is wanted. So there are no Time Sensitive
@@ -220,34 +255,34 @@ From PR 6, 2026-12-23. Defaults, unless marked as asked for by the owner.
 - **App Store launch.** Undecided, and tied to the API's non-commercial terms above. It would also need a privacy
   manifest that declares `UserDefaults`, and a decision on the icon, which may not be protected by copyright
   ([design/README.md](design/README.md)).
-- **A run on a real iPhone.** Not done yet: it needs the owner's Apple developer account.
+- **A run on a real iPhone.** Not done yet: it needs the owner's Apple developer account. The README has the steps. Only
+  a phone can show StandBy, travel to another time zone, how promptly iOS reloads the widgets, and whether they stay
+  within its limits on memory and time.
 
-## Notes for PR 3
+## Notes for PR 4
 
-- **Ask `SeasonStore.shared.nextSession(after:)`.** It reads files only, and works in the widget from the first launch.
-  It gives the race, the session and `start`, which is nil when the time is TBC: show `session.time.day(in: .current)`
-  then. It returns nil when the season is over and the next one is not known.
-- **For the timeline,** ask again with each answer's `until` as the new date. That is the moment a session starts, or,
-  without a time, when its day ends at the venue.
-- **`race.status` can be `.notConfirmed`.** Say so in the widget rather than counting down as if it were certain. It is
-  never `.cancelled`.
-- **Only the app fetches** (`SeasonUpdater.live`), when it comes to the front and in the background refresh. When
-  `refresh()` returns true, the widget's timelines must be reloaded: `BackgroundRefresh` does that, but the call in
-  `App/HomeView.swift` is not there yet. Keep it so that only the app fetches: one `SeasonUpdater` holds the limit, but
-  two of them, in the app and the widget, could both ask at the same moment. If the widget must fetch, first put a file
-  lock around `last-attempt.json`.
-- **Tests must not use the network.** `SeasonUpdater.live` is nil when the app hosts tests. In package tests, use
-  `FakeServer` and `TemporaryFolder` from `Samples.swift`.
-- **For the car,** use `ThemeCar(theme:stage:)` with `CoverStage(for: next, at: entry.date)`. The next timeline entry is
-  due at `next.until` or at `CoverStage.nextChange(for: next, after: entry.date)`, a local midnight, whichever is first.
-  Ask for `nextSession` again at that date: `nextChange` looks only at the race, so it also gives midnights after `next`
-  has started.
-- `NextSessionCard` still says "No calendar yet", in the widget and on the theme screen. Replace it.
-- To see a state such as "Cancelled" in a simulator, write a `season-2027.json` in the App Group's
-  `Library/Application Support/Season`. Start the app with `SIMCTL_CHILD_TZ=Europe/London` so that screenshots do not
-  show your own time zone.
+- **`SessionOutlook` is the pattern to follow:** a plain value that says what to show at one moment and when that
+  changes (`nextChange`), made by the store, with no view in it. The timeline is a list of them, and the tests need no
+  widget. `SessionOutlookText.swift` turns it into text.
+- **`SeasonStore.shared.season(at:)`** gives the season to show: this year's until its last race has ended, then the
+  next one if it is known. `Race.isOver(at:)` is false while the race is under way.
+- **Timeline provider:** do as `NextSessionProvider` does. `SeasonUpdater.widgets.refresh()` comes first, and all
+  widgets can share it: callers at the same moment share one request, and the file lock covers the app. Ask for the next
+  timeline at the last change or at `nextFetch(after:)`, whichever is first.
+- **The app already reloads every widget** when new data arrives or the theme changes, also new kinds.
+- **Give `Text` the time zone through the environment.** `Text(date, format:)` ignores the one in its style. In a widget
+  the device's own is already there.
+- **A tap** opens the app at a race through `widgetURL(race.link)`; the medium and large widgets can use `Link` for each
+  race. `HomeView` leaves any other screen, scrolls to it and highlights it for two seconds.
+- **To see a state in a simulator,** write a `season-2026.json` with an invented race and a `last-attempt.json` with a
+  long wait in the App Group's `Library/Application Support/Season`, then install the app again: that reloads the
+  widgets. Boot the simulator with `SIMCTL_CHILD_TZ=Europe/London xcrun simctl boot <id>`, so that the Home Screen does
+  not show your own time zone.
+- **Check countdowns on iOS 26.5.** In the iOS 27.2 simulator every live text in a widget stands still while the page
+  stays on screen, Apple's own timer too. The Lock Screen gives text styles other sizes than an app does, so look at the
+  real thing there and do not trust a rendered picture.
 
-## Notes for PR 3 to 5
+## Notes for PR 4 and 5
 
 - Read the theme with `ThemeStore.shared.theme` when making a timeline entry, as `NextSessionProvider` does.
 - Use `ThemeBackground` in `containerBackground`, and `ThemeCar` where there is room. On a square widget the pattern is

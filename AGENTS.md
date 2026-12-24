@@ -11,6 +11,7 @@ make project    # writes ParcFerme.xcodeproj; again after adding or removing a f
 make test-kit   # the shared package's tests, on the Mac: seconds
 make test       # every test, in a simulator; SIMULATOR='iPhone 17,OS=26.5' picks one
 make build      # Release build for a device, unsigned
+make build-watch   # the shared package for watchOS: seconds
 make lint       # what CI checks, in about 2 seconds
 make format     # fixes the layout and the simple lint findings; build again after it
 make -j2 build test   # both at once; two separate `make` commands would clash over the project file
@@ -21,7 +22,7 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
 - `Config/App.xcconfig`: the display name and the bundle ID. The widget's ID and the App Group derive from it.
 - `project.yml`: targets and build settings. The `.xcodeproj` is generated: never edit or commit it.
 - `Packages/ParcFermeKit`: code shared by the app and the widgets, with its tests. It must also build for macOS, so that
-  `make test-kit` works.
+  `make test-kit` works, and for watchOS, for the watch app at the end of the plan.
 - `design`: original artwork at full quality, not built into the app. `design/CATALOGUE.md` shows what there is. To skip
   downloading it, clone with `--filter=blob:none --sparse`, then run
   `git sparse-checkout set --no-cone '/*' '!/design/'`.

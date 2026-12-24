@@ -6,8 +6,15 @@ Home Screen and Lock Screen widgets. It is a personal project, and "Parc Ferme" 
 **This app is unofficial. It is not associated with, endorsed by or sponsored by Formula 1, the FIA, or any team.** F1,
 FORMULA 1 and related marks belong to their owners.
 
-It is at an early stage: today it shows the season as a plain list, also offline, and has one placeholder widget and a
-choice of colour themes. [PLAN.md](PLAN.md) has what comes next.
+It is at an early stage. Today it has:
+
+- **The next-session widget,** in small, medium and the three Lock Screen shapes: what is on next, where, a live
+  countdown, and the start in your own time. The sheet comes off the car as race day gets closer.
+- **The season as a plain list,** also offline.
+- **Notifications before sessions,** for the kinds of session you choose.
+- **Twelve colour themes** for the widget and the icon.
+
+[PLAN.md](PLAN.md) has what comes next.
 
 ## Build it
 
@@ -31,15 +38,25 @@ make lint
 
 ### On your own iPhone
 
-Create `Config/Local.xcconfig`, which git ignores, with your own signing team:
+1. In Xcode, open Settings → Apple Accounts and sign in with your developer account.
 
-```text
-DEVELOPMENT_TEAM = <your team ID>
-// If your team cannot register the app's ID, use one of your own:
-// APP_BUNDLE_ID = com.example.parcferme
-```
+2. Create `Config/Local.xcconfig`, which git ignores, with your team ID. It is under Membership details on
+   [developer.apple.com/account](https://developer.apple.com/account).
 
-Run `make project` again, choose your iPhone in Xcode, and run.
+   ```text
+   DEVELOPMENT_TEAM = <your team ID>
+   // If your team cannot register the app's ID, use one of your own:
+   // APP_BUNDLE_ID = com.example.parcferme
+   ```
+
+3. Connect the iPhone with a cable, unlock it and tap Trust. If Xcode asks for it, turn on Settings → Privacy & Security
+   → Developer Mode on the iPhone, which restarts it.
+
+4. Run `make project`, open the project, choose your iPhone at the top of the window, and press Run. Xcode registers the
+   app, the widget and their App Group with your team.
+
+Then touch and hold the Home Screen, and tap Edit → Add Widget. The app stays on the phone without the Mac until its
+signing expires, after a year with a paid account. Run it again to renew it.
 
 ## Data
 

@@ -15,7 +15,7 @@ let strict: [SwiftSetting] = [
 let package = Package(
     name: "ParcFermeKit",
     // macOS is here only so that `swift test` can run the package's tests without a simulator.
-    platforms: [.iOS(.v26), .macOS(.v26)],
+    platforms: [.iOS(.v26), .macOS(.v26), .watchOS(.v26)],
     products: [
         .library(name: "ParcFermeKit", targets: ["ParcFermeKit"])
     ],

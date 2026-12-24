@@ -133,6 +133,7 @@ extension SessionKind {
     /// "Race in 15 minutes". It says how long, not what time: that stays right in every time zone.
     func title(start: Date, at date: Date) -> String {
         let minutes = Int((start.timeIntervalSince(date) / 60).rounded())
+        let name = String(localized: name)
         return switch minutes {
         case ...0: "\(name) starts now"
         case 1: "\(name) in 1 minute"
