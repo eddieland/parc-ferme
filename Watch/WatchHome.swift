@@ -49,6 +49,8 @@ struct WatchHome: View {
             if await SeasonUpdater.live.refresh() {
                 read()
                 WidgetCenter.shared.reloadAllTimelines()
+                // A session may have moved.
+                WidgetCenter.shared.invalidateRelevance(ofKind: "NextSession")
             }
             // After the calendar, which says whether there is a new result.
             if await SeasonUpdater.live.refresh(.standings) {

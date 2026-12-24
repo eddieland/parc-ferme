@@ -21,10 +21,10 @@ struct NextSessionWatchWidget: Widget {
 
 extension OutlookProvider {
     /// Tells the Smart Stack when to move this widget up. The system asks from time to time.
-    func relevance() async -> WidgetRelevance<Void> {
+    func relevance() -> WidgetRelevance<Void> {
         WidgetRelevance(
-            SeasonStore.shared.busyTimes(from: .now).map {
-                WidgetRelevanceAttribute(context: .date(interval: $0, kind: .scheduled))
+            SeasonStore.shared.busyTimes(from: .now).map { time in
+                WidgetRelevanceAttribute(context: .date(interval: time, kind: .scheduled))
             })
     }
 }

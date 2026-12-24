@@ -119,7 +119,8 @@ extension SeasonStore {
     ///
     /// Only for sessions with a certain time. The default covers the next two race weekends.
     public func busyTimes(from now: Date, limit: Int = 10) -> [DateInterval] {
-        let sessions = outlooks(from: now, in: .gmt, limit: limit * 5).compactMap { outlook in
+        // Up to five entries lead to a session, and more to the first, whose car loses its sheet on the way.
+        let sessions = outlooks(from: now, in: .gmt, limit: limit * 5 + 5).compactMap { outlook in
             if case .underWay(let session) = outlook.content { session } else { nil }
         }
         return sessions.prefix(limit).compactMap { session in

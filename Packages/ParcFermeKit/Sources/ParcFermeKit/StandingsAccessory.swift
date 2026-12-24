@@ -74,12 +74,13 @@ public struct StandingsRectangular: View {
     private func weight(of row: StandingsOutlook.Row) -> Font.Weight { row.isFavourite ? .heavy : .semibold }
 
     @ViewBuilder private func name(of row: StandingsOutlook.Row) -> some View {
-        if outlook.championship == .drivers {
-            Text(row.code)
-        } else if isOnWatch {
-            WatchName(row: row, size: 17 * scale, weight: weight(of: row))
+        let text = Text(outlook.championship == .drivers ? row.code : row.name)
+        if !isOnWatch {
+            text.minimumScaleFactor(0.7)
+        } else if outlook.championship == .drivers {
+            text.shrinksOnWatch(from: 17 * scale)
         } else {
-            Text(row.name).minimumScaleFactor(0.7)
+            WatchName(row: row, size: 17 * scale, weight: weight(of: row))
         }
     }
 }

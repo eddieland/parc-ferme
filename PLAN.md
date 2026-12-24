@@ -422,11 +422,11 @@ From comparing it with Apple's guidance for watchOS 27, 2026-12-24. Defaults: th
 
 - **The Smart Stack knows when a session is near:** from an hour before each one until its usual end, practice too. Not
   the whole weekend, because a widget that always matters never does.
-- **No text is under 12 points on the watch,** Apple's minimum there. Words get shorter first: "SPR" in the round shape,
-  a race without "GP", and three letters for a team beside a number with four digits.
+- **No text is under 12 points on the watch** at the usual text size, which is Apple's minimum there. Words get shorter
+  first: "SPR" in the round shape, a race without "GP", and three letters for a team beside a number with four digits.
 - **With the wrist down, the first page is text on black,** without the field and the car, as the other pages are.
 - **The top of the Infograph face** also has the race, along the dial.
-- **The standings in the gallery** wait for the first fetch. The app has no standings of its own to
+- **The standings in the gallery** wait for the first fetch, up to 3 seconds. The app has no standings of its own to
   show, and invented ones could be taken for real.
 
 For the reminders:

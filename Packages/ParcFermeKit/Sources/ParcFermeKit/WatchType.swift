@@ -45,7 +45,8 @@ struct WatchName: View {
             ForEach(WatchType.steps(from: size), id: \.self) { step in
                 Text(row.name).font(.system(size: step, weight: weight))
             }
-            Text(row.code).font(.system(size: size, weight: weight))
+            // A team that is new to the app has only its name here.
+            Text(row.code).font(.system(size: size, weight: weight)).shrinksOnWatch(from: size)
         }
     }
 }

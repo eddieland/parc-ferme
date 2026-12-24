@@ -52,13 +52,13 @@ widget of its own, in the wide shape.
    add content for it.
 5. **Inline.** The face takes only `Text` and `Image` from it and draws them its own way. It has one tap target. Put the
    words that matter first, because some faces have little room.
-6. **Nothing under 12 pt,** after shrinking. That is Apple's general minimum on the watch, against 11 pt on the iPhone.
-   `WatchType` has it: use `shrinksOnWatch` and never a plain `minimumScaleFactor(0.6)`. Then a text that is too long is
-   cut off, and the tests find it. Shorten words before type: "SPR", "SQ · Bahrain", and `WatchName` for a team. The
-   corner is the exception: Apple's own default there is 10 to 12 pt.
+6. **Nothing under 12 pt** at the usual text size, after shrinking. That is Apple's general minimum on the watch,
+   against 11 pt on the iPhone. `WatchType` has it: use `shrinksOnWatch` and never a plain `minimumScaleFactor(0.6)`.
+   Then a text that is too long is cut off, and the tests find it. Shorten words before type: "SPR", "SQ · Bahrain", and
+   `WatchName` for a team. The corner is the exception: Apple's own default there is 10 to 12 pt.
 7. **Sizes grow with the watch.** Apple prefers text styles. The wide and the round complication have fixed sizes that
    grow with the shape, because the shape is all that they can fill **(ours)**. The corner has one size everywhere. The
-   app's screens use text styles.
+   app's screens use text styles, or a `ScaledMetric` that follows one.
 8. **A line or ring is generally at least 2 pt wide.** A closed ring suits a share of a whole, such as a battery. A
    countdown to a session has no such whole, so it gets no ring, and neither does a session under way: its end is only
    an estimate **(ours)**.
