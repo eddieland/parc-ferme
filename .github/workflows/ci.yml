@@ -4,9 +4,12 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Every job, on a branch: the way to run the simulator before a merge.
+  workflow_dispatch:
 
 permissions: {}
 
+# A push to a pull request stops its older run. On main a run finishes, and only the newest one waits for it.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -29,7 +32,7 @@ jobs:
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
       - run: make lint
 
-  # The newest SDK, for a device, unsigned.
+  # The newest SDK, for a device, unsigned. Then the tests that need no simulator, which also read the built app.
   build:
     runs-on: xcode-27
     timeout-minutes: 20
@@ -43,10 +46,12 @@ jobs:
         with:
           xcode: "27.3"
       - run: make build
+      - run: make test-kit
 
   # The oldest iOS the app supports. Not on xcode-27: a booted simulator overloads that image
-  # (https://github.com/actions/runner-images/issues/15553).
-  test:
+  # (https://github.com/actions/runner-images/issues/15553). Not on a pull request, because it takes 6 to 14 minutes.
+  simulator:
+    if: github.event_name != 'pull_request'
     runs-on: macos-26
     timeout-minutes: 45
     permissions:
@@ -63,14 +68,16 @@ jobs:
   # The one check to look at before merging. A new job must be added to `needs`.
   ci-passed:
     if: always()
-    needs: [lint, build, test]
+    needs: [lint, build, simulator]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Require every job to have succeeded
+      - name: Require every job to have succeeded, but for the simulator on a pull request
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          NEEDS: ${{ toJSON(needs) }}
+          LEFT_OUT: ${{ github.event_name == 'pull_request' && 'simulator' || '' }}
         run: |
-          echo "$RESULTS"
-          for result in $RESULTS; do [ "$result" = success ] || exit 1; done
+          jq --exit-status --arg left_out "$LEFT_OUT" '
+            map_values(.result) | debug | to_entries
+            | all(.value == "success" or (.key == $left_out and .value == "skipped"))' <<< "$NEEDS"
