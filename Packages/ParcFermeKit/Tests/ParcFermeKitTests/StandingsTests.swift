@@ -387,8 +387,8 @@ struct StandingsOutlookTests {
         #expect(rows.map(\.code) == ["ONE", "Two"])
         #expect(rows.map(\.teamText) == ["A", "A, B"])
         #expect(Team(id: "x", name: "F1 Team").shortName == "F1 Team")
-        #expect(Team(id: "red_bull", name: "Red Bull").code == "RBR")
-        #expect(Team(id: "x", name: "New F1 Team").code == "New")
+        let team = store([2029: [("One", 9, ["Red Bull"])]]).standings(.constructors, at: now).rows
+        #expect(team.map(\.plates.count) == [1])
     }
 
     @Test(arguments: Championship.allCases)

@@ -23,6 +23,8 @@ public struct StandingsOutlook: Equatable, Sendable {
         public let code: String
         /// A driver's teams this season, in the order of the first race for each. For a constructor, itself.
         public let teams: [Team]
+        /// Their marks, as they were in the table's season.
+        public let plates: [TeamPlate]
         public let points: Double?
         /// How many points it is behind the leader: 0 for the leader, and for one with as many points.
         public let gap: Double?
@@ -85,7 +87,8 @@ extension SeasonStore {
                 rows.append(
                     StandingsOutlook.Row(
                         id: old.id, position: nil, name: old.name, fullName: old.fullName, code: old.code,
-                        teams: championship == .constructors ? old.teams : [], points: nil, gap: nil,
+                        teams: championship == .constructors ? old.teams : [],
+                        plates: championship == .constructors ? old.plates : [], points: nil, gap: nil,
                         isFavourite: true))
             }
         }
@@ -116,15 +119,17 @@ extension Standings {
                 StandingsOutlook.Row(
                     id: driver.id, position: driver.position, name: driver.familyName,
                     fullName: "\(driver.givenName) \(driver.familyName)", code: driver.code ?? driver.familyName,
-                    teams: driver.teams, points: driver.points, gap: most - driver.points)
+                    teams: driver.teams, plates: driver.teams.map { $0.plate(in: year) }, points: driver.points,
+                    gap: most - driver.points)
             }
         case .constructors:
             let most = constructors.map(\.points).max() ?? 0
             return constructors.map { standing in
-                StandingsOutlook.Row(
+                let plate = standing.team.plate(in: year)
+                return StandingsOutlook.Row(
                     id: standing.team.id, position: standing.position, name: standing.team.shortName,
-                    fullName: standing.team.shortName, code: standing.team.code, teams: [standing.team],
-                    points: standing.points, gap: most - standing.points)
+                    fullName: standing.team.shortName, code: plate.code, teams: [standing.team],
+                    plates: [plate], points: standing.points, gap: most - standing.points)
             }
         }
     }
@@ -136,12 +141,4 @@ extension Team {
         let short = name.replacing(/\ (F1|Formula 1|Formula One)( Team)?$/, with: "")
         return short.isEmpty ? name : short
     }
-
-    /// For places too narrow for a name. The API has none, so a team that is not known here gets its name.
-    var code: String { Self.codes[id] ?? shortName }
-
-    private static let codes = [
-        "alpine": "ALP", "aston_martin": "AMR", "audi": "AUD", "cadillac": "CAD", "ferrari": "FER", "haas": "HAA",
-        "mclaren": "MCL", "mercedes": "MER", "rb": "RB", "red_bull": "RBR", "williams": "WIL",
-    ]
 }
