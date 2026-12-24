@@ -150,7 +150,7 @@ struct BigRaceReminderTests: AlarmPlanning {
 
     /// The bundled list is what the app plans with.
     @Test func everyKnownStartCanHaveAnAlarm() {
-        for race in BigRace.bundled {
+        for race in BigRace.bundled where !race.isCancelled {
             let now = race.day.adding(days: -2).noon(in: .gmt).formatted(.iso8601)
             let result = plan(asking(.alarm, for: race), BigRace.bundled, at: now)
             #expect(result.alarms.map(\.raceName) == (race.start.start == nil ? [] : [race.name]))

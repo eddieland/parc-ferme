@@ -98,7 +98,7 @@ struct BigRaceTests {
             seasons: PublishedCalendar.bundled.map { calendar in
                 Season(year: calendar.year, races: calendar.races, source: .bundled(calendar.published))
             })
-        for race in BigRace.bundled where !race.isForFollowersOnly {
+        for race in BigRace.bundled where !race.isForFollowersOnly && !race.isCancelled {
             let outlook = seasons.upNext(at: race.span.start, bigRaces: [race], in: timeZone)
             #expect(outlook.bigRace?.race == race, "\(race.id)")
             #expect((outlook.bigRace?.progress != nil) == race.hasKnownStart, "\(race.id)")

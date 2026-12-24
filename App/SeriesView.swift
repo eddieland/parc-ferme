@@ -82,7 +82,7 @@ private struct SeriesRaceRow: View {
                 .font(.posterTitle)
                 // In a list, the inner stack would cut a long name at the largest text size.
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityLabel("\(race.name), \(race.country), \(race.dateText(in: timeZone))")
+                .accessibilityLabel(spoken)
             Group {
                 // Very large text leaves no room for the flag.
                 if textSize.isAccessibilitySize { Text(race.country).accessibilityHidden(true) }
@@ -95,6 +95,12 @@ private struct SeriesRaceRow: View {
     }
 
     private var day: Date { race.start.day(in: timeZone).noon(in: timeZone) }
+
+    /// The length too, which not every name says.
+    private var spoken: Text {
+        let name = Text("\(race.name), \(race.country), \(race.dateText(in: timeZone))")
+        return race.lengthText.map { Text("\(name), \(Text($0))") } ?? name
+    }
 
     /// With the month alone beside the tall figures of the day, and with the date where those are left out.
     private var title: Text {

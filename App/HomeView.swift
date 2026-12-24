@@ -183,8 +183,10 @@ struct HomeView: View {
     /// The series that this race's screen links to: one that somebody follows, unless they have come from its season.
     private func linkedSeries(of race: BigRace) -> BigRace.Series? {
         let store = BigRaceStore.shared
+        // Not what this screen has led to: its row would go while the season slides over it.
+        let before = path.prefix { $0 != .bigRace(race.id) }
         return race.series.flatMap { series in
-            store.isOn && store.followed.contains(series) && !path.contains(.series(series)) ? series : nil
+            store.isOn && store.followed.contains(series) && !before.contains(.series(series)) ? series : nil
         }
     }
 
