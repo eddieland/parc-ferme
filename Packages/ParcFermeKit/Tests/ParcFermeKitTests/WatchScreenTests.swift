@@ -35,6 +35,33 @@ struct WatchScreenTests {
         }
     }
 
+    /// `ThemeTests` checks that the tint is readable on black.
+    @Test(arguments: Theme.all)
+    func alwaysOnIsLightTextOnBlack(theme: Theme) throws {
+        let background = WatchNextSessionBackground(theme: theme).environment(\.isLuminanceReduced, true)
+        let black = Color.black.resolve(in: EnvironmentValues())
+        #expect(try pixels(of: background.frame(width: 40, height: 40)).allSatisfy { isClose($0, to: black) })
+        let session = ComplicationTests.outlook(.daysAway, .race)
+        let bigRace = BigRaceViewTests.upNext(try #require(BigRace.bundled.first), .daysAway)
+        for upNext in [UpNext(session: session, bigRace: nil, handover: nil), bigRace] {
+            // Too low for the car, whose colours could be the same.
+            let (width, height) = (142.0, 90.0)
+            let bare = WatchUpNext(upNext: upNext, theme: theme.with(text: .clear, accent: .clear))
+            #expect(try pixels(of: bare.frame(width: width, height: height)).allSatisfy { $0.w == 0 })
+            let drawn = try pixels(
+                of: WatchUpNext(upNext: upNext, theme: theme)
+                    .frame(width: width, height: height)
+                    .background(.black)
+                    // As on every watch.
+                    .environment(\.colorScheme, .dark)
+                    .environment(\.isLuminanceReduced, true))
+            let tint = theme.tint(for: .dark).resolve(in: EnvironmentValues())
+            #expect(drawn.count { isClose($0, to: tint) } > 50)
+            // The rest is `.primary`, which is a little less than white on the Mac.
+            #expect(drawn.count { min($0.x, $0.y, $0.z) > 200 } > 50)
+        }
+    }
+
     @Test(arguments: areas)
     func theCarIsThereAtTheUsualTextSize(area: CGSize) throws {
         let outlook = ComplicationTests.outlook(.daysAway, .sprintQualifying)

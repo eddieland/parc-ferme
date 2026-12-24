@@ -3,14 +3,18 @@ import SwiftUI
 // What is on the screens of the watch app. The lists around the rows are in the app: a test cannot draw a list.
 
 /// The next session, its countdown and the car, as in the small widget on the iPhone.
+///
+/// In Always On it is on black, because a field of colour would light the whole screen, and dimmed text on a dimmed
+/// field is hard to read. `WatchNextSessionBackground` goes behind it.
 public struct WatchNextSession: View {
     /// The usual size on a large watch. Above it, the text needs the whole screen.
-    public static let largestTextOnPattern = DynamicTypeSize.xLarge
+    static let largestTextOnPattern = DynamicTypeSize.xLarge
 
     let outlook: SessionOutlook
     let theme: Theme
 
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.isLuminanceReduced) private var isDimmed
 
     public init(outlook: SessionOutlook, theme: Theme) {
         self.outlook = outlook
@@ -23,7 +27,7 @@ public struct WatchNextSession: View {
             VStack(alignment: .leading, spacing: 0) {
                 text.fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                CarBelow(theme: theme, stage: outlook.stage, height: 44)
+                CarBelow(theme: theme, stage: outlook.stage, hasBackground: !isDimmed, height: 44)
             }
             // It does not scroll, so very large text is as large as the screen allows.
             ForEach(DynamicTypeSize.allCases.filter { $0 <= textSize }.reversed(), id: \.self) { size in
@@ -32,7 +36,7 @@ public struct WatchNextSession: View {
                     .dynamicTypeSize(size)
             }
         }
-        .foregroundStyle(theme.text)
+        .foregroundStyle(isDimmed ? .primary : theme.text)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // `Text` takes the time zone from here, not from its format.
         .environment(\.timeZone, outlook.timeZone)
@@ -44,12 +48,13 @@ public struct WatchNextSession: View {
                 .font(.headline)
                 .lineLimit(textSize.mostLines)
             outlook.headline
+                // On the text itself: live text keeps a colour from around it when that one changes.
+                .foregroundStyle(isDimmed ? theme.tint(for: .dark) : theme.accent)
                 .font(outlook.countdown == nil ? .title3.bold() : .title.bold())
                 .monospacedDigit()
                 // "23h 47m" where "23 hr, 47 min" does not fit, before the text gets smaller.
                 .textVariant(.sizeDependent)
                 .lineLimit(outlook.countdown == nil ? textSize.mostLines : 1)
-                .foregroundStyle(theme.accent)
             if let race = outlook.session?.race {
                 Text(race.shortName)
                     .font(.subheadline.weight(.semibold))
@@ -60,8 +65,27 @@ public struct WatchNextSession: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.75)
-        .liftedOffPattern(of: theme)
+        .liftedOffPattern(of: isDimmed ? nil : theme)
         .accessibilityElement(children: .combine)
+    }
+}
+
+public struct WatchNextSessionBackground: View {
+    let theme: Theme
+
+    @Environment(\.isLuminanceReduced) private var isDimmed
+
+    public init(theme: Theme) {
+        self.theme = theme
+    }
+
+    public var body: some View {
+        if isDimmed {
+            // swiftlint:disable:next literal_color - the screen's own black, whose pixels are off
+            Color.black
+        } else {
+            ThemeBackground(theme: theme, hasCar: true, largestText: WatchNextSession.largestTextOnPattern)
+        }
     }
 }
 

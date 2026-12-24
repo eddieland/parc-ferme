@@ -154,12 +154,15 @@ This holds for complications too. They need no code for it here: the system dims
 timer.
 
 1. **The layout stays the same.** What remains does not move. Seconds, pictures and large fills may go.
-2. **Dim what is not the answer** with `isLuminanceReduced`: large fills become dark or an outline, and the countdown
-   stays bright.
-3. **Seconds may stop.** The app then gets about one update a minute, so the countdown has to be right without them.
+2. **Take the field away** with `isLuminanceReduced`. The system only dims it to a bit over half, so an orange page
+   still lights the whole screen, and dark text on it is hard to read. The first page is light text on black there, with
+   the countdown in the theme's tint.
+3. **Set the colour of live text on the `Text` itself,** before any other modifier. `Text(.currentDate, format:)` keeps
+   a colour that comes from around it when that one changes, so the countdown stayed dark on the black page.
+4. **Seconds may stop.** The app then gets about one update a minute, so the countdown has to be right without them.
    Use `Text` that the system keeps up to date, or `TimelineView(.everyMinute)` or `.explicit` with the time from its
    context, never `.now`: the system asks for views up to 5 minutes ahead.
-4. **Nothing here is private,** so nothing is hidden.
+5. **Nothing here is private,** so nothing is hidden.
 
 ## Alarms and notifications
 
@@ -174,11 +177,8 @@ Compared with Apple's guidance, from reading the code and not on a watch, these 
 
 1. **Text under 12 pt for big races.** In the round shape the name is 10 pt and may shrink to 70%, because "Bathurst"
    is too wide for more: it needs shorter names. The wide shape's 14 pt lines may shrink to 75%.
-2. **The first page in Always On.** Its field fills the screen. Apple suggests to take away large areas of colour with
-   `isLuminanceReduced`, most of all the light ones: Tangerine, Blueberry and Workshop. Look first at what the system's
-   dimming does.
-3. **The top of Infograph** has room for the race along the dial, with `showsWidgetLabel`.
-4. **The icon,** a question for the owner. The watch cuts it to a circle, where the car and the painted name only just
+2. **The top of Infograph** has room for the race along the dial, with `showsWidgetLabel`.
+3. **The icon,** a question for the owner. The watch cuts it to a circle, where the car and the painted name only just
    fit, off the middle. Apple wants the subject in the middle and no unneeded words. The car alone would be clearer,
    made by `design/recolor.py`.
 
@@ -198,7 +198,8 @@ look at those on a face. Then look at everything on the **smallest (40 mm)** and
 - [ ] The other states: no start time, under way, season over, and nothing fetched yet.
 - [ ] Full colour and a tinted face. In the Smart Stack and on the first page: Lime, and a light field such as
   Workshop.
-- [ ] Always On, with the button in the simulator's bar. Does anything move? Is the countdown still right?
+- [ ] Always On, with the button in the simulator's bar or its lock button, in a light and a dark theme. Does anything
+      move? Is the countdown still right?
 - [ ] The app with the Crown alone, then with touch alone, then at the largest text size.
 - [ ] A tap on each complication opens what it shows, also when the app was closed.
 - [ ] VoiceOver says each complication as one sentence.
