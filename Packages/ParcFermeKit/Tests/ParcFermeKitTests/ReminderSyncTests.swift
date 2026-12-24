@@ -18,7 +18,7 @@ struct ReminderSyncTests {
 
     private func run(_ season: Season, at now: Date? = nil) async throws {
         try await ReminderSync(store: store, system: system)
-            .run(season: season, now: now ?? self.now, timeZone: zone("Europe/London"), isOpen: false)
+            .run(now: now ?? self.now, timeZone: zone("Europe/London"), isOpen: false) { season }
     }
 
     private func season(_ times: String...) -> Season {
@@ -53,7 +53,7 @@ struct ReminderSyncTests {
         let season = Season(year: 2030, races: [race], source: .api(now - 60), moves: [move])
         let sync = ReminderSync(store: store, system: system)
         func run(isOpen: Bool, read: [StartNews] = []) async throws -> ReminderPlan {
-            try await sync.run(season: season, now: now, timeZone: .gmt, isOpen: isOpen, read: read)
+            try #require(try await sync.run(now: now, timeZone: .gmt, isOpen: isOpen, read: read) { season })
         }
         #expect(try await run(isOpen: false).notifications.map(\.kind) == [.news, .session])
         let open = try await run(isOpen: true)
@@ -249,7 +249,8 @@ struct ReminderSyncTests {
         try await run(season)
         let change = try #require(try store.record().changes.first)
         try await ReminderSync(store: store, system: system).run(
-            season: season, now: now, timeZone: zone("Europe/London"), isOpen: true, dismissed: [change])
+            now: now, timeZone: zone("Europe/London"), isOpen: true, dismissed: [change]
+        ) { season }
         #expect(try store.record().changes.isEmpty)
     }
 

@@ -399,13 +399,23 @@ From PR 6, 2026-12-23. Defaults, unless marked as asked for by the owner.
 - **What iOS holds counts, not only the app's own record.** They can differ if the app is ended at a bad moment or iOS
   refuses a change. Before the first unlock after a restart no file can be read, and then nothing is changed.
 - **Damaged settings stop nothing.** What is pending stays until the person has read that the settings are reset.
-- **The widget does not plan.** It could: in the simulator, a widget extension can add to the app's notifications. But
-  two processes would then write one record, and that risks what must never happen: twice, or not at all.
-- **What only the next run can fix:** until the app runs again, a notification or an alarm does not know of a changed
-  time. So an alarm for a race that moved can still ring at the old time if iOS gave the app no background refresh since
-  then. There is no server that could wake the app. A flight or a clock change does not matter to a session's
-  notification or alarm: each comes at a fixed moment, and says how long, not what time. An offer or a word about a
-  changed alarm does name times, and those stay on the old clock until the app runs again.
+- **The widgets plan too, since 2026-12-24.** A widget can know of a change hours before the app runs again. After its
+  fetch it brings alarms and notifications in line with the new calendar, by the app's own rules and record.
+- **Only one at a time.** Two processes that write one record at once could set something twice or not at all. So the
+  app and the widgets take turns, through a file in the App Group. A turn ends by itself after ten seconds without a
+  step, because iOS can suspend a process at any moment. Whoever has lost its turn stops before its next change. The
+  calendar is read in the turn, so an old one never replaces a new one.
+- **A widget changes nothing unless it sees all that the app has planned.** Apple does not say what iOS lets a widget do
+  with the app's notifications and alarms. In the simulator with iOS 26.5 it can list, set and cancel both, but iOS
+  tells it that nobody was asked for permission yet, so it goes by what the app saw last. If a list is not complete,
+  or if nothing is pending, it leaves everything to the app. Also if iOS refuses the new alarm: an alarm at the old time
+  is better than a notification at night.
+- **What cannot be promised:** a change is known only after somebody has asked the API. iOS decides when a widget makes
+  a new timeline and when the app gets a background refresh. Without a widget, a network or a refresh, a notification or
+  an alarm does not know of a changed time, so an alarm for a race that moved can still ring at the old time. There is
+  no server that could wake the app. A flight or a clock change does not matter to a session's notification or alarm:
+  each comes at a fixed moment, and says how long, not what time. An offer or a word about a changed alarm does name
+  times, and those stay on the old clock until the app runs again.
 - **Known limit:** a moment that passes while notifications are off in iOS Settings counts as announced, because the app
   cannot tell it from one that came. Twice would be worse.
 - **A Focus or the scheduled summary can hold a notification back,** and that is wanted. So there are no Time Sensitive
@@ -564,7 +574,8 @@ From the big ones, part 2, 2026-12-24. Defaults, unless marked as asked for by t
 - **What only a phone can show.** The owner has run the app on an iPhone. Still to be seen there: StandBy, travel to
   another time zone, how promptly iOS reloads the widgets, and whether they stay within its limits on memory and time.
   So are notifications and alarms, because the iOS 27.2 simulator never answered about them: the question for
-  permission, a notification and an alarm that arrive, the first tap on "Set alarm" (it showed nothing there), and
+  permission, a notification and an alarm that arrive, the first tap on "Set alarm" (it showed nothing there), whether a
+  widget may bring both in line with a new calendar while the app is closed, and
   whether "Turn on in iOS Settings" opens the right page. The countdown's colour and movement are in the notes for a new
   widget, and what a watch has to show is under "The Apple Watch".
 - **The minimum is still iOS 26,** which no longer matters (asked for, 2026-12-24). Raising it to iOS 27 is a step of

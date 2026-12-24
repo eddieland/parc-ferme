@@ -69,6 +69,10 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
     var changes: [AlarmChange] = []
     var suspended: Set<SessionReference> = []
     var told: Set<ToldStart> = []
+    /// What iOS allowed when the app planned last. A widget cannot always find out.
+    var access: ReminderAccess?
+    /// When the calendar was fetched that the last plan is for. Nil if it was the one in the app.
+    var planned: Date?
 
     public init() {
         // Nothing is pending yet.
@@ -191,5 +195,7 @@ extension ReminderRecord {
                 changes[index].notifiesAt = nil
             }
         }
+        access = try values.decodeIfPresent(ReminderAccess.self, forKey: .access)
+        planned = try values.decodeIfPresent(Date.self, forKey: .planned)
     }
 }

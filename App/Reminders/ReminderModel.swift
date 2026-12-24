@@ -167,12 +167,13 @@ final class ReminderModel {
         timeZone = .current
         do {
             // Before the first unlock after a restart, the files cannot be read. What is pending stays.
-            guard let season = try SeasonStore.shared.readableSeason(at: .now) else { return }
-            plan = try await ReminderSync(store: store, system: system)
-                .run(
-                    season: season, now: .now, timeZone: timeZone,
-                    isOpen: showsList && UIApplication.shared.applicationState == .active, dismissed: dismissed,
-                    read: read)
+            let new = try await ReminderSync(store: store, system: system).run(
+                now: .now, timeZone: timeZone,
+                isOpen: showsList && UIApplication.shared.applicationState == .active, dismissed: dismissed,
+                read: read
+            ) { try SeasonStore.shared.readableSeason(at: .now) }
+            guard let new else { return }
+            plan = new
             isUnplanned = false
             self.dismissed.removeAll(where: dismissed.contains)
             self.read.removeAll(where: read.contains)

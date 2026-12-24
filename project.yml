@@ -76,6 +76,10 @@ targets:
     sources:
       - path: Widgets
         excludes: [Info.plist]
+      # The widgets let the alarms and notifications follow a calendar that they have fetched.
+      - App/Reminders/SystemAlarms.swift
+      - App/Reminders/SystemNotifications.swift
+      - App/Reminders/WidgetCatchUp.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(WIDGET_BUNDLE_ID)

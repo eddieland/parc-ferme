@@ -1,11 +1,13 @@
 import Foundation
 
 /// What iOS allows, as far as it matters for the plan.
-public struct ReminderAccess: Equatable, Sendable {
+public struct ReminderAccess: Equatable, Codable, Sendable {
     public var canNotify: Bool
     public var canSetAlarms: Bool
     /// The alarms that iOS has just refused, although alarms are allowed.
     var refused: Set<UUID> = []
+
+    private enum CodingKeys: CodingKey { case canNotify, canSetAlarms }
 
     public init(canNotify: Bool, canSetAlarms: Bool) {
         self.canNotify = canNotify

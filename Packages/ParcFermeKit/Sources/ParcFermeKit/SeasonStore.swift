@@ -187,12 +187,7 @@ public struct SeasonStore: Sendable {
     }
 
     private func withLock(_ work: () -> Bool) -> Bool {
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        // Safe: the call only reads the path, and only while it runs.
-        let file = unsafe open(url("last-attempt").path + ".lock", O_CREAT | O_RDWR | O_CLOEXEC, 0o644)
-        guard file >= 0 else { return false }
-        defer { close(file) }  // This also releases the lock.
-        return flock(file, LOCK_EX) == 0 && work()
+        (try? whileLocked(url("last-attempt").appendingPathExtension("lock"), work)) ?? false
     }
 
     /// When a widget, or the app in the background, should next try to fetch: once that is allowed again, but not all

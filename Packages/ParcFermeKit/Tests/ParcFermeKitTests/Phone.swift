@@ -38,7 +38,8 @@ final class Phone {
         heard += await system.pass(until: date(now))
         let season = try #require(record?.season(published: []))
         plan = try await ReminderSync(store: store, system: system).run(
-            season: season, now: date(now), timeZone: timeZone, isOpen: isOpen,
-            dismissed: readsAll ? plan?.changes ?? [] : [], read: readsAll ? plan?.news ?? [] : [])
+            now: date(now), timeZone: timeZone, isOpen: isOpen, dismissed: readsAll ? plan?.changes ?? [] : [],
+            read: readsAll ? plan?.news ?? [] : []
+        ) { season }
     }
 }
