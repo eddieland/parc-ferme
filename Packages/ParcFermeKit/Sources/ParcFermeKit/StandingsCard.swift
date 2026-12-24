@@ -8,7 +8,6 @@ public struct StandingsCard: View {
     private struct Details: OptionSet {
         static let mark = Self(rawValue: 1)
         static let gap = Self(rawValue: 2)
-        static let team = Self(rawValue: 4)
 
         let rawValue: Int
     }
@@ -20,8 +19,6 @@ public struct StandingsCard: View {
 
     /// Wide enough for "Verstappen".
     @ScaledMetric(relativeTo: .body) private var nameWidth = 88.0
-    /// Wide enough for "Aston Martin".
-    @ScaledMetric(relativeTo: .footnote) private var teamWidth = 76.0
 
     /// `hasBackground` is as in `NextSessionCard`.
     public init(outlook: StandingsOutlook, theme: Theme, size: Size, hasBackground: Bool = true) {
@@ -63,10 +60,7 @@ public struct StandingsCard: View {
             header(label)
             // Without room for all, the least important goes first.
             ViewThatFits(in: .horizontal) {
-                if size != .small {
-                    if outlook.championship == .drivers { lines(rows, showing: [.mark, .gap, .team]) }
-                    lines(rows, showing: [.mark, .gap])
-                }
+                if size != .small { lines(rows, showing: [.mark, .gap]) }
                 lines(rows, showing: .mark)
                 lines(rows, showing: [])
             }
@@ -115,18 +109,22 @@ public struct StandingsCard: View {
     ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             column(row.positionText, widest: widest.position)
-            if details.contains(.mark) { TeamMark(teams: row.teams) }
-            Text(size == .small ? row.code : row.name)
-                // At the default text size that is still 11 pt.
-                .minimumScaleFactor(0.65)
-                // One long name must not cost every row a column.
-                .frame(idealWidth: size == .small ? nil : nameWidth, maxWidth: .infinity, alignment: .leading)
-            if details.contains(.team) {
-                Text(row.teamText)
-                    .font(.footnote)
-                    .minimumScaleFactor(0.85)
-                    .frame(width: teamWidth, alignment: .leading)
+            if outlook.championship == .constructors, size == .small || details.contains(.mark) {
+                TeamMarks(row.plates)
             }
+            if outlook.championship == .constructors, size == .small {
+                // The mark says it all.
+                Spacer(minLength: 0)
+            } else {
+                // Beside the points there is no room for a whole one.
+                if size == .small, details.contains(.mark) { TeamMarkFront(plates: row.plates) }
+                Text(size == .small ? row.code : row.name)
+                    // At the default text size that is still 11 pt.
+                    .minimumScaleFactor(0.65)
+                    // One long name must not cost every row a column.
+                    .frame(idealWidth: size == .small ? nil : nameWidth, maxWidth: .infinity, alignment: .leading)
+            }
+            if outlook.championship == .drivers, size != .small, details.contains(.mark) { TeamMarks(row.plates) }
             column(row.pointsText, widest: widest.points)
                 .fontWeight(.semibold)
             if details.contains(.gap) {

@@ -29,6 +29,7 @@ plan's, not GitHub's.
 | Look, part 3 | The car's sheet comes off as race day gets closer: five stages in every theme | Done |
 | Look, part 4 | A banner for each theme on the app's home screen | Done |
 | Look, part 5 | Drawn country flags beside the race's name | Done |
+| Look, part 7 | A mark for every team, from one rule and a list | Done |
 | The big ones, part 1 | The list of great races of other series, and the rule for who comes first | Done |
 | The big ones, part 2 | They show in the next-session widget and on the watch, with a switch in the settings | Done |
 | The big ones, part 3 | A row in the app, a screen for each big race with the organiser's page, and the whole list | Done |
@@ -54,7 +55,7 @@ The owner's picks, 2026-12-24, in this order:
 - Times are stored in UTC and shown in the device's time zone.
 - Unpublished session times are marked TBC and never guessed.
 - A pull request that changes the look carries a before and an after, and four pictures at most.
-- Design is original: no Formula 1 logos, fonts or artwork, and nothing copied from another app.
+- Design is original. `AGENTS.md` says what may be drawn for a team, a driver, a sponsor or a series.
 
 **Out of scope:** live timing, Live Activities, news, accounts, Android.
 
@@ -172,6 +173,26 @@ From the flags (Look, part 5), 2026-12-23.
   in small. The calendar's other rows have none: a column of flags drew the eye away from the next race.
 - **No flag without its colours,** so none on tinted and clear Home Screens: Italy, France and Belgium look alike there.
 
+From the team marks (Look, part 7), 2026-12-24. Defaults, unless marked as asked for by the owner.
+
+- **Asked for: one rule for every mark,** so that a team is a line in a list and never a drawing. Chosen from three
+  ideas: the code on a small plate in the team's colour, with a pattern at the front. The others were a square with a
+  pattern and no letters, and a code with a coloured line under it.
+- **The letters are black or white,** whichever has more contrast: one of them has at least 4.5:1 on every colour.
+- **Grey means that no colour is known.** A team without a line in the list gets its code from its name and its pattern
+  from its ID, always the same. So a colour always means that somebody looked it up.
+- **Left grey on purpose:** the sources do not agree on Cooper-Climax, Brabham-Repco and BRM. Tobacco sponsors gave most
+  of the colours of Team Lotus from 1970, McLaren from 1974 to 2005, Williams in the 1990s and others.
+- **Asked for:** Alpine stays pink and Mercedes teal, though they are sponsors' colours too.
+- **The sources name a colour in words,** and the shade is ours. Both are lists in Wikipedia that ask for more
+  citations.
+- **A row shows the season's own marks:** the same team can look different in an old season.
+- **Where it stands:** before the name of a constructor, and in place of the name in the small widget and on the watch,
+  which have no room for both. After a driver's name in the widget, in place of the team's name. The small drivers'
+  widget has room only for the front of the plate, without letters.
+- **Not on the Lock Screen or in a complication:** two rows of text fill those.
+- **The tests know every team since 1950,** from Jolpica: only IDs, names and seasons, under Jolpica's licence.
+
 From PR 4, part 2, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
 - **Asked for:** the banner stands for the next race on top of the list, so there is no second countdown.
@@ -255,14 +276,12 @@ From PR 5, 2026-12-24. Defaults, unless marked as asked for by the owner.
   dashes, so the choice is never silently dropped.
 - **"None" is a choice of its own,** because iOS has no way to clear one.
 - **All teams of a driver are shown,** because the API does not say which is the current one.
-- **Team colours are a small bar** with an outline in the colour of the text, so it shows on every theme. Clear and
-  tinted Home Screens and the Lock Screen have one colour for everything, and there it is left out.
+- **Every team has a mark:** see "From the team marks" below.
 - **No pattern under the table,** because text covers the whole widget: only the theme's field.
 - **Made for reading at a glance:** the rows are at body size and share the height, and nothing is under 13 pt at the
   default text size. At that size 4 or 5 rows fit in small and medium, and 11 to 14 in large. Without room for all, the
-  team goes first, then the gap, then the colour, and never the name or the points.
-- **Teams have short codes too,** in the small widget only, because a name does not fit there. They are in this app: the
-  API has none. An unknown team gets its name.
+  gap goes first, then the mark, and never the name or the points.
+- **A place too narrow for a name** has the team's code, which is the one on its mark.
 - **One Lock Screen shape,** the wide one: the leader, and the second or the favourite. The others have no room for a
   table that can be read.
 - **On iOS 26 this widget ignores its settings.** Built with Xcode 27.3 and run on iOS 26.5, a setting that is an

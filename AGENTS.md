@@ -40,6 +40,12 @@ One after the other: two `make` commands at once clash over the project file.
   day you read it. Leave out what you cannot confirm: a wrong date is worse than none. `BigRace` refuses an entry that
   is incomplete or cannot be right, and a test refuses one in the week of a Grand Prix. Never change a race's name
   within its year: a reminder that somebody asked for belongs to that name.
+- Team marks: `team-marks.json` in the package's resources, and `TeamMark` draws them all. Never draw one by hand. A
+  team without a line there gets a grey mark from its ID and name, so a new team needs nothing. To give it a colour, add
+  one line: the API's ID, the first season, the last one if it is over, the code, the pattern, the colour, and the
+  source that names it. When a team changes its name, owner or colours, end its line and add another. Leave the colour
+  out if the sources do not agree, or if it was a tobacco sponsor's. The tests refuse two teams of one season that look
+  alike.
 - `App`, `Widgets`: the iPhone's targets. `Watch`, `WatchWidgets`: the watch app and its complications, which the iPhone
   app carries. `AppTests`: only what the running app alone can tell. A test that can run on the Mac goes in the package,
   also one of the app's property lists: `BuiltAppTests`.
@@ -64,8 +70,14 @@ One after the other: two `make` commands at once clash over the project file.
 - **This repository is public.** Keep out team IDs, signing files, secrets, and anything about a person's computer: its
   name, user, paths or setup. That covers files, commits, screenshots and pull request text.
 - Never write the app's name or an ID in code: read them from `AppIdentity`.
-- All design is original: no Formula 1 logos, fonts or artwork, and nothing copied from another app. Describe features
-  on their own merits, never against another product.
+- **What may be drawn or shown for a team, a driver, a sponsor, the FIA, Formula 1 or another series.** It holds
+  everywhere: in code, in the history of this repository, in screenshots and on store pages.
+  - Not allowed: a logo, crest or emblem, not redrawn or simplified either. A typeface of a team or of a series. A whole
+    livery, or a full colour scheme that people know. A sponsor's design, tobacco least of all. A driver's own number
+    logo.
+  - Fine: names, codes and plain numbers, in the app's own type. One main colour as a small patch. Patterns of our own.
+- All design is original, and nothing is copied from another app. Describe features on their own merits, never against
+  another product.
 - Themes are named for their look. Describe them by their colours and pattern only.
 - No backend, no analytics, and no third-party runtime dependency without a strong reason, recorded in `PLAN.md`.
 - Store times in UTC and show them in the device's time zone. An unpublished time is "TBC", never a guess.

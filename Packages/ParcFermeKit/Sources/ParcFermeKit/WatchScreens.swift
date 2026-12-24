@@ -164,13 +164,20 @@ public struct WatchStandingsRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             row.positionText
                 .frame(minWidth: 20, alignment: .trailing)
-            ViewThatFits(in: .horizontal) {
-                Text(row.name)
-                Text(row.name).font(.footnote)
-                // "AMR" in large text, instead of a long name in small text.
-                Text(row.code)
+            Group {
+                if championship == .constructors, !row.plates.isEmpty {
+                    // There is no room for the name as well.
+                    TeamMarks(row.plates)
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        Text(row.name)
+                        Text(row.name).font(.footnote)
+                        // "VER" in large text, instead of a long name in small text.
+                        Text(row.code)
+                    }
+                    .fontWeight(.semibold)
+                }
             }
-            .fontWeight(.semibold)
             .frame(maxWidth: .infinity, alignment: .leading)
             row.pointsText
                 .layoutPriority(1)
