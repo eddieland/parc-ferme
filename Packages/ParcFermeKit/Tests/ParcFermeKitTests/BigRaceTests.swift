@@ -7,8 +7,8 @@ import Testing
 struct BigRaceTests {
     private static let complete: [String: any Sendable] = [
         "name": "Example 24 Hours", "shortName": "Example", "locality": "Town", "country": "Land",
-        "timeZoneID": "Europe/Paris", "weekday": "Saturday", "start": "2030-05-11T14:00:00Z", "hours": 24,
-        "source": "https://example.com/race", "read": "2030-01-05",
+        "timeZoneID": "Europe/Paris", "weekday": "Saturday", "date": "2030-05-11", "time": "16:00", "hours": 24,
+        "sources": ["https://example.com/race"], "read": "2030-01-05",
     ]
 
     /// The complete entry with other values, or without those that are nil.
@@ -25,9 +25,11 @@ struct BigRaceTests {
         #expect(race.length == .hours(24))
         #expect(race.span == DateInterval(start: date("2030-05-11T14:00:00Z"), duration: 86400))
         #expect(try Self.list(["hours": nil, "aboutHours": 4]).first?.length == .about(hours: 4))
+        #expect(try Self.list(["time": nil]).first?.start == .toBeConfirmed(Day("2030-05-11")!))
     }
 
-    @Test(arguments: complete.keys.sorted())
+    /// Only the time may be missing: then the race has only a day.
+    @Test(arguments: complete.keys.filter { $0 != "time" }.sorted())
     func refusesAnEntryWithSomethingMissing(key: String) {
         #expect(throws: DecodingError.self) { try Self.list([key: nil]) }
     }
@@ -40,21 +42,23 @@ struct BigRaceTests {
 
     /// Each is one slip in an entry that is right otherwise.
     private static let slips: [(String, [String: (any Sendable)?])] = [
-        ("a day that does not exist", ["start": "2030-02-30"]),
-        ("a month that does not exist", ["start": "2030-13-11T14:00:00Z"]),
-        ("the wrong day", ["start": "2030-05-12T14:00:00Z"]),
-        ("the wrong year", ["start": "2031-05-11T14:00:00Z"]),
-        ("a time without its zone", ["start": "2030-05-11T14:00:00"]),
-        ("a day that is Saturday in GMT, but not there", ["start": "2030-05-11T23:00:00Z"]),
+        ("a day that does not exist", ["date": "2030-02-30"]),
+        ("a month that does not exist", ["date": "2030-13-11"]),
+        ("the wrong day", ["date": "2030-05-12"]),
+        ("the wrong year", ["date": "2031-05-11"]),
+        ("a time that does not exist", ["time": "24:30"]),
+        ("a time in another form", ["time": "4:00 PM"]),
+        ("a time that is skipped there", ["date": "2030-03-31", "weekday": "Sunday", "time": "02:30"]),
         ("an unknown time zone", ["timeZoneID": "Europe/Nowhere"]),
         ("no hours", ["hours": 0]),
         ("too many hours", ["hours": 240]),
         ("two lengths", ["aboutHours": 24]),
-        ("a last day before the first", ["hours": nil, "start": "2030-05-11", "lastDay": "2030-05-10"]),
-        ("a last day in another month", ["hours": nil, "start": "2030-05-11", "lastDay": "2030-06-14"]),
+        ("a last day before the first", ["hours": nil, "time": nil, "lastDay": "2030-05-10"]),
+        ("a last day in another month", ["hours": nil, "time": nil, "lastDay": "2030-06-14"]),
         ("several days with one time", ["hours": nil, "lastDay": "2030-05-14"]),
-        ("a page that is not secure", ["source": "http://example.com/race"]),
-        ("no page", ["source": "example.com/race"]),
+        ("a page that is not secure", ["sources": ["http://example.com/race"]]),
+        ("no page", ["sources": [String]()]),
+        ("half an address", ["sources": ["https://example.com/race", "example.com"]]),
         ("read after the race", ["read": "2030-05-12"]),
         ("read long before", ["read": "2028-05-12"]),
     ]

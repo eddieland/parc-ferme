@@ -34,6 +34,15 @@ public struct Day: Hashable, Comparable, Sendable {
         return date
     }
 
+    /// The moment at which the clocks there show this time, such as `13:40`. Nil if they never do on this day.
+    func date(at time: String, in timeZone: TimeZone) -> Date? {
+        guard let match = time.wholeMatch(of: /(\d{2}):(\d{2})/), let hour = Int(match.1), let minute = Int(match.2)
+        else { return nil }
+        let parts = DateComponents(
+            calendar: .gregorian(in: timeZone), year: year, month: month, day: day, hour: hour, minute: minute)
+        return parts.isValidDate ? parts.date : nil
+    }
+
     public func start(in timeZone: TimeZone) -> Date {
         Calendar.gregorian(in: timeZone).startOfDay(for: noon(in: timeZone))
     }

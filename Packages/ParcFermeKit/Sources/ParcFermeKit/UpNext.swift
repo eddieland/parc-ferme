@@ -59,7 +59,7 @@ public struct BigRaceOutlook: Outlook {
 /// What the app, the widgets and the watch count down to at one moment: the next session, or in a week without a Grand
 /// Prix a big race that comes before it.
 public struct UpNext: Outlook {
-    /// The Grand Prix. It is always there: beside a big race it takes a small second line.
+    /// The Grand Prix, or that the season is over. Beside a big race it takes a small second line.
     public let session: SessionOutlook
     /// Nil when the Grand Prix comes first.
     public let bigRace: BigRaceOutlook?
@@ -92,14 +92,14 @@ extension KnownSeasons {
     func upNext(at now: Date, bigRaces: [BigRace], in timeZone: TimeZone) -> UpNext {
         let weeks = grandPrixWeeks(in: timeZone)
 
-        // The one that leads at a moment. In the week of a Grand Prix there is none, and one that is only run in such
-        // a week never leads, or the countdown to it would stop short.
+        // The one that leads at a moment. In the week of a Grand Prix there is none, also when a race is still running
+        // as that week begins. One that only starts in such a week never leads: the countdown to it would stop short.
         func leader(at moment: Date) -> BigRace? {
             guard !weeks.contains(where: { $0.start <= moment && moment < $0.end }) else { return nil }
             let next = weeks.map(\.start).filter { $0 > moment }.min() ?? .distantFuture
-            // The first to start is also the one under way, if there is one.
-            return bigRaces.filter { moment < $0.span.end && $0.span.start < next }
-                .min { $0.span.start < $1.span.start }
+            let left = bigRaces.filter { moment < $0.span.end && $0.span.start < next }
+                .sorted { $0.span.start < $1.span.start }
+            return left.first { $0.hasKnownStart && $0.span.start <= moment } ?? left.first
         }
 
         let race = leader(at: now)
@@ -116,14 +116,18 @@ extension KnownSeasons {
     /// The weeks of the Grands Prix that are not cancelled: from Monday until the end of the last day, for the viewer.
     private func grandPrixWeeks(in timeZone: TimeZone) -> [DateInterval] {
         seasons.flatMap(\.races).filter { $0.status != .cancelled }.compactMap { race in
-            guard let days = race.days(in: timeZone) else { return nil }
+            guard let days = race.days(in: timeZone), let venueDays = race.days(in: race.timeZone ?? .gmt) else {
+                return nil
+            }
             // A race can go on after midnight, and without a time its day can end later at the venue.
             let ends = race.sessions.map { session in
                 session.time.start.map { $0 + session.kind.usualLength }
                     ?? session.time.day(in: timeZone).end(in: race.timeZone ?? Race.lastTimeZone)
             }
             let end = days.upperBound.end(in: timeZone)
-            return DateInterval(start: days.lowerBound.monday.start(in: timeZone), end: ends.reduce(end, max))
+            // Of the venue's week, if its Sunday is already Monday for the viewer.
+            let monday = min(days.lowerBound, venueDays.lowerBound).monday
+            return DateInterval(start: monday.start(in: timeZone), end: ends.reduce(end, max))
         }
     }
 }

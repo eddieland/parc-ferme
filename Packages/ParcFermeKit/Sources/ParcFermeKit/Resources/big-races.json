@@ -7,9 +7,12 @@
       "country": "United States",
       "timeZoneID": "America/New_York",
       "weekday": "Saturday",
-      "start": "2027-01-30T18:40:00Z",
+      "date": "2027-01-30",
+      "time": "13:40",
       "hours": 24,
-      "source": "https://www.imsa.com/events/2027-rolex-24-at-daytona/",
+      "sources": [
+        "https://www.imsa.com/events/2027-rolex-24-at-daytona/"
+      ],
       "read": "2026-12-24"
     },
     {
@@ -19,9 +22,11 @@
       "country": "Australia",
       "timeZoneID": "Australia/Sydney",
       "weekday": "Sunday",
-      "start": "2027-02-14",
+      "date": "2027-02-14",
       "hours": 12,
-      "source": "https://www.bathurst12hour.com.au/news/heart-of-racing-confirms-return-driving-trio-for-2027-12-hour",
+      "sources": [
+        "https://www.bathurst12hour.com.au/news/heart-of-racing-confirms-return-driving-trio-for-2027-12-hour"
+      ],
       "read": "2026-12-24"
     },
     {
@@ -31,9 +36,11 @@
       "country": "United States",
       "timeZoneID": "America/New_York",
       "weekday": "Sunday",
-      "start": "2027-02-21",
+      "date": "2027-02-21",
       "aboutHours": 4,
-      "source": "https://www.daytonainternationalspeedway.com/events/daytona-500/",
+      "sources": [
+        "https://www.daytonainternationalspeedway.com/events/daytona-500/"
+      ],
       "read": "2026-12-24"
     },
     {
@@ -43,9 +50,11 @@
       "country": "Bahrain",
       "timeZoneID": "Asia/Bahrain",
       "weekday": "Wednesday",
-      "start": "2027-02-24",
+      "date": "2027-02-24",
       "lastDay": "2027-02-27",
-      "source": "https://www.formula1.com/en/racing/2027",
+      "sources": [
+        "https://www.formula1.com/en/racing/2027"
+      ],
       "read": "2026-12-24"
     },
     {
@@ -55,9 +64,12 @@
       "country": "Germany",
       "timeZoneID": "Europe/Berlin",
       "weekday": "Saturday",
-      "start": "2027-05-29T13:00:00Z",
+      "date": "2027-05-29",
+      "time": "15:00",
       "hours": 24,
-      "source": "https://www.24h-media.de/media-downloads/meldungen/5499-6b1ffd395994b.pdf",
+      "sources": [
+        "https://www.24h-media.de/media-downloads/meldungen/5499-6b1ffd395994b.pdf"
+      ],
       "read": "2026-12-24"
     },
     {
@@ -67,9 +79,11 @@
       "country": "United States",
       "timeZoneID": "America/Indiana/Indianapolis",
       "weekday": "Sunday",
-      "start": "2027-05-30",
+      "date": "2027-05-30",
       "aboutHours": 4,
-      "source": "https://www.indianapolismotorspeedway.com/events/indy500/event-info/schedule/sunday-may-30-indianapolis-500-2027",
+      "sources": [
+        "https://www.indianapolismotorspeedway.com/events/indy500/event-info/schedule/sunday-may-30-indianapolis-500-2027"
+      ],
       "read": "2026-12-24"
     },
     {
@@ -79,9 +93,12 @@
       "country": "France",
       "timeZoneID": "Europe/Paris",
       "weekday": "Saturday",
-      "start": "2027-06-12T14:00:00Z",
+      "date": "2027-06-12",
+      "time": "16:00",
       "hours": 24,
-      "source": "https://www.24h-lemans.com/en/schedule",
+      "sources": [
+        "https://www.24h-lemans.com/en/schedule"
+      ],
       "read": "2026-12-24"
     },
     {
@@ -91,9 +108,12 @@
       "country": "Belgium",
       "timeZoneID": "Europe/Brussels",
       "weekday": "Saturday",
-      "start": "2027-06-26",
+      "date": "2027-06-26",
       "hours": 24,
-      "source": "https://www.gt-world-challenge-europe.com/event/258/crowdstrike-24-hours-of-spa",
+      "sources": [
+        "https://www.gt-world-challenge-europe.com/event/258/crowdstrike-24-hours-of-spa",
+        "https://www.gt4europeanseries.com/news/608/back-to-barcelona-imola-returns-2027-calendar-highlights"
+      ],
       "read": "2026-12-24"
     },
     {
@@ -103,9 +123,11 @@
       "country": "United States",
       "timeZoneID": "America/New_York",
       "weekday": "Saturday",
-      "start": "2027-08-14",
+      "date": "2027-08-14",
       "aboutHours": 3,
-      "source": "https://www.bristolmotorspeedway.com/events/bass-pro-shops-night-race/",
+      "sources": [
+        "https://www.bristolmotorspeedway.com/events/bass-pro-shops-night-race/"
+      ],
       "read": "2026-12-24"
     }
   ]

@@ -127,6 +127,28 @@ struct UpNextTests {
             ])
     }
 
+    /// Also when the other one has only a day, which began before.
+    @Test func oneThatIsSurelyRunningComesFirst() {
+        let quiet = BigRace.sample("Quiet", start: "2030-05-11", length: .about(hours: 4))
+        let seasons = seasons(Self.spring)
+        #expect(
+            seasons.upNext(at: date("2030-05-11T13:59:00Z"), bigRaces: [quiet, Self.long], in: .gmt).bigRace?.race
+                == quiet)
+        #expect(
+            seasons.upNext(at: date("2030-05-11T14:00:00Z"), bigRaces: [quiet, Self.long], in: .gmt).bigRace?.race
+                == Self.long)
+    }
+
+    /// Sunday evening at the venue is Monday morning in Auckland, and the week before it is still that of the race.
+    @Test func aRaceOnMondayMorningKeepsTheWeekBefore() {
+        let night = Race.sample(
+            "Night Grand Prix", circuit: "night", zone: "America/New_York", times: [.race: "2030-05-26T20:00:00Z"])
+        let race = BigRace.sample("Hidden", start: "2030-05-25", length: .about(hours: 4))
+        let outlook = seasons(Self.spring, night)
+            .upNext(at: date("2030-05-25T00:00:00Z"), bigRaces: [race], in: zone("Pacific/Auckland"))
+        #expect(outlook.bigRace == nil)
+    }
+
     /// And without big races, it is the next session and nothing else.
     @Test func isSilentWhenTheListHasRunOut() {
         let seasons = seasons(Self.spring, Self.summer)
@@ -157,6 +179,6 @@ extension BigRace {
         BigRace(
             name: name, shortName: name, locality: "Town", country: "Land", timeZone: zone(id),
             start: Day(start).map(SessionTime.toBeConfirmed) ?? .at(date(start)), length: length,
-            source: URL(string: "https://example.com")!, read: Day("2030-01-01")!)
+            sources: [URL(string: "https://example.com")!], read: Day("2030-01-01")!)
     }
 }
