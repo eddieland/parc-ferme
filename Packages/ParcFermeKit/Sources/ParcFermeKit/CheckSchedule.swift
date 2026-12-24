@@ -7,24 +7,41 @@ import Foundation
 struct CheckSchedule {
     /// While no session is near.
     static let usualWait: TimeInterval = 24 * 3600
-    /// From how long before a session on, and how often then.
-    private static let steps: [(window: TimeInterval, wait: TimeInterval)] = [
-        (7 * 24 * 3600, 6 * 3600), (24 * 3600, 3600), (3 * 3600, 1800),
-    ]
-    /// How long after its start a session still counts: a late start is often published only then.
-    private static let lateness: TimeInterval = 3600
-    /// The longest and the shortest wait after a failure.
-    private static let failureWaits: ClosedRange<TimeInterval> = 15 * 60...6 * 3600
+    /// The longest wait after a failure. Near a session it must not hold up the next try for hours.
+    private static let longestFailureWait: TimeInterval = 6 * 3600
+    private static let day: TimeInterval = 24 * 3600
 
-    /// Of every session that can still be run. One without a time counts from the beginning of its day.
-    let starts: [Date]
+    /// When a session starts, as far as it is known.
+    struct Start {
+        let earliest: Date
+        let latest: Date
+    }
+
+    /// How often to ask from so long before a start until so long after it.
+    private struct Step {
+        let before: TimeInterval
+        let after: TimeInterval
+        let wait: TimeInterval
+    }
+
+    private static let steps = [
+        Step(before: 7 * day, after: 0, wait: 6 * 3600),
+        // Also after it: a race that could not be run is put off to the next morning.
+        Step(before: day, after: day, wait: 3600),
+    ]
+    /// A late start is often published only when the session should have begun.
+    private static let lastStep = Step(before: 3 * 3600, after: 3600, wait: 1800)
+
+    /// Of every session of the seasons that are known.
+    let starts: [Start]
 
     /// When to ask again after an answer at this moment.
     func next(after last: Date) -> Date {
         let checks = starts.flatMap { start in
-            Self.steps.compactMap { step in
-                let check = max(last + step.wait, start - step.window)
-                return check < start + Self.lateness ? check : nil
+            // Without a time the last hours before the start are not known.
+            (Self.steps + (start.earliest == start.latest ? [Self.lastStep] : [])).compactMap { step in
+                let check = max(last + step.wait, start.earliest - step.before)
+                return check <= start.latest + step.after ? check : nil
             }
         }
         return min(checks.min() ?? .distantFuture, last + Self.usualWait)
@@ -32,21 +49,30 @@ struct CheckSchedule {
 
     func wait(at now: Date) -> TimeInterval { next(after: now).timeIntervalSince(now) }
 
-    /// How long to wait after a failure. Near a session it must not hold up the next try for hours.
-    func failureWait(at now: Date) -> TimeInterval {
-        min(max(wait(at: now), Self.failureWaits.lowerBound), Self.failureWaits.upperBound)
-    }
+    func failureWait(at now: Date) -> TimeInterval { min(wait(at: now), Self.longestFailureWait) }
 
-    /// Whether a session starts within a day.
-    func isNear(at now: Date) -> Bool { wait(at: now) <= 3600 }
+    /// Whether a session starts within a day, or should have started in the last one.
+    func isNear(at now: Date) -> Bool {
+        starts.contains { $0.earliest - Self.day <= now && now <= $0.latest + Self.day }
+    }
+}
+
+extension Race {
+    /// When each session starts: at a moment, or at some time of its day at the venue.
+    var starts: [CheckSchedule.Start] {
+        sessions.map { session in
+            switch session.time {
+            case .at(let start): .init(earliest: start, latest: start)
+            case .toBeConfirmed(let day):
+                .init(earliest: day.start(in: timeZone ?? .gmt), latest: day.end(in: timeZone ?? Self.lastTimeZone))
+            }
+        }
+    }
 }
 
 extension SeasonStore {
     /// Also by the races that are cancelled: the source can be wrong, or change its mind.
     func checkSchedule(around now: Date) -> CheckSchedule {
-        CheckSchedule(
-            starts: seasons(around: now).seasons.flatMap(\.races).flatMap(\.sessions).map { session in
-                session.time.start ?? session.time.day(in: .gmt).start(in: .gmt)
-            })
+        CheckSchedule(starts: seasons(around: now).seasons.flatMap(\.races).flatMap(\.starts))
     }
 }

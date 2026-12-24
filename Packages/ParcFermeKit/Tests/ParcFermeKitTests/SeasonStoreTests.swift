@@ -118,8 +118,11 @@ struct SeasonStoreTests {
         let device = Device("2030-09-08T12:00:00Z", published: published)
         #expect(device.store.yearToFetch(at: device.now) == 2030)
 
-        // The last race has started: the season stays on screen, and the app looks for the next one.
+        // The last race has started, but may be late. A day after it, the season stays on screen, and the app looks for
+        // the next one.
         device.now = date("2030-09-08T13:00:00Z")
+        #expect(device.store.yearToFetch(at: device.now) == 2030)
+        device.now += 24 * hour
         device.serve(2030, [spring, summer, autumn])
         #expect(await device.updater.refresh() == false)
         #expect(device.server.requests.last?.url?.path().contains("/2031/") == true)

@@ -122,6 +122,10 @@ public struct SeasonStore: Sendable {
     struct Attempt: Codable, Equatable {
         let date: Date
         var wait: TimeInterval
+        /// Nil after a failure, while the request is under way, and in a file of an older version.
+        var outcome: Outcome?
+
+        enum Outcome: String, Codable { case answerSaved }
 
         /// A date well in the future means that the device's clock was wrong then or is wrong now, so it does not
         /// count.
@@ -161,9 +165,7 @@ public struct SeasonStore: Sendable {
     ) -> Bool {
         withLock {
             var last = lastAttempt(for: subject)
-            if subject == .calendar, let note = last, note.date == record(year: yearToFetch(at: note.date))?.fetchedAt {
-                last = Attempt(date: note.date, wait: min(note.wait, soonest))
-            }
+            if let note = last, note.outcome == .answerSaved { last?.wait = min(note.wait, soonest) }
             let notes = [last, lastRefusal].compactMap(\.self)
             guard notes.allSatisfy({ $0.allowsAnother(at: attempt.date) }) else { return false }
             // If it cannot be noted, nothing would limit the requests, so there are none.
@@ -197,7 +199,9 @@ public struct SeasonStore: Sendable {
     /// the time while the device is offline.
     public func nextFetch(after now: Date) -> Date {
         let soonest = now + checkSchedule(around: now).failureWait(at: now)
-        return lastAttempt.map { max($0.date + $0.wait, soonest) } ?? soonest
+        // A note that a wrong clock has left in the future does not count.
+        guard let last = lastAttempt, !last.allowsAnother(at: now) else { return soonest }
+        return max(last.date + last.wait, soonest)
     }
 
     private func url(_ name: String) -> URL { folder.appending(path: "\(name).json") }
@@ -229,7 +233,12 @@ struct KnownSeasons {
 
     func yearToFetch(at now: Date) -> Int {
         let year = Day(now, in: .gmt).year
-        return withSessionsLeft(at: now)?.year ?? (season(year: year) == nil ? year : year + 1)
+        // A season goes on until a day after its last session, which can start late or be put off. A cancelled one
+        // counts too: it can be held after all.
+        let running = seasons.first { season in
+            season.year <= year + 1 && season.races.flatMap(\.starts).contains { $0.latest + 86400 > now }
+        }
+        return running?.year ?? (season(year: year) == nil ? year : year + 1)
     }
 
     func season(year: Int) -> Season? { seasons.first { $0.year == year } }

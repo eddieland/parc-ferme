@@ -121,7 +121,7 @@ struct StartHistoryTests {
         // But one that was taken back and comes again is.
         await serve([spring(nil), autumn], on: device)
         await serve([spring("2030-03-10T15:00:00Z"), autumn], on: device)
-        #expect(moves(device).map(\.from) == [.at(date("2030-03-10T12:00:00Z")), .timeUnknown])
+        #expect(moves(device).map(\.from) == [.at(date("2030-03-10T12:00:00Z")), .timeUnknown(Day("2030-03-10")!)])
     }
 
     @Test func followsARaceToItsNewName() async throws {
@@ -146,6 +146,62 @@ struct StartHistoryTests {
         #expect(moves(late).map(\.session) == [try reference(.race, on: late)])
     }
 
+    /// It can come in steps: first the races alone, then the weekends, and a race that was missing.
+    @Test func aListThatGrowsIsNoCrowdOfMoves() async {
+        let device = Device("2030-01-10T08:00:00Z", published: published)
+        device.serve(2030, [Race.sample("Spring Grand Prix", circuit: "spring", times: [.race: "2030-03-10"])])
+        #expect(await device.updater.refresh())
+        let other = Race.sample("Autumn Grand Prix", circuit: "autumn", times: [.race: "2030-09-08T15:00:00Z"])
+        await serve([spring("2030-03-10T15:00:00Z", qualifying: "2030-03-09T16:00:00Z"), other], on: device)
+        #expect(moves(device).isEmpty)
+    }
+
+    @Test func aSecondRaceAtACircuitIsNoMove() async {
+        let device = await device()
+        let night = Race.sample(
+            "Night Grand Prix", circuit: "spring",
+            times: [.qualifying: "2030-03-16T18:00:00Z", .race: "2030-03-17T18:00:00Z"])
+        await serve([spring(), night, autumn], on: device)
+        #expect(moves(device).isEmpty)
+    }
+
+    /// The time in the app is older than the one that the API takes back.
+    @Test func aTimeThatIsTakenBackIsUnknown() async throws {
+        let device = await device()
+        await serve([spring("2030-03-10T15:00:00Z"), autumn], on: device, after: 6 * hour)
+        await serve([spring(nil), autumn], on: device, after: 6 * hour)
+        let race = try reference(.race, on: device)
+        for _ in 0..<2 {
+            #expect(device.store.season(year: 2030)?.startState(of: race) == .timeUnknown(Day("2030-03-10")!))
+            #expect(moves(device).last?.from == .at(date("2030-03-10T15:00:00Z")))
+            await serve([spring(nil), autumn], on: device, after: 6 * hour)
+        }
+        // Nor does the rest of the weekend come back from the calendar in the app.
+        let raceOnly = Race.sample("Spring Grand Prix", circuit: "spring", times: [.race: "2030-03-10"])
+        await serve([raceOnly, autumn], on: device, after: 6 * hour)
+        await serve([raceOnly, autumn], on: device, after: 6 * hour)
+        #expect(device.store.season(year: 2030)?.startState(of: try reference(.qualifying, on: device)) == .dropped)
+    }
+
+    @Test func anotherDayIsAMoveAlsoWithoutATime() async {
+        let device = await device("2030-03-04T08:00:00Z", [spring(nil), autumn], knowsTimes: false)
+        let monday = Race.sample(
+            "Spring Grand Prix", circuit: "spring", times: [.qualifying: "2030-03-09T14:00:00Z", .race: "2030-03-11"])
+        await serve([monday, autumn], on: device)
+        #expect(moves(device).map(\.from) == [.timeUnknown(Day("2030-03-10")!)])
+    }
+
+    /// The list of cancelled races can leave one out for a moment. Only the calendar itself brings a race back.
+    @Test func anUnsteadyFlagIsOneMove() async {
+        let device = await device()
+        await serve([autumn], cancelled: [spring()], on: device)
+        let first = moves(device)
+        #expect(first.count == 2)
+        await serve([autumn], on: device, after: 12 * hour)
+        await serve([autumn], cancelled: [spring()], on: device, after: 6 * hour)
+        #expect(moves(device) == first)
+    }
+
     @Test func withoutANetworkNothingIsNoted() async {
         let device = await device()
         let record = device.store.record(year: 2030)
@@ -164,6 +220,11 @@ struct StartHistoryTests {
         let old = try #require(String(bytes: JSONSerialization.data(withJSONObject: file), encoding: .utf8))
         try device.write(old, to: "season-2030.json")
         #expect(device.store.season(year: 2030)?.source == .api(device.now))
+        // Nor does a move that this version cannot read.
+        file["moves"] = [["from": "elsewhere"]]
+        let newer = try #require(String(bytes: JSONSerialization.data(withJSONObject: file), encoding: .utf8))
+        try device.write(newer, to: "season-2030.json")
+        #expect(device.store.season(year: 2030)?.source == .api(device.now))
         await serve([spring("2030-03-10T11:00:00Z"), autumn], on: device)
         #expect(moves(device).count == 1)
     }
@@ -179,6 +240,6 @@ struct StartHistoryTests {
         #expect(StartMove.isNear(near, past, at: now))
         #expect(!StartMove.isNear(far, far, at: now))
         #expect(!StartMove.isNear(past, .cancelled, at: now))
-        #expect(!StartMove.isNear(.timeUnknown, nil, at: now))
+        #expect(!StartMove.isNear(.dropped, nil, at: now))
     }
 }

@@ -8,6 +8,8 @@ public actor SeasonUpdater {
     static let failureWait: TimeInterval = 6 * 3600
     /// After a refusal that does not say how long to wait.
     static let refusalWait: TimeInterval = 3600
+    /// While the same races are missing from the calendar, before asking again which ones are cancelled.
+    static let cancellationsWait: TimeInterval = 12 * 3600
     /// When someone opens the app within a day of a session, an answer older than this is asked for again.
     static let openingWait: TimeInterval = 10 * 60
     /// While the result of a race or a Sprint is not there yet: on the first day, and after that.
@@ -64,18 +66,18 @@ public actor SeasonUpdater {
             case .calendar: await fetchCalendar(at: start)
             case .standings: await fetchStandings(at: start)
             }
-        store.finishAttempt(SeasonStore.Attempt(date: start, wait: wait), for: subject)
+        store.finishAttempt(
+            SeasonStore.Attempt(date: start, wait: wait, outcome: hasNews ? .answerSaved : nil), for: subject)
         return hasNews
     }
 
-    /// How long to leave the API alone after this error. If the server says how long, that is noted for every subject.
+    /// How long to leave the API alone after this error. A refusal is noted for every subject.
     private func wait(after error: any Error, at now: Date, usually usual: TimeInterval) -> TimeInterval {
         if let error = error as? URLError {
             return Self.neverLeftTheDevice.contains(error.code) ? 0 : Self.noAnswerWait
         }
-        if error.retryAfter > 0 { store.noteRefusal(SeasonStore.Attempt(date: now, wait: error.retryAfter)) }
-        if case .refused(429, nil) = error as? JolpicaClient.Failure { return max(usual, Self.refusalWait) }
-        return max(usual, error.retryAfter)
+        if error.refusalWait > 0 { store.noteRefusal(SeasonStore.Attempt(date: now, wait: error.refusalWait)) }
+        return max(usual, error.refusalWait)
     }
 
     /// Returns whether there is news, and how long to leave the API alone now.
@@ -137,16 +139,16 @@ public actor SeasonUpdater {
         }
 
         // By the new times.
-        let schedule = store.checkSchedule(around: now)
-        var wait = schedule.wait(at: now)
-        if var record, isMissingAnUpcomingRace(year: year, at: now) {
+        var wait = store.checkSchedule(around: now).wait(at: now)
+        if var record, asksForCancellations(record, since: before, at: now) {
             // Without this answer the race is only "not confirmed", which can wait until the next time.
             do {
                 record.cancelled = try await client.cancelledRaces(year: year, now: now)
+                record.askedForCancellations = now
                 record.noteMoves(since: before, old, published: store.publishedRaces(year: year))
                 _ = store.save(record, from: now)
             } catch {
-                if error.retryAfter > 0 { wait = max(wait, self.wait(after: error, at: now, usually: failureWait)) }
+                if error.refusalWait > 0 { wait = max(wait, self.wait(after: error, at: now, usually: 0)) }
             }
         }
         return (record != nil, wait)
@@ -156,19 +158,33 @@ public actor SeasonUpdater {
         .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff,
     ]
 
-    /// Whether a race that is still to come is in an older list or the published calendar, but not in the latest list.
-    private func isMissingAnUpcomingRace(year: Int, at now: Date) -> Bool {
-        store.season(year: year)?.races.contains { $0.status != .scheduled && $0.nextSession(after: now) != nil }
-            ?? false
+    /// Whether to ask which races are cancelled: when a race that is still to come goes missing from the latest list,
+    /// every time while that leaves a near one unconfirmed, and otherwise twice a day.
+    private func asksForCancellations(_ record: SeasonRecord, since before: Season?, at now: Date) -> Bool {
+        func missing(_ season: Season?) -> [Race] {
+            (season?.races ?? []).filter { $0.status != .scheduled && $0.nextSession(after: now) != nil }
+        }
+        let races = missing(store.season(year: record.year))
+        guard !races.isEmpty else { return false }
+        guard let last = record.askedForCancellations, now.timeIntervalSince(last) < Self.cancellationsWait else {
+            return true
+        }
+        let isNew = !Set(races.map(\.id)).isSubset(of: missing(before).map(\.id))
+        return isNew
+            || races.contains { race in
+                race.status == .notConfirmed
+                    && race.starts.contains { now < $0.latest && $0.earliest < now + StartMove.nearTime }
+            }
     }
 }
 
 extension Error {
-    fileprivate var retryAfter: TimeInterval {
-        if case .refused(_, let wait?) = self as? JolpicaClient.Failure {
-            min(wait, SeasonUpdater.longestWait)
-        } else {
-            0
+    /// How long the server wants to be left alone, or 0 if it did not refuse.
+    fileprivate var refusalWait: TimeInterval {
+        switch self as? JolpicaClient.Failure {
+        case .refused(_, let wait?): min(wait, SeasonUpdater.longestWait)
+        case .refused(429, nil): SeasonUpdater.refusalWait
+        default: 0
         }
     }
 }

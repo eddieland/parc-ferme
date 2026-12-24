@@ -3,13 +3,34 @@ import Foundation
 /// What the calendar says about the start of one session.
 enum StartState: Hashable, Codable, Sendable {
     case at(Date)
-    case timeUnknown
+    /// Only the day is known, as it is at the venue.
+    case timeUnknown(Day)
     /// No longer part of the weekend, although the race is.
     case dropped
     case cancelled
 
     var date: Date? {
         if case .at(let date) = self { date } else { nil }
+    }
+
+    /// About when that is, or nil if it is never.
+    fileprivate var moment: Date? {
+        switch self {
+        case .at(let date): date
+        case .timeUnknown(let day): day.noon(in: .gmt)
+        case .dropped, .cancelled: nil
+        }
+    }
+
+    init(of kind: SessionKind, in race: Race) {
+        let time = race.sessions.first { $0.kind == kind }?.time
+        self =
+            switch (race.status, time) {
+            case (.cancelled, _): .cancelled
+            case (_, .at(let date)): .at(date)
+            case (_, .toBeConfirmed(let day)): .timeUnknown(day)
+            case (_, nil): .dropped
+            }
     }
 }
 
@@ -31,7 +52,7 @@ struct StartMove: Hashable, Codable, Sendable {
 
     /// Whether one of these times is still to come, and one is in the next seven days.
     static func isNear(_ states: StartState?..., at now: Date) -> Bool {
-        let dates = states.compactMap { $0?.date }
+        let dates = states.compactMap { $0?.moment }
         guard let first = dates.min(), let last = dates.max() else { return false }
         return last > now && first < now + nearTime
     }
@@ -40,32 +61,39 @@ struct StartMove: Hashable, Codable, Sendable {
 extension Season {
     /// What this season says about a session, or nil if it does not know the race.
     func startState(of session: SessionReference) -> StartState? {
-        guard let race = race(of: session) else { return nil }
-        if race.status == .cancelled { return .cancelled }
-        guard let session = race.sessions.first(where: { $0.kind == session.kind }) else { return .dropped }
-        return session.time.start.map(StartState.at) ?? .timeUnknown
+        race(of: session).map { StartState(of: session.kind, in: $0) }
     }
 
-    /// What is different in a newer calendar, noticed at this moment.
-    ///
-    /// The first time that is published for a session is not a move, unless one of the known moves took one away.
+    /// What is different in a newer calendar, noticed at this moment. `known` are the moves so far.
     func moves(to new: Season, after known: [StartMove], at now: Date) -> [StartMove] {
-        // Also the sessions that only the newer one has: they can be back after they were dropped.
-        let sessions = (races.map { ($0, self) } + new.races.map { ($0, new) }).flatMap { race, season in
-            race.sessions.compactMap { new.current(season.reference(to: $0.kind, of: race)) }
-        }
-        var seen: Set<SessionReference> = []
-        return sessions.filter { seen.insert($0).inserted }.compactMap { session in
-            guard let old = startState(of: session), let current = new.startState(of: session), old != current else {
-                return nil
+        // One to one, because two races can be run at one circuit.
+        Race.matches(of: races, in: new.races).sorted { $0.value < $1.value }.flatMap { index, newIndex in
+            let (old, race) = (races[index], new.races[newIndex])
+            // Also the sessions that only the newer one has: they can be back after they were dropped.
+            let kinds = SessionKind.allCases.filter { kind in
+                (old.sessions + race.sessions).contains { $0.kind == kind }
             }
-            let isMove =
-                switch (old, current) {
-                case (.at, _), (.cancelled, .at): true
-                case (.timeUnknown, .at), (.dropped, .at): known.contains { $0.session == session }
-                default: false
-                }
-            return isMove ? StartMove(session: session, from: old, noticed: now) : nil
+            return kinds.compactMap { kind in
+                let from = StartState(of: kind, in: old)
+                let session = new.reference(to: kind, of: race)
+                let last = known.last { $0.session == session }
+                return Self.isMove(from, to: StartState(of: kind, in: race), in: race, after: last)
+                    ? StartMove(session: session, from: from, noticed: now) : nil
+            }
+        }
+    }
+
+    private static func isMove(_ old: StartState, to new: StartState, in race: Race, after last: StartMove?) -> Bool {
+        guard old != new else { return false }
+        return switch (old, new) {
+        // Held after all, but only if it is in the list again: the flag alone can come and go.
+        case (.cancelled, _): race.status == .scheduled
+        case (_, .cancelled): last?.from != old
+        // The first time that is published is not a move, unless it is on another day or there was one before.
+        case (.timeUnknown(let day), .at(let date)):
+            last != nil || ![race.timeZone ?? .gmt, .gmt].contains { Day(date, in: $0) == day }
+        case (.dropped, _): last != nil
+        default: true
         }
     }
 }
@@ -73,8 +101,8 @@ extension Season {
 extension SeasonRecord {
     /// Adds what has changed since the season that was shown before this record, and forgets what is no news any more.
     ///
-    /// The first list from the API takes the place of the calendar in the app. Whatever is different then has not
-    /// moved: two sources disagree. Only in the next seven days does it count, because someone may rely on it.
+    /// The API's list takes the place of the calendar in the app, at once or in steps. Whatever is different then has
+    /// not moved: two sources disagree. Only in the next seven days does it count, because someone may rely on it.
     ///
     /// - Parameters:
     ///   - before: the season as it was shown, without the person's own choices.
@@ -87,11 +115,18 @@ extension SeasonRecord {
             move.session = season.current(move.session) ?? move.session
             return move
         }
+        // What the API itself said until now.
+        let said = Season(year: year, races: (old?.races ?? []) + (old?.dropped ?? []), source: .api(fetchedAt))
         let new = before?.moves(to: season, after: known, at: fetchedAt) ?? []
         moves =
             known
             + new.filter { move in
-                old != nil || StartMove.isNear(move.from, season.startState(of: move.session), at: fetchedAt)
+                switch move.from {
+                case .cancelled, .dropped: return true
+                case .at, .timeUnknown:
+                    return said.startState(of: move.session) == move.from
+                        || StartMove.isNear(move.from, season.startState(of: move.session), at: fetchedAt)
+                }
             }
     }
 }
