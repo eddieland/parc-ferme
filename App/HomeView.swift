@@ -77,6 +77,7 @@ extension SeasonUpdater {
 }
 
 private struct SeasonList: View {
+    @Environment(ThemeModel.self) private var themes
     let season: Season
     let now: Date
     let showsWidgetHint: Bool
@@ -97,6 +98,9 @@ private struct SeasonList: View {
 
     private var content: some View {
         List {
+            ThemeBanner(theme: themes.theme, season: season, now: now)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             AlarmSection()
             Section {
                 ForEach(season.races) { race in
