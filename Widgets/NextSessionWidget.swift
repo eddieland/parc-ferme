@@ -5,7 +5,8 @@ import WidgetKit
 struct NextSessionWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(
-            kind: SessionOutlook.widgetKind, provider: OutlookProvider(outlooks: SeasonStore.shared.outlooks)
+            kind: SessionOutlook.widgetKind,
+            provider: OutlookProvider(limit: 30) { SeasonStore.shared.upNexts(from: $0, in: $1, limit: $2) }
         ) { entry in
             NextSessionView(entry: entry)
         }
@@ -18,7 +19,7 @@ struct NextSessionWidget: Widget {
 }
 
 struct NextSessionView: View {
-    let entry: OutlookEntry<SessionOutlook>
+    let entry: OutlookEntry<UpNext>
 
     @Environment(\.widgetFamily) private var family
     @HasBackground private var hasBackground
@@ -27,23 +28,25 @@ struct NextSessionView: View {
         content
             .containerBackground(for: .widget) {
                 ThemeBackground(
-                    theme: entry.theme, isForWeekend: family == .systemLarge && entry.outlook.session != nil,
+                    theme: entry.theme, isForWeekend: family == .systemLarge && session != nil,
                     hasCar: true)
             }
-            .widgetURL(entry.outlook.session?.race.link)
+            .widgetURL(entry.outlook.bigRace == nil ? session?.race.link : nil)
     }
+
+    private var session: NextSession? { entry.outlook.session.session }
 
     @ViewBuilder private var content: some View {
         switch family {
         case .accessoryCircular:
-            NextSessionCircular(outlook: entry.outlook)
+            UpNextAccessory(upNext: entry.outlook, shape: .circular)
         case .accessoryRectangular:
-            NextSessionRectangular(outlook: entry.outlook)
+            UpNextAccessory(upNext: entry.outlook, shape: .rectangular)
         case .accessoryInline:
-            NextSessionInline(outlook: entry.outlook)
+            UpNextAccessory(upNext: entry.outlook, shape: .inline)
         default:
-            NextSessionCard(
-                outlook: entry.outlook, theme: entry.theme, size: size, hasBackground: hasBackground)
+            UpNextCard(
+                upNext: entry.outlook, theme: entry.theme, size: size, hasBackground: hasBackground)
         }
     }
 
@@ -60,7 +63,7 @@ struct NextSessionView: View {
     NextSessionWidget()
 } timeline: {
     for theme in Theme.all {
-        OutlookEntry(outlook: SeasonStore.shared.outlook(at: .now), theme: theme)
+        OutlookEntry(outlook: SeasonStore.shared.upNext(at: .now), theme: theme)
     }
 }
 
@@ -68,6 +71,6 @@ struct NextSessionView: View {
     NextSessionWidget()
 } timeline: {
     for theme in Theme.all {
-        OutlookEntry(outlook: SeasonStore.shared.outlook(at: .now), theme: theme)
+        OutlookEntry(outlook: SeasonStore.shared.upNext(at: .now), theme: theme)
     }
 }

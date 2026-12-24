@@ -96,25 +96,6 @@ extension SeasonStore {
     public func outlook(at now: Date, in timeZone: TimeZone = .current) -> SessionOutlook {
         seasons(around: now).outlook(at: now, in: timeZone)
     }
-
-    /// What to show from now on, one for each change: a widget's timeline.
-    ///
-    /// The default covers a race weekend from the week before it.
-    public func outlooks(from now: Date, in timeZone: TimeZone = .current, limit: Int = 20) -> [SessionOutlook] {
-        let seasons = seasons(around: now)
-        return .timeline(from: now, limit: limit) { seasons.outlook(at: $0, in: timeZone) }
-    }
-
-    /// The same with one more at each midnight, for text that says how many days are left and cannot count by itself.
-    public func dailyOutlooks(from now: Date, in timeZone: TimeZone = .current, limit: Int = 20) -> [SessionOutlook] {
-        let seasons = seasons(around: now)
-        var outlooks = [seasons.outlook(at: now, in: timeZone)]
-        while outlooks.count < limit, let last = outlooks.last, let change = last.nextChange {
-            let midnight = Day(last.now, in: timeZone).adding(days: 1).start(in: timeZone)
-            outlooks.append(seasons.outlook(at: min(change, midnight), in: timeZone))
-        }
-        return outlooks
-    }
 }
 
 extension SeasonStore {

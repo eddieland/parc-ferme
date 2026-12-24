@@ -1,15 +1,17 @@
 import Foundation
 
-/// What the watch cannot know by itself: the theme, and whose row always shows in the standings. Both are chosen on the
-/// iPhone, which sends them. Everything else the watch fetches itself.
+/// What the watch cannot know by itself: the theme, whose row always shows in the standings, and whether big races may
+/// show. All are chosen on the iPhone, which sends them. Everything else the watch fetches itself.
 public struct PhoneChoices: Equatable, Sendable {
     public let theme: Theme
     /// The IDs of the favourites, as in the API.
     public let favourites: [Championship: String]
+    public let showsBigRaces: Bool
 
-    public init(theme: Theme, favourites: [Championship: String]) {
+    public init(theme: Theme, favourites: [Championship: String], showsBigRaces: Bool = true) {
         self.theme = theme
         self.favourites = favourites
+        self.showsBigRaces = showsBigRaces
     }
 
     /// The favourite to send, from those of the widgets on the iPhone. Each widget has its own, and iOS gives them in
@@ -26,10 +28,14 @@ public struct PhoneChoices: Equatable, Sendable {
         guard let id = message["theme"] as? String else { return nil }
         theme = Theme.all.first { $0.id == id } ?? .lime
         favourites = Championship.allCases.reduce(into: [:]) { $0[$1] = message[$1.rawValue] as? String }
+        // An older app on the iPhone does not say.
+        showsBigRaces = message["bigRaces"] as? String != "off"
     }
 
     public var message: [String: String] {
-        favourites.reduce(into: ["theme": theme.id]) { $0[$1.key.rawValue] = $1.value }
+        favourites.reduce(into: ["theme": theme.id, "bigRaces": showsBigRaces ? "on" : "off"]) { message, favourite in
+            message[favourite.key.rawValue] = favourite.value
+        }
     }
 }
 
@@ -50,11 +56,13 @@ public struct PhoneChoicesStore {
         get {
             PhoneChoices(
                 theme: ThemeStore(defaults: defaults).theme,
-                favourites: Championship.allCases.reduce(into: [:]) { $0[$1] = defaults.string(forKey: key($1)) })
+                favourites: Championship.allCases.reduce(into: [:]) { $0[$1] = defaults.string(forKey: key($1)) },
+                showsBigRaces: BigRaceStore(defaults: defaults).isOn)
         }
         nonmutating set {
             // Where every widget and screen reads it.
             ThemeStore(defaults: defaults).theme = newValue.theme
+            BigRaceStore(defaults: defaults).isOn = newValue.showsBigRaces
             for championship in Championship.allCases {
                 defaults.set(newValue.favourites[championship], forKey: key(championship))
             }

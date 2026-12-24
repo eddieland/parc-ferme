@@ -28,6 +28,18 @@ extension Season {
     }
 }
 
+extension SeasonStore {
+    /// The widgets' timeline without big races.
+    func outlooks(from now: Date, in timeZone: TimeZone = .current, limit: Int = 20) -> [SessionOutlook] {
+        upNexts(from: now, bigRaces: [], in: timeZone, limit: limit).map(\.session)
+    }
+
+    /// The complications' timeline without big races.
+    func dailyOutlooks(from now: Date, in timeZone: TimeZone = .current, limit: Int = 20) -> [SessionOutlook] {
+        dailyUpNexts(from: now, bigRaces: [], in: timeZone, limit: limit).map(\.session)
+    }
+}
+
 /// What the API answers, in its own format.
 enum Answer {
     static func races(_ year: Int, _ races: [Race], total: Int? = nil) -> Data {

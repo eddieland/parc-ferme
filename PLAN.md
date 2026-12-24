@@ -1,7 +1,8 @@
 # Plan
 
 An iPhone app that shows the Formula 1 season calendar, the next session with a live countdown, and the standings,
-mostly as Home Screen and Lock Screen widgets. It is for its owner's own use; an App Store launch is possible but
+mostly as Home Screen and Lock Screen widgets. In weeks without a Grand Prix it counts down to a great race of another
+series. It is for its owner's own use; an App Store launch is possible but
 undecided. "Parc Ferme" is only a codename.
 
 **Done when** the app runs on the owner's iPhone and the widgets show the right next session and countdown in local
@@ -29,6 +30,7 @@ plan's, not GitHub's.
 | Look, part 4 | A banner for each theme on the app's home screen | Done |
 | Look, part 5 | Drawn country flags beside the race's name | Done |
 | The big ones, part 1 | The list of great races of other series, and the rule for who comes first | Done |
+| The big ones, part 2 | They show in the next-session widget and on the watch, with a switch in the settings | Done |
 | Checks | A strict compiler, SwiftLint, and one `make lint` for every file | Done |
 
 ## The next pull requests
@@ -461,6 +463,21 @@ From the big ones, part 1, 2026-12-24. Defaults, unless marked as asked for by t
 - **Left out:** the 12 hours of Sebring, the 1000 km of Suzuka, Petit Le Mans, the Bathurst 1000 and the last races of
   the endurance world championship are in weeks of a Grand Prix. The organiser's pages give two dates for the 6 hours of
   Road America. No race in autumn was found that is worth it and in a free week.
+
+From the big ones, part 2, 2026-12-24. Defaults, unless marked as asked for by the owner.
+
+- **It is the next-session widget, and not another one.** Whoever has it gets the big races without doing anything. The
+  season calendar and the standings stay as they are.
+- **The car stays,** and its sheet still follows the Grand Prix.
+- **Asked for: the Grand Prix as a small second line,** such as "Bahrain GP in 78 days". It is plain text, so the
+  timeline has an entry at each midnight while a big race leads. The round, corner and inline shapes have no room for
+  it. In the large widget it stands above the weekend's sessions, of which none is filled then.
+- **Asked for: "Hour 9 of 24" while a long race runs,** with a timeline entry for each hour. A race over a distance only
+  says that it is under way, because nobody knows when it ends, and testing says which day it is.
+- **Without a start time the largest text is the day of the week,** from the day before. There is no "TBC" as for a
+  session: the race is not the app's subject, and the day is what is known.
+- **Asked for: one switch, on at first.** `BigRaceStore` keeps it in the App Group, and the iPhone sends it to the watch
+  with the theme. An older app on the iPhone sends nothing, which means on.
 
 ## Open
 

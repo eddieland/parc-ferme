@@ -7,7 +7,7 @@ struct NextSessionWatchWidget: Widget {
         StaticConfiguration(
             kind: SessionOutlook.widgetKind,
             // As many as on the iPhone, and one for each midnight of that week.
-            provider: OutlookProvider(outlooks: SeasonStore.shared.dailyOutlooks, limit: 30)
+            provider: OutlookProvider(limit: 30) { SeasonStore.shared.dailyUpNexts(from: $0, in: $1, limit: $2) }
         ) { entry in
             NextSessionWatchView(entry: entry)
         }
@@ -18,21 +18,21 @@ struct NextSessionWatchWidget: Widget {
 }
 
 private struct NextSessionWatchView: View {
-    let entry: OutlookEntry<SessionOutlook>
+    let entry: OutlookEntry<UpNext>
 
     @Environment(\.widgetFamily) private var family
     @Colors private var colors: ComplicationColors?
 
-    init(entry: OutlookEntry<SessionOutlook>) {
+    init(entry: OutlookEntry<UpNext>) {
         self.entry = entry
         _colors = Colors(theme: entry.theme)
     }
 
     var body: some View {
-        NextSessionComplication(outlook: entry.outlook, shape: shape, colors: colors)
+        UpNextComplication(upNext: entry.outlook, shape: shape, colors: colors)
             // Only the Smart Stack shows it.
             .containerBackground(entry.theme.field, for: .widget)
-            .widgetURL(entry.outlook.session?.race.link)
+            .widgetURL(entry.outlook.session.session?.race.link)
     }
 
     private var shape: ComplicationShape {
@@ -48,5 +48,5 @@ private struct NextSessionWatchView: View {
 #Preview(as: .accessoryRectangular) {
     NextSessionWatchWidget()
 } timeline: {
-    OutlookEntry(outlook: SeasonStore.shared.outlook(at: .now), theme: .lime)
+    OutlookEntry(outlook: SeasonStore.shared.upNext(at: .now), theme: .lime)
 }

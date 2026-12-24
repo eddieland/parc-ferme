@@ -33,7 +33,7 @@ extension SeasonStore {
         seasons(around: now).seasonOutlook(at: now, in: timeZone)
     }
 
-    /// As `outlooks(from:in:limit:)`.
+    /// What to show from now on, one for each change: the timeline of the calendar widget.
     public func seasonOutlooks(
         from now: Date, in timeZone: TimeZone = .current, limit: Int = 20
     ) -> [SeasonOutlook] {

@@ -62,7 +62,7 @@ extension SessionOutlook {
     /// `Text(.currentDate, format:)` is not drawn there.
     ///
     /// It takes a timer, which the system moves. The days are plain text, right until midnight: see
-    /// `SeasonStore.dailyOutlooks(from:in:limit:)`.
+    /// `SeasonStore.dailyUpNexts(from:bigRaces:in:limit:)`.
     var curvedHeadline: Text {
         switch countdown {
         case .days(let day): Text(verbatim: Self.Countdown.days(to: day).shortText(at: now, in: timeZone))
