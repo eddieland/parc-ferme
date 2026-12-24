@@ -468,15 +468,18 @@ From the two PRs of step 7, 2026-12-23. Defaults, unless marked as asked for by 
 - **The weekend has no track time.** The iPhone app has it.
 - **The watch app needs no iPhone to run** (`WKRunsIndependentlyOfCompanionApp`), and an iPhone without a watch never
   notices it.
-- **The icon** is the Lime one, the same file for both platforms. It does not follow the theme: watchOS has no other
-  icons for an app.
+- **The icon** is the Lime car alone, in the middle, because the watch cuts it to a circle and nobody could read the
+  name there. It does not follow the theme: watchOS has no other icons for an app.
+- **The top of the Infograph face** also has the Grand Prix, along the dial. A big race has its name in the round shape
+  itself.
 - **The minimum is watchOS 26,** as in the package and as iOS has it, so that CI's Xcode 26.6 can build the iPhone app
   that carries it. No work is spent on it.
 - **The Smart Stack may suggest the next session** from an hour before each session until its usual end, and at no other
   time. Only sessions with a published time count.
 - **`make build` covers the watch too,** so `make build-watch` is gone.
 - **Not seen yet on a real watch:** the largest size, whose measures are taken from Apple's guidelines, how promptly the
-  system reloads, the Smart Stack, and how bright Always On is.
+  system reloads, the Smart Stack, and how bright Always On is. Not in a simulator either: the icon, and the Grand Prix
+  along the dial of Infograph.
 
 For the reminders:
 

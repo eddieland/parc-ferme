@@ -1,7 +1,8 @@
 import SwiftUI
 import WidgetKit
 
-// The complications of the watch app. The tests draw them on the Mac too, all but the label of the corner.
+// The complications of the watch app. The tests draw them on the Mac too, all but the labels along the dial and the
+// corner.
 
 /// The shapes of a watch complication. `WidgetFamily` has the corner only on watchOS.
 public enum ComplicationShape: CaseIterable, Sendable {
@@ -36,6 +37,15 @@ extension View {
     func inCorner(@ViewBuilder label: () -> some View) -> some View {
         #if os(watchOS)
             widgetCurvesContent().widgetLabel(label: label)
+        #else
+            self
+        #endif
+    }
+
+    /// Adds a label along the dial, for which the top of the Infograph face has room. Other places leave it out.
+    fileprivate func alongDial(@ViewBuilder label: () -> some View) -> some View {
+        #if os(watchOS)
+            widgetLabel(label: label)
         #else
             self
         #endif
@@ -131,6 +141,9 @@ private struct CircularComplication: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .accessibilityElement(children: .combine)
+        .alongDial {
+            if let race = outlook.session?.race { Text(race.shortName).accessibilityLabel(race.name) }
+        }
     }
 }
 

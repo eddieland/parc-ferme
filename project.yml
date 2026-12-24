@@ -89,8 +89,6 @@ targets:
     sources:
       - path: Watch
         excludes: [Info.plist]
-      # Only for AppIcon, which has the same picture for both.
-      - App/Assets.xcassets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(WATCH_BUNDLE_ID)

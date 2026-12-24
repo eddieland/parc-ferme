@@ -47,9 +47,9 @@ widget of its own, in the wide shape.
    `curvedHeadline`: a `Text(timerInterval:)`, and for days a plain text with a timeline entry at each midnight. Live
    text does not bend as the corner's main content either, so the session's name goes there.
 3. **Corner.** The label takes only a `Text`, `Gauge` or `ProgressView`. Leave its font and size to the face.
-4. **Circular.** On the top slot of the Infograph face `showsWidgetLabel` is true, and there is room for a text along
-   the dial. Every other face ignores that label, so nothing may be only in it. On the X-Large face the system scales
-   the same view up: do not add content for it.
+4. **Circular.** The top slot of the Infograph face has room for a text along the dial: the Grand Prix of the next
+   session. Every other face ignores that label, so nothing may be only in it. On the X-Large face the system scales the
+   same view up: do not add content for it.
 5. **Inline.** The face takes only `Text` and `Image` from it and draws them its own way. It has one tap target. Put the
    words that matter first, because some faces have little room.
 6. **Aim for 12 pt or more,** after shrinking. That is Apple's general minimum on the watch, against 11 pt on the
@@ -173,14 +173,10 @@ look is brief.
 ## Left to refine
 
 The app and its complications are built. `PLAN.md` has the decisions, under "The Apple Watch": keep what was asked for.
-Compared with Apple's guidance, from reading the code and not on a watch, these are left.
+Compared with Apple's guidance, from reading the code and not on a watch, this is left.
 
 1. **Text under 12 pt for big races.** In the round shape the name is 10 pt and may shrink to 70%, because "Bathurst"
    is too wide for more: it needs shorter names. The wide shape's 14 pt lines may shrink to 75%.
-2. **The top of Infograph** has room for the race along the dial, with `showsWidgetLabel`.
-3. **The icon,** a question for the owner. The watch cuts it to a circle, where the car and the painted name only just
-   fit, off the middle. Apple wants the subject in the middle and no unneeded words. The car alone would be clearer,
-   made by `design/recolor.py`.
 
 Take away what you have settled from this list, in the same pull request, and correct the rules above.
 

@@ -3,7 +3,8 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy", "pillow"]
 # ///
-"""Remakes every app icon from icon-car.png and icon-name.png, and the package's Lime cars from countdown/.
+"""Remakes every app icon from icon-car.png and icon-name.png, and the watch's icon and the package's Lime cars from
+countdown/.
 
 Run it with `uv run design/recolor.py`.
 
@@ -21,6 +22,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 ICONS = ROOT / "App/Assets.xcassets"
+WATCH_ICONS = ROOT / "Watch/Assets.xcassets"
 CARS = ROOT / "Packages/ParcFermeKit/Sources/ParcFermeKit/Resources"
 
 # Theme ID: car, ground. All three must match Theme.swift.
@@ -51,6 +53,9 @@ STAGES = {
     "uncovered": "5-uncovered",
 }
 CAR_WIDTH = 720
+# The watch cuts its icon to a circle: the car alone fills that, and the name would not be read there.
+WATCH_STAGE = "halo"
+WATCH_CAR_WIDTH = 800
 SHEET_LIFT = np.array([0.14, 0.24, 0.47])
 
 
@@ -67,6 +72,11 @@ def write_json(folder, extra):
     info = {"info": {"author": "xcode", "version": 1}}
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "Contents.json").write_text(json.dumps(extra | info, indent=2) + "\n")
+
+
+def write_icon(folder, platform):
+    image = {"filename": "icon.png", "idiom": "universal", "platform": platform, "size": "1024x1024"}
+    write_json(folder, {"images": [image]})
 
 
 def to_image(pixels):
@@ -102,10 +112,7 @@ for theme, (car_color, ground_color) in THEMES.items():
 
     name = "AppIcon" if theme == "lime" else f"AppIcon-{theme}"
     icon = ICONS / f"{name}.appiconset"
-    # The watch app has only the main icon, with the same picture.
-    platforms = ["ios", "watchos"] if theme == "lime" else ["ios"]
-    image = {"filename": "icon.png", "idiom": "universal", "platform": "", "size": "1024x1024"}
-    write_json(icon, {"images": [image | {"platform": platform} for platform in platforms]})
+    write_icon(icon, "ios")
     picture = np.clip(painted + ground * (rgb(ground_color) - blue), 0, 1)
     paint = rgb(OUTLINE) if theme in NAVY_NAMES else rgb(0xFFFFFF)
     to_image(picture * (1 - letters) + paint * letters).save(icon / "icon.png", optimize=True)
@@ -119,3 +126,16 @@ size = (CAR_WIDTH, round(CAR_WIDTH * (box[3] - box[1]) / (box[2] - box[0])))
 CARS.mkdir(parents=True, exist_ok=True)
 for stage, image in stages.items():
     image.resize(size, Image.Resampling.LANCZOS, box=box).save(CARS / f"car-{stage}.png", optimize=True)
+
+# In the middle of a ground that goes from the main icon's colour at the top to that at the bottom.
+image = stages[WATCH_STAGE]
+image = image.crop(image.getbbox())
+image = image.resize(
+    (WATCH_CAR_WIDTH, round(WATCH_CAR_WIDTH * image.height / image.width)), Image.Resampling.LANCZOS
+)
+top, bottom = (np.median(rows, axis=(0, 1)) for rows in (master[:20], master[-20:]))
+watch = to_image(np.repeat(np.linspace(top, bottom, ICON_SIZE[1])[:, None], ICON_SIZE[0], axis=1))
+watch.paste(image, tuple((full - part) // 2 for full, part in zip(ICON_SIZE, image.size)), image)
+write_json(WATCH_ICONS, {})
+write_icon(WATCH_ICONS / "AppIcon.appiconset", "watchos")
+watch.save(WATCH_ICONS / "AppIcon.appiconset/icon.png", optimize=True)
