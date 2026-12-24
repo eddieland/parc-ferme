@@ -3,7 +3,7 @@ import UserNotifications
 
 /// Shows notifications while the app is open too, which iOS would drop, and takes the answers to an offer.
 @MainActor
-final class NotificationHandler: NSObject, UNUserNotificationCenterDelegate {
+final class NotificationHandler: NSObject, @MainActor UNUserNotificationCenterDelegate {
     static let shared = NotificationHandler()
     /// Where a notification has the sessions it is about.
     nonisolated static let sessionsKey = "sessions"
@@ -34,22 +34,30 @@ final class NotificationHandler: NSObject, UNUserNotificationCenterDelegate {
             ], intentIdentifiers: [])
     }
 
-    nonisolated func userNotificationCenter(
+    func userNotificationCenter(
         _: UNUserNotificationCenter, willPresent _: UNNotification,
         withCompletionHandler show: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         show([.banner, .list, .sound])
     }
 
-    nonisolated func userNotificationCenter(
-        _: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-    ) async {
+    /// iOS wants its answer on the main thread. The async form of this method does not promise that.
+    func userNotificationCenter(
+        _: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+        withCompletionHandler finish: @escaping () -> Void
+    ) {
         // Any other tap only opens the app, which shows the offer itself.
         guard let action = Action(rawValue: response.actionIdentifier),
             let data = response.notification.request.content.userInfo[Self.sessionsKey] as? Data,
             let sessions = try? JSONDecoder().decode([SessionReference].self, from: data)
-        else { return }
-        await answer(action, for: sessions)
+        else {
+            finish()
+            return
+        }
+        Task {
+            await answer(action, for: sessions)
+            finish()
+        }
     }
 
     private func answer(_ action: Action, for sessions: [SessionReference]) async {

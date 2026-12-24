@@ -27,6 +27,11 @@ public struct WakingHours: Hashable, Codable, Sendable {
             after: date.addingTimeInterval(-1), matching: Self.clock(start), matchingPolicy: .nextTime)
     }
 
+    /// This moment if someone is awake then, or else when they get up.
+    func firstAwake(from date: Date, in timeZone: TimeZone) -> Date? {
+        contains(date, in: timeZone) ? date : nextStart(from: date, in: timeZone)
+    }
+
     /// The last time these hours ended, at or before this moment: when someone went to bed.
     func lastEnd(before date: Date, in timeZone: TimeZone) -> Date? {
         Calendar.gregorian(in: timeZone).nextDate(

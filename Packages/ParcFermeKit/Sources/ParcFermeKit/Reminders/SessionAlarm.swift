@@ -60,16 +60,30 @@ public struct SessionAlarm: Hashable, Codable, Sendable, Identifiable {
 
 /// Something the app did to an alarm by itself, which the person has to know.
 public struct AlarmChange: Hashable, Codable, Sendable, Identifiable {
-    let session: SessionReference
-    public let title: String
-    public let text: String
+    enum Event: String, Codable {
+        case moved, notConfirmed, setAgain, removed
+    }
+
+    var session: SessionReference
+    let event: Event
+    /// "Race, Australian Grand Prix"
+    public internal(set) var name: String
+    /// As of the last plan: it names times, which depend on the choices and on where the person is.
+    public internal(set) var text: String
     /// When a notification says it. Nil if the app was open: it shows the change itself.
     var notifiesAt: Date?
     /// It is of no use any more from then on.
     let expires: Date
 
-    static let notConfirmed = "Not confirmed"
-
     /// One for each session: only the latest change counts.
     public var id: String { session.id }
+
+    public var title: String {
+        switch event {
+        case .moved: "Alarm moved"
+        case .notConfirmed: "Not confirmed"
+        case .setAgain: "Alarm set again"
+        case .removed: "Alarm removed"
+        }
+    }
 }

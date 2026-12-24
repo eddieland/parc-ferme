@@ -45,6 +45,12 @@ public struct SessionReference: Hashable, Codable, Sendable {
 
     /// Unique in a season, and the same each time while the race keeps its name and circuit.
     var id: String { "\(year), \(race), \(circuitID), \(kind.rawValue)" }
+
+    /// Whether it can be the same session under another name or at another circuit.
+    func isLike(_ other: Self) -> Bool {
+        year == other.year && kind == other.kind
+            && (Race.event(race) == Race.event(other.race) || circuitID == other.circuitID)
+    }
 }
 
 extension Season {

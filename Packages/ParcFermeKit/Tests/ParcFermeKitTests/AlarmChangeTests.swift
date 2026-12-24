@@ -159,12 +159,102 @@ struct AlarmChangeTests: AlarmPlanning {
         #expect(delayed.alarms.map(\.fireDate) == [date("2030-03-10T01:45:00Z")])
     }
 
-    @Test func aChangeIsForgottenADayAfterTheSession() {
+    @Test func aRemovalIsToldForAWeekAfterTheSession() {
         let before = race(atNight)
         let old = plan(before, yes(before))
         let cancelled = race(atNight, status: .cancelled)
         let record = applied(plan(cancelled, yes(before), record: applied(old)))
-        #expect(plan(cancelled, yes(before), record: record, at: "2030-03-10T12:00:00Z").changes.count == 1)
-        #expect(plan(cancelled, yes(before), record: record, at: "2030-03-12T12:00:00Z").changes.isEmpty)
+        #expect(plan(cancelled, yes(before), record: record, at: "2030-03-16T12:00:00Z").changes.count == 1)
+        #expect(plan(cancelled, yes(before), record: record, at: "2030-03-18T12:00:00Z").changes.isEmpty)
+    }
+
+    /// What the app says about a moved alarm is right after the next choice or flight too.
+    @Test func aChangeNamesTheTimeTheAlarmRingsNow() throws {
+        let before = race(atNight)
+        let moved = race("2030-03-10T03:00:00Z")
+        let record = applied(plan(moved, yes(before), record: applied(plan(before, yes(before)))))
+        let longer = try #require(plan(moved, yes(before) { $0.alarmLead = 60 }, record: record).changes.first)
+        #expect(longer.title == "Alarm moved")
+        #expect(longer.text.hasSuffix("The alarm rings at 2:00\u{202F}AM."))
+        let paris = try #require(plan(moved, yes(before), record: record, in: zone("Europe/Paris")).changes.first)
+        #expect(paris.text.contains("at 4:00\u{202F}AM on Sunday"))
+        #expect(paris.text.hasSuffix("The alarm rings at 3:45\u{202F}AM."))
+    }
+
+    @Test func aChangeWaitsForTheMorningWhereThePersonIsNow() {
+        let before = race("2030-03-12T01:00:00Z")
+        let moved = race("2030-03-12T03:00:00Z")
+        let old = applied(plan(before, yes(before)))
+        let first = plan(moved, yes(before), record: old, at: "2030-03-09T02:00:00Z")
+        #expect(first.notifications.map(\.fireDate) == [date("2030-03-09T08:00:00Z")])
+        // 8:00 in London is 3:00 in New York, where they get up five hours later.
+        let away = plan(moved, yes(before), record: applied(first), at: "2030-03-09T03:00:00Z", in: newYork)
+        #expect(away.notifications.filter { $0.kind == .change }.map(\.fireDate) == [date("2030-03-09T13:00:00Z")])
+    }
+
+    @Test func aChangeSurvivesANewName() {
+        let before = race(atNight)
+        let record = applied(
+            plan(race("2030-03-10T03:00:00Z"), yes(before), record: applied(plan(before, yes(before)))))
+        let renamed = Season.sample(
+            .sample("Town Grand Prix", circuit: "example", times: [.race: "2030-03-10T03:00:00Z"]))
+        let result = plan(renamed, yes(before), record: record)
+        #expect(result.changes.map(\.title) == ["Alarm moved"])
+        #expect(result.changes.first?.text.hasPrefix("Race, Town Grand Prix") == true)
+    }
+
+    @Test func anOwnLeadSurvivesANewName() {
+        let before = race(atNight)
+        let own = settings { $0.answer(true, for: reference(before), lead: 60) }
+        let renamed = Season.sample(.sample("Town Grand Prix", circuit: "example", times: [.race: atNight]))
+        let result = plan(renamed, own)
+        #expect(result.alarms.map(\.fireDate) == [date("2030-03-10T00:00:00Z")])
+        #expect(result.alarmLeads[reference(renamed)] == 60)
+    }
+
+    /// With a yes for this race alone, and with one for all like it.
+    @Test(arguments: [false, true])
+    func aRaceThatComesBackHasItsAlarmAgain(isRule: Bool) {
+        let before = race(atNight)
+        let choices = isRule ? settings { $0.acceptAll(like: reference(before)) } : yes(before)
+        let other = Season.sample(.sample("Other Grand Prix", circuit: "other", times: [.race: "2030-06-02T13:00:00Z"]))
+        let gone = applied(plan(other, choices, record: applied(plan(before, choices))))
+        let still = applied(plan(other, choices, record: gone))
+        #expect(still.changes.map(\.title) == ["Alarm removed"])
+        let back = plan(before, choices, record: still)
+        #expect(back.alarms.count == 1)
+        #expect(back.changes.map(\.title) == ["Alarm set again"])
+    }
+
+    @Test func aRaceMovedAndNotConfirmedSaysBoth() {
+        let before = race(atNight)
+        let result = plan(
+            race("2030-03-10T03:00:00Z", status: .notConfirmed), yes(before), record: applied(plan(before, yes(before)))
+        )
+        #expect(result.changes.map(\.title) == ["Alarm moved"])
+        #expect(result.changes.first?.text.hasSuffix("The race is not confirmed.") == true)
+    }
+
+    @Test func aRaceBackAtATimeThatRangSaysSo() {
+        let before = race(atNight)
+        let rang = plan(
+            race("2030-03-10T03:00:00Z"), yes(before), record: applied(plan(before, yes(before))),
+            at: "2030-03-10T00:50:00Z")
+        var record = applied(rang)
+        record.rang = [mark(of: reference(before), atNight)]
+        let result = plan(before, yes(before), record: record, at: "2030-03-10T00:52:00Z")
+        #expect(result.alarms.isEmpty)
+        #expect(
+            result.changes.first?.text.hasSuffix("it is back at a time that the alarm has rung for already.") == true)
+    }
+
+    /// Without permission for notifications the change waits in the app.
+    @Test func aChangeWithoutNotificationsIsStillShown() {
+        let before = race(atNight)
+        let access = ReminderAccess(canNotify: false, canSetAlarms: true)
+        let result = plan(
+            race(atNight, status: .cancelled), yes(before), record: applied(plan(before, yes(before))), access: access)
+        #expect(result.notifications.isEmpty)
+        #expect(result.changes.map(\.title) == ["Alarm removed"])
     }
 }

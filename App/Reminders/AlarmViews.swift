@@ -8,7 +8,6 @@ struct AlarmItem: Identifiable {
     }
 
     let session: SessionReference
-    let kind: SessionKind
     let name: String
     let isConfirmed: Bool
     let start: Date
@@ -19,7 +18,6 @@ struct AlarmItem: Identifiable {
 
     init(_ alarm: SessionAlarm, state: State) {
         session = alarm.session
-        kind = alarm.kind
         name = alarm.name
         isConfirmed = alarm.isConfirmed
         start = alarm.start
@@ -29,7 +27,6 @@ struct AlarmItem: Identifiable {
 
     init(_ night: NightSession, in plan: ReminderPlan?) {
         session = night.session
-        kind = night.kind
         name = night.name
         isConfirmed = night.isConfirmed
         start = night.start
@@ -86,9 +83,15 @@ struct AlarmPermissionRow: View {
     @Environment(ReminderModel.self) private var reminders
 
     var body: some View {
-        if reminders.alarmPermission != .allowed {
+        if reminders.alarmPermission == .notAsked {
+            // The app was closed before iOS had an answer, or its settings came from another iPhone.
+            VStack(alignment: .leading, spacing: 8) {
+                Label("iOS has not allowed alarms yet, so none can ring.", systemImage: "exclamationmark.triangle")
+                Button("Allow alarms") { Task { await reminders.askForAlarms() } }
+            }
+        } else if reminders.alarmPermission == .refused {
             PermissionRow(
-                text: reminders.permission == .allowed
+                text: reminders.plan?.isUnsetNotified == true
                     ? "Alarms are off for this app. You get a notification instead, which may not wake you."
                     : "Alarms are off for this app, so none can ring.",
                 url: UIApplication.openSettingsURLString)
@@ -138,7 +141,8 @@ struct AlarmSettingsSection: View {
             Text(
                 """
                 An alarm rings through silent mode and a Focus. The app offers one in the week before a session that \
-                you follow, and never sets one without a yes.
+                you follow, and never sets one without a yes. If a race moves or is cancelled, its alarm follows. The \
+                app then tells you when you open it, and with a notification if you allow them.
                 """)
         }
     }
@@ -225,7 +229,8 @@ struct AlarmView: View {
 
     private var lead: Binding<Int> {
         Binding {
-            reminders.settings.lead(for: session)
+            reminders.settings.ownLead(for: session) ?? reminders.plan?.alarmLeads[session]
+                ?? reminders.settings.alarmLead
         } set: { lead in
             reminders.change { $0.answer(true, for: session, lead: lead) }
         }

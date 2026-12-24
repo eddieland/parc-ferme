@@ -115,6 +115,10 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
         record.rang = current(rang)
         record.offered = current(offered)
         record.suspended = Set(suspended.map { season.current($0) ?? $0 })
+        for index in changes.indices {
+            let session = changes[index].session
+            record.changes[index].session = season.current(session) ?? session
+        }
         record.alarms = alarms.map { alarm in
             SessionAlarm(
                 session: season.current(alarm.session) ?? alarm.session, raceName: alarm.raceName, kind: alarm.kind,

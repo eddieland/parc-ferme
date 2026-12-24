@@ -47,6 +47,7 @@ private struct ChangeRow: View {
                 .font(.subheadline)
             Button("OK") { reminders.dismiss(change) }
                 .buttonStyle(.bordered)
+                .accessibilityLabel("OK, \(change.name)")
         }
     }
 }
@@ -77,7 +78,9 @@ private struct OfferRow: View {
         Button("Set alarm") { Task { await reminders.setAlarms(for: [night.session]) } }
             .bold()
             .buttonStyle(.bordered)
+            .accessibilityLabel("Set alarm, \(night.name)")
         Button("No alarm") { Task { await reminders.removeAlarms(for: [night.session]) } }
             .buttonStyle(.bordered)
+            .accessibilityLabel("No alarm, \(night.name)")
     }
 }

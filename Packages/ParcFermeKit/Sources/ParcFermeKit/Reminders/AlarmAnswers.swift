@@ -29,10 +29,8 @@ extension ReminderSettings {
         rules.insert(AlarmRule(year: session.year, group: session.kind.group))
     }
 
-    /// How long before this session its alarm rings, in minutes.
-    public func lead(for session: SessionReference) -> Int {
-        answers.last { $0.session == session }?.lead ?? alarmLead
-    }
+    /// How long before this session its alarm rings, in minutes, if it has a choice of its own under this name.
+    public func ownLead(for session: SessionReference) -> Int? { answers.last { $0.session == session }?.lead }
 
     /// Ends a rule. The alarms that were set by it go too, unless a session has a yes of its own.
     public mutating func remove(_ rule: AlarmRule) { rules.remove(rule) }

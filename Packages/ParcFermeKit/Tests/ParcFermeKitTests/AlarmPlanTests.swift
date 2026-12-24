@@ -153,6 +153,11 @@ struct AlarmPlanTests: AlarmPlanning {
         #expect(result.notifications.count == 1)
         #expect(notification.fireDate == date("2030-03-10T00:45:00Z"))
         #expect(notification.body.hasPrefix("Example Grand Prix. The alarm could not be set.\n"))
+        #expect(result.isUnsetNotified)
+        // It has come already, before the yes. Then there is none left to promise.
+        var record = ReminderRecord()
+        record.announced = [mark(of: reference(season), atNight)]
+        #expect(!plan(season, yes(season), record: record, access: access).isUnsetNotified)
     }
 
     @Test func aPermissionTakenAwayIsSaid() {

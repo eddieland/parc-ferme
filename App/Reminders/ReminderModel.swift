@@ -39,12 +39,13 @@ final class ReminderModel {
 
     private func save(_ edit: (inout ReminderSettings) -> Void) {
         load()
+        // A button on a notification can come here first. Nothing may replace the settings before the person knows.
+        guard !areDamaged else { return }
         let old = settings
         edit(&settings)
         do {
             try store.save(settings)
             isLoaded = true
-            areDamaged = false
         } catch {
             // The screen then shows what counts.
             settings = old
@@ -53,7 +54,15 @@ final class ReminderModel {
     }
 
     /// Goes back to the defaults, because nothing can bring damaged settings back.
-    func reset() { change { $0 = ReminderSettings() } }
+    func reset() {
+        do {
+            try store.save(ReminderSettings())
+            areDamaged = false
+        } catch {
+            log.error("The settings were not reset: \(error)")
+        }
+        Task { await sync() }
+    }
 
     /// Turns notifications on or off. iOS asks for permission the first time they are turned on, and never before.
     func setNotifies(_ notifies: Bool) {
@@ -108,7 +117,7 @@ final class ReminderModel {
         Task { await sync() }
     }
 
-    private func askForAlarms() async {
+    func askForAlarms() async {
         if Self.isLive { await system.alarms.askPermission() }
         await sync()
     }

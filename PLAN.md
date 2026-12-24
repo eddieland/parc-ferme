@@ -233,8 +233,9 @@ From PR 6, 2026-12-23. Defaults, unless marked as asked for by the owner.
   two processes would then write one record, and that risks what must never happen: twice, or not at all.
 - **What only the next run can fix:** until the app runs again, a notification or an alarm does not know of a changed
   time. So an alarm for a race that moved can still ring at the old time if iOS gave the app no background refresh since
-  then. There is no server that could wake the app. A flight or a clock change does not matter to what is pending: each
-  comes at a fixed moment, and says how long, not what time.
+  then. There is no server that could wake the app. A flight or a clock change does not matter to a session's
+  notification or alarm: each comes at a fixed moment, and says how long, not what time. An offer or a word about a
+  changed alarm does name times, and those stay on the old clock until the app runs again.
 - **Known limit:** a moment that passes while notifications are off in iOS Settings counts as announced, because the app
   cannot tell it from one that came. Twice would be worse.
 - **A Focus or the scheduled summary can hold a notification back,** and that is wanted. So there are no Time Sensitive
@@ -253,6 +254,8 @@ From part 2 of PR 6, 2026-12-23. Defaults, unless marked as asked for by the own
   normal time, also at night. Waking hours, 8 AM to 11 PM at first, only decide what the app offers an alarm for.
 - **An alarm is for a session at night.** If the session moves to the day, or the person travels, it becomes a
   notification, and turns back if that changes. A yes stays valid when a race moves, or gets another name or circuit.
+- **A yes to one session means that one,** so it also rings by day if notifications are off, and if its kind is not
+  followed any more. A yes to all of a kind is only for the nights, and only while the kind is followed.
 - **Offers** appear in the app in the week before the next race weekend, for that weekend only. With "Also ask on the
   evening before" on, which it is not at first, one notification for each night asks three hours before bedtime, or
   later if that has passed. Any other night of the season can have an alarm from the list in the settings.
@@ -262,11 +265,13 @@ From part 2 of PR 6, 2026-12-23. Defaults, unless marked as asked for by the own
   alarm both say that it is not confirmed.
 - **If iOS refuses an alarm,** because alarms are off for the app or there are too many, a notification comes at the
   alarm's time instead, and says that the alarm could not be set. The app says why.
-- **Changes are told** in the app until they are dismissed. If the app was closed, a notification tells them too, in
-  waking hours.
+- **Changes are told** in the app until they are dismissed, or for a week after the session. If the app was closed, a
+  notification tells them too, in waking hours, if notifications are allowed. A yes to an alarm does not ask for that
+  permission, because it is asked only when someone turns on notifications or the evening question. The settings say so.
+- **What happened is saved, not the sentence.** The text is written again in each run, so it never names an old time.
 - **Each alarm's ID is made from what it is:** session, start, time and title. AlarmKit refuses an ID that it already
-  has, and cannot change an alarm. So nothing is set twice, a changed alarm is a new one, and whatever the plan does not
-  know is cancelled. The new one is set before the old one goes.
+  has (tried), and cannot change an alarm. So nothing is set twice, a changed alarm is a new one, and whatever the plan
+  does not know is cancelled. The new one is set before the old one goes.
 
 What AlarmKit does, from Apple's documentation unless marked as tried:
 
