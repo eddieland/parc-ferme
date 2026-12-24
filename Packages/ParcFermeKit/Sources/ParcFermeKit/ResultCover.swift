@@ -8,27 +8,35 @@ struct ShownResults: Codable, Equatable {
     /// The switch in the iPhone's settings. It never leaves the iPhone, so a watch covers what it has not heard of.
     var showsAlways = false
     /// The races and Sprints whose cover is lifted.
-    var lifted: Set<SessionReference> = []
+    var lifted: Set<LiftedResult> = []
     /// Those of them that somebody has lifted on this very device.
-    var liftedHere: Set<SessionReference> = []
+    var liftedHere: Set<LiftedResult> = []
+}
+
+/// A race or a Sprint whose cover was lifted, as it was run by then. A race that is put off, or is held after it was
+/// cancelled, still has its result to come: then this does not count for it.
+struct LiftedResult: Hashable, Codable, Sendable {
+    let session: SessionReference
+    /// Only a start up to this moment is lifted.
+    let until: Date
 }
 
 /// The lifted covers as one device tells the other. There is no message that covers anything.
 public struct LiftedResults: Equatable, Sendable {
-    let sessions: Set<SessionReference>
+    let sessions: Set<LiftedResult>
 
     private static let key = "lifted"
 
     public var isEmpty: Bool { sessions.isEmpty }
 
-    init(sessions: Set<SessionReference>) {
+    init(sessions: Set<LiftedResult>) {
         self.sessions = sessions
     }
 
     /// Nil if the message does not say, as from an older app.
     public init?(message: [String: Any]) {
         guard let data = message[Self.key] as? Data,
-            let sessions = try? JSONDecoder().decode(Set<SessionReference>.self, from: data)
+            let sessions = try? JSONDecoder().decode(Set<LiftedResult>.self, from: data)
         else { return nil }
         self.sessions = sessions
     }
@@ -77,29 +85,43 @@ extension Season {
 
 /// The tables on this device, and which of them may show.
 struct KnownStandings {
-    /// The oldest first.
-    let records: [StandingsRecord]
+    /// The oldest first. Without those that nothing is known about, if a later one can take their place: they could
+    /// never be lifted.
+    private(set) var records: [StandingsRecord]
     let results: ShownResults
     /// The races and Sprints of each season whose calendar is known.
     private let sessions: [Int: [ResultSession]]
-    private let lifted: Set<SessionReference>
+    /// The years whose calendar was here and cannot be read.
+    private let lostYears: Set<Int>
+    /// Until which start each one is lifted.
+    private let lifted: [SessionReference: Date]
 
     /// How long before its start a race can have been run after all, if the table already counts its round: it was
     /// moved forward, or this device's clock is wrong.
     private static let surprise: TimeInterval = 2 * 86400
 
-    init(records: [StandingsRecord], results: ShownResults, seasons: KnownSeasons) {
-        self.records = records
+    init(
+        records: [StandingsRecord], results: ShownResults, seasons: KnownSeasons, lostYears: Set<Int>, at now: Date
+    ) {
+        // A time to come is that of a wrong clock.
+        self.records = records.map { record in
+            StandingsRecord(
+                standings: record.standings, fetchedAt: record.fetchedAt, changedAt: min(record.changedAt, now))
+        }
         self.results = results
+        self.lostYears = lostYears
         sessions = Dictionary(uniqueKeysWithValues: seasons.seasons.map { ($0.year, $0.resultSessions) })
         // Under the names that the races have now. The circuit alone proves nothing: two races can be run at one.
-        lifted = Set(
-            results.lifted.map { session in
+        lifted = Dictionary(
+            results.lifted.map { result in
+                let session = result.session
                 guard let season = seasons.season(year: session.year), let race = season.race(of: session),
                     race.event == Race.event(session.race)
-                else { return session }
-                return season.reference(to: session.kind, of: race)
-            })
+                else { return (session, result.until) }
+                return (season.reference(to: session.kind, of: race), result.until)
+            }, uniquingKeysWith: max)
+        let lastKnown = self.records.lastIndex { counted(in: $0) != nil } ?? 0
+        self.records = self.records.enumerated().filter { $0 >= lastKnown || counted(in: $1) != nil }.map(\.element)
     }
 
     // swiftlint:disable discouraged_optional_collection - not to know is not the same as none: it covers the table
@@ -107,25 +129,34 @@ struct KnownStandings {
     /// Whose results this table can count: whatever had begun when the API first gave it. Nil if that is not known.
     ///
     /// The table's own round is not enough to clear a race: the API renumbers the rounds, and does not say whether a
-    /// Sprint or its race came last.
+    /// Sprint or its race came last. But a round that is higher than the number of races that had begun, also counting
+    /// the cancelled ones, means that this device does not know of a race, or that its clock is wrong.
     func counted(in record: StandingsRecord) -> [ResultSession]? {
         guard let known = sessions[record.standings.year] else {
             // The season before the first one of this app is over. Any other calendar was lost.
-            return sessions.keys.min().map { record.standings.year < $0 } == true ? [] : nil
+            let isBeforeFirst = sessions.keys.min().map { record.standings.year < $0 } ?? false
+            return isBeforeFirst && !lostYears.contains(record.standings.year) ? [] : nil
         }
-        return known.filter { session in
+        let counted = known.filter { session in
             if session.start < record.changedAt { return true }
             guard let round = session.round, session.isFirstOfRound else { return false }
             return round <= record.standings.round && session.start < record.changedAt + Self.surprise
         }
+        let races = Set(counted.map { [$0.reference.race, $0.reference.circuitID] })
+        return record.standings.round <= races.count ? counted : nil
     }
 
     /// Whose results this table would give away. Nil if that is not known: then it stays covered as well.
     func hidden(in record: StandingsRecord) -> [ResultSession]? {
-        counted(in: record)?.filter { !lifted.contains($0.reference) }
+        counted(in: record)?.filter { session in lifted[session.reference].map { session.start > $0 } ?? true }
     }
 
     // swiftlint:enable discouraged_optional_collection
+
+    /// These results, as far as this table can have them.
+    private func lift(_ sessions: [ResultSession], in record: StandingsRecord) -> [LiftedResult] {
+        sessions.map { LiftedResult(session: $0.reference, until: max($0.start, record.changedAt)) }
+    }
 
     private func isLifted(_ record: StandingsRecord) -> Bool { hidden(in: record)?.isEmpty == true }
     private func mayShow(_ record: StandingsRecord) -> Bool { results.showsAlways || isLifted(record) }
@@ -148,7 +179,7 @@ struct KnownStandings {
         let counted = hidden.filter { $0.round != nil }
         let last = counted.last ?? hidden.last
         return StandingsOutlook.Cover(
-            sessions: Set(hidden.map(\.reference)), count: counted.count, race: last?.race,
+            sessions: Set(lift(hidden, in: next)), count: counted.count, race: last?.race,
             isSprint: last?.reference.kind == .sprint, canLift: hidden.last.map { $0.end <= now } ?? false)
     }
 
@@ -172,13 +203,22 @@ struct KnownStandings {
     }
 
     /// Every result that is in a table here.
-    var all: Set<SessionReference> { Set(records.compactMap(counted(in:)).joined().map(\.reference)) }
+    var all: Set<LiftedResult> {
+        // The last table that has it says it best.
+        let results = records.flatMap { lift(counted(in: $0) ?? [], in: $0) }
+        return Set(
+            Dictionary(results.map { ($0.session, $0.until) }, uniquingKeysWith: max)
+                .map { LiftedResult(session: $0, until: $1) })
+    }
 
     /// The same without those of the last weekend. While results always show, these are the ones that may not have been
     /// seen yet.
-    var older: Set<SessionReference> {
+    var older: Set<LiftedResult> {
         guard let last = records.last.flatMap({ counted(in: $0) })?.last?.reference else { return all }
-        return all.filter { ($0.year, $0.race, $0.circuitID) != (last.year, last.race, last.circuitID) }
+        return all.filter { result in
+            let session = result.session
+            return (session.year, session.race, session.circuitID) != (last.year, last.race, last.circuitID)
+        }
     }
 }
 
@@ -190,9 +230,17 @@ extension SeasonStore {
         let records = (year - 3...year).flatMap { year in
             earlierStandings(year: year) + [standings(year: year)].compactMap(\.self)
         }
+        // Without a readable file everything stays covered.
+        return known(records, (try? shownResults()) ?? ShownResults(), at: now)
+    }
+
+    /// These tables with what is known about their races.
+    func known(_ records: [StandingsRecord], _ results: ShownResults, at now: Date) -> KnownStandings {
+        let years = Set(records.map(\.standings.year))
+        let seasons = seasons(around: now, also: years)
         return KnownStandings(
-            // Without a readable file everything stays covered.
-            records: records, results: (try? shownResults()) ?? ShownResults(), seasons: seasons(around: now))
+            records: records, results: results, seasons: seasons,
+            lostYears: years.filter { seasons.season(year: $0) == nil && hasCalendarFile(year: $0) }, at: now)
     }
 
     /// Whether every result shows at once. Off until somebody turns it on.

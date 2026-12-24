@@ -401,9 +401,14 @@ From the result under the sheet, 2026-12-24. Defaults, unless marked as asked fo
 - **A table gives away every race and Sprint that had begun when the API first gave it.** The start is the earlier one
   of the official one and the person's own. The table's round is not enough: the API can renumber the rounds, and does
   not say whether a Sprint or its race came last. It counts as well, for a race that starts within two days of the
-  table: that one was moved forward, or the device's clock is wrong.
-- **In doubt means:** a calendar that is not known, a damaged file, an app that is new here or has just been updated. A
-  cover never lifts by itself after some time. Only the season before this app's first one shows at once.
+  table: that one was moved forward, or the device's clock is wrong. The table's time is that of the answer, not of the
+  request, because an app can be suspended in between.
+- **In doubt means:** a calendar that is not known, a damaged file, an app that is new here or has just been updated,
+  and a table whose round is higher than the number of races that had begun. Then this device does not know of a race,
+  or its clock is wrong. The cover can be lifted once the next answer comes with a right calendar and clock.
+- **A cover never lifts by itself after some time.** Only the season before this app's first one shows at once.
+- **What was lifted is lifted until a moment,** the time of the table that showed it. A race that is held later than
+  that, because it was put off or cancelled first, is covered again. A start that is corrected by minutes is not.
 - **Older tables stay as long as they are needed,** in `earlier-standings-<year>.json`: the newest one whose results are
   all lifted, and every one after it. So somebody who is two races behind lifts one after the other. On a device that
   was not there in between, one tap lifts them together, and the button says how many they are.
@@ -422,7 +427,8 @@ From the result under the sheet, 2026-12-24. Defaults, unless marked as asked fo
   lifted on it.
 - **Nothing else in the app knows a result:** not the notifications, the alarms, the race's own screen or the banner.
 - **Known limit:** on a Sprint weekend, if the race is run hours earlier than the calendar says, and the standings are
-  fetched before the calendar, its result counts as the Sprint's.
+  fetched before the calendar, its result counts as the Sprint's. And in a season with a cancelled race, a round that is
+  one too high is not noticed.
 - **Still to be seen on a real iPhone and watch:** how soon the watch hears of a lifted cover, and the widgets after it.
 
 From the checks step, 2026-12-23. Asked for: strict and consistent checks, chosen by trying them on this code. Thirteen

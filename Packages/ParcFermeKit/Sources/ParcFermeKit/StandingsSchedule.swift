@@ -43,7 +43,8 @@ struct StandingsSchedule: Equatable {
 
     /// `record` is what is known about `year`.
     func isDue(_ record: StandingsRecord?, at now: Date) -> Bool {
-        guard let record else { return true }
+        // One from the future is from a wrong clock, and would keep the next results away until then.
+        guard let record, record.fetchedAt < now + 3600 else { return true }
         guard let last else { return false }
         if record.includes(last) { return last.laterLooks.contains { record.fetchedAt < $0 && now >= $0 } }
         return record.fetchedAt < last.deadline

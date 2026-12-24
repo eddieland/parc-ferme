@@ -311,6 +311,7 @@ struct StandingsOutlookTests {
     /// Saves invented standings: each driver has a name, points and teams.
     private func store(_ years: [Int: [(String, Double, [String])]]) -> SeasonStore {
         let store = SeasonStore(folder: folder.url, published: published)
+        #expect(throws: Never.self) { try store.setShowsResults(true) }
         for (year, drivers) in years {
             #expect(store.startAttempt(SeasonStore.Attempt(date: now, wait: 0), for: .standings))
             let rows = drivers.enumerated().map { index, driver in
@@ -357,8 +358,7 @@ struct StandingsOutlookTests {
         let later = date("2030-03-11T00:00:00Z")
         let row = try #require(store.standings(.drivers, at: later, favourite: "driver9").rows(limit: 3).last)
         #expect(row.name == "Driver9")
-        #expect(row.position == nil)
-        #expect(row.points == nil)
+        #expect(row.position == nil && row.points == nil)
         // Last year's team may not be this year's.
         #expect(row.teams.isEmpty)
         // And it can still be chosen, after those of this season.

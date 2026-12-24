@@ -68,9 +68,9 @@ public struct SeasonStore: Sendable {
 
     /// Reads every season that matters from last year on, once, so that many answers can come from the same data. With
     /// the person's own starts.
-    func seasons(around now: Date) -> KnownSeasons {
+    func seasons(around now: Date, also others: Set<Int> = []) -> KnownSeasons {
         let year = Day(now, in: .gmt).year
-        let years = Set(year - 1...year + 2).union(published.last.map { [$0.year] } ?? [])
+        let years = Set(year - 1...year + 2).union(published.last.map { [$0.year] } ?? []).union(others)
         let choices = (try? choices.choices()) ?? SessionChoices()
         return KnownSeasons(seasons: years.sorted().compactMap(season(year:)).map { $0.with(choices) })
     }
@@ -96,6 +96,11 @@ public struct SeasonStore: Sendable {
         return record
     }
 
+    /// Whether there is one, readable or not.
+    func hasCalendarFile(year: Int) -> Bool {
+        FileManager.default.fileExists(atPath: url("season-\(year)").path(percentEncoded: false))
+    }
+
     /// Saves the answer to the attempt that started at this time. Returns whether it did.
     func save(_ record: SeasonRecord, from start: Date) -> Bool {
         whileLatest(start, for: .calendar) { try write(record, "season-\(record.year)") }
@@ -113,15 +118,19 @@ public struct SeasonStore: Sendable {
     func save(_ record: StandingsRecord, from start: Date) -> Bool {
         whileLatest(start, for: .standings) {
             let year = record.standings.year
-            let seasons = seasons(around: record.fetchedAt)
-            let records = earlierStandings(year: year) + [standings(year: year), record].compactMap(\.self)
+            let now = max(record.fetchedAt, record.changedAt)
+            var record = record
             var results = try shownResults()
+            // Nobody knows which race it has. Later than this it did not change, so all that began until now counts.
+            if known([record], results, at: now).counted(in: record) == nil {
+                record = StandingsRecord(standings: record.standings, fetchedAt: record.fetchedAt, changedAt: now)
+            }
+            let records = earlierStandings(year: year) + [standings(year: year), record].compactMap(\.self)
             if results.showsAlways {
-                let older = KnownStandings(records: records, results: results, seasons: seasons).older
-                results.lifted.formUnion(older)
+                results.lifted.formUnion(known(records, results, at: now).older)
                 try write(results, Self.resultsFile)
             }
-            let needed = KnownStandings(records: records, results: results, seasons: seasons).needed
+            let needed = known(records, results, at: now).needed
             // First, so that the older ones are never lost in between.
             try write(needed.dropLast(), "earlier-standings-\(year)")
             try write(record, "standings-\(year)")

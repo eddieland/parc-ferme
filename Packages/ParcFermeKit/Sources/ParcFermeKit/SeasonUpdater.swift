@@ -115,7 +115,8 @@ public actor SeasonUpdater {
         else { return false }
         let standings = Standings(
             year: year, round: drivers.round, drivers: drivers.rows, constructors: constructors.rows)
-        return store.save(.updated(old, standings, at: now), from: now) && old?.standings != standings
+        let record = StandingsRecord.updated(old, standings, at: now, answered: self.now())
+        return store.save(record, from: now) && old?.standings != standings
     }
 
     /// Returns whether an answer was saved, and how long to leave the API alone now.

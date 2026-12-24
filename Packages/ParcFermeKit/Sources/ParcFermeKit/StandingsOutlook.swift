@@ -34,7 +34,7 @@ public struct StandingsOutlook: Equatable, Sendable {
     /// What the person has not asked to see yet. It holds nothing of the results themselves.
     public struct Cover: Equatable, Sendable {
         /// What one tap lifts. Empty if this device does not know.
-        let sessions: Set<SessionReference>
+        let sessions: Set<LiftedResult>
         /// How many of them the API counts.
         let count: Int
         /// The last of them.
