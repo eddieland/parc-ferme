@@ -129,3 +129,39 @@ extension ButtonStyle where Self == PosterButtonStyle {
     static var poster: Self { Self(isFilled: true) }
     static var posterOutline: Self { Self(isFilled: false) }
 }
+
+/// Smaller text that explains the rows above it.
+struct PosterNote<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .font(.footnote)
+            .quiet()
+    }
+}
+
+/// A fact on a poster: what it is on the left, and its value on the right, or below in very large text.
+struct PosterFactStyle: LabeledContentStyle {
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    func makeBody(configuration: Configuration) -> some View {
+        let isLarge = textSize.isAccessibilitySize
+        let layout =
+            isLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        layout {
+            configuration.label
+                .quiet()
+            VStack(alignment: isLarge ? .leading : .trailing, spacing: 2) { configuration.content }
+                .fontWeight(.semibold)
+                .frame(maxWidth: .infinity, alignment: isLarge ? .leading : .trailing)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension LabeledContentStyle where Self == PosterFactStyle {
+    static var poster: Self { Self() }
+}
