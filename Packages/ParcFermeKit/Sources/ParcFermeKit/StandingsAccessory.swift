@@ -15,9 +15,15 @@ public struct StandingsRectangular: View {
         Group {
             if let label = outlook.label {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("\(Text(outlook.championship.name)) · \(Text(label.text))")
-                        .font(.system(size: 13, weight: .semibold))
-                        .minimumScaleFactor(0.7)
+                    let title = Text("\(Text(outlook.championship.name)) · \(Text(label.text))")
+                    // The rows also tell which table it is, so its name goes before the type gets too small.
+                    ViewThatFits(in: .horizontal) {
+                        title
+                        Text(label.text)
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(title)
                     Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 6, verticalSpacing: 0) {
                         ForEach(outlook.rows(limit: 2)) { line($0) }
                     }
