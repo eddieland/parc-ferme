@@ -39,15 +39,16 @@ extension SessionOutlook {
     /// The time is formatted when it is drawn, so that it follows the device's 12 or 24 hour setting.
     var when: Text? { when(.full) }
 
-    func when(_ length: WhenLength) -> Text? {
+    func when(_ length: WhenLength, marksOwn: Bool = true) -> Text? {
         guard let session else { return nil }
         guard let start = session.start else { return whenUnknown(session, length) }
-        let time = Text(start, format: style.hour().minute())
+        let time = marksOwn ? session.session.timeText(in: timeZone) : Text(start, format: style.hour().minute())
         if case .underWay = content { return Text("Started \(time)") }
         if let movedFrom, let text = whenMoved(session, from: movedFrom, to: time, length) { return text }
         return switch nearDay {
         case .today: Text("Today, \(time)")
         case .tomorrow: Text("Tomorrow, \(time)")
+        case nil where session.session.own != nil: Text("\(session.session.dateText(in: timeZone)), \(time)")
         case nil: Text(start, format: style.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
         }
     }
@@ -100,7 +101,8 @@ extension SessionOutlook {
 
     /// The same for VoiceOver, which does not say that a text is struck through.
     var spokenWhen: Text? {
-        guard let movedFrom, let session else { return when }
+        guard let session else { return when }
+        guard let movedFrom else { return when(.full, marksOwn: false).map(session.session.spoken) }
         let old = session.session.spokenOldTime(movedFrom, in: timeZone)
         return when(.newOnly).map { Text("\($0), moved from \(old)") }
     }
@@ -147,9 +149,13 @@ extension SessionOutlook {
 
     /// The start as a time alone, once the day needs no saying.
     var startTime: Text? {
-        guard let start = session?.start, nearDay != nil || isUnderWay else { return nil }
-        return Text(start, format: style.hour().minute())
+        guard let session = session?.session, session.time.start != nil, nearDay != nil || isUnderWay else {
+            return nil
+        }
+        return session.timeText(in: timeZone)
     }
+
+    var spokenStartTime: Text? { startTime == nil ? nil : session?.session.spokenTimeText(in: timeZone) }
 
     /// The headline in one unit, such as "26h", for the round complication.
     var briefHeadline: Text {

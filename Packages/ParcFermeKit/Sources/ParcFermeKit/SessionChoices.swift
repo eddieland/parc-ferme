@@ -102,6 +102,29 @@ public struct SessionChoicesStore: Sendable {
     }
 }
 
+extension SeasonStore {
+    /// See `SessionChoices.forgetOldStarts(in:at:)`. For the app: nobody else changes the choices.
+    public func forgetOldStarts(at now: Date) throws {
+        guard let season = season(at: now) else { return }
+        try choices.change { $0.forgetOldStarts(in: season, at: now) }
+    }
+}
+
+extension Race {
+    /// Whether the person may set another start for this session. Also after it should have begun: a late start is
+    /// often not published for hours, and then the calendar takes the session for over.
+    public func canSetStart(of session: Session, at now: Date) -> Bool {
+        let latest = [session.time.start, session.own?.official].compactMap(\.self).max()
+        let end = latest ?? session.time.day(in: timeZone ?? .gmt).end(in: timeZone ?? Self.lastTimeZone)
+        return status != .cancelled && now < end + 24 * 3600
+    }
+
+    /// Where to begin when the person sets a start: at the one that is known, or else in the middle of its day.
+    public func startToSet(for session: Session) -> Date {
+        session.time.start ?? session.time.day(in: timeZone ?? .gmt).noon(in: timeZone ?? .gmt)
+    }
+}
+
 extension Season {
     /// This season with the person's own starts in place of the official ones.
     func with(_ choices: SessionChoices) -> Season {

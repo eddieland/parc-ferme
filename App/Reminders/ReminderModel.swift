@@ -166,6 +166,11 @@ final class ReminderModel {
         let (dismissed, read) = (dismissed, read)
         timeZone = .current
         do {
+            try SeasonStore.shared.forgetOldStarts(at: .now)
+        } catch {
+            log.error("The session choices were not tidied up: \(error)")
+        }
+        do {
             // Before the first unlock after a restart, the files cannot be read. What is pending stays.
             let new = try await ReminderSync(store: store, system: system).run(
                 now: .now, timeZone: timeZone,

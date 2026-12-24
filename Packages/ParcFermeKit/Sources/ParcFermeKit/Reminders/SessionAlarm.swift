@@ -11,6 +11,8 @@ public struct NightSession: Hashable, Codable, Sendable, Identifiable {
     public let raceName: String
     public let kind: SessionKind
     public let isConfirmed: Bool
+    /// Whether the person has set this start themselves.
+    public let isOwn: Bool
     public let start: Date
     public let ringsAt: Date
     public let answer: Answer
@@ -27,7 +29,7 @@ public struct SessionAlarm: Hashable, Codable, Sendable, Identifiable {
     public let kind: SessionKind
     public let isConfirmed: Bool
     /// Whether the person has set this start themselves.
-    var isOwn = false
+    public var isOwn = false
     public let start: Date
     public let fireDate: Date
 

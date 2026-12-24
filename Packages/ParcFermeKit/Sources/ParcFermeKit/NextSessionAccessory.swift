@@ -30,6 +30,7 @@ public struct NextSessionCircular: View {
                         .widgetAccentable()
                     outlook.startTime?
                         .font(.system(size: 11))
+                        .accessibilityLabel(outlook.spokenStartTime ?? Text(verbatim: ""))
                 } else {
                     Image(systemName: "flag.checkered")
                         .font(.title3)

@@ -368,6 +368,11 @@ From the start that has moved, 2026-12-24. Defaults, unless marked as asked for 
 - **A notification or an alarm says that it is for the person's own time.** Without it, nobody could tell later whose
   time it was.
 - **The API is asked around both starts,** as often as for any other session: it can still correct itself.
+- **It is set where the session's time is:** a tap on the session in the race screen opens a wheel, and "Set" ends it.
+  "Use the official time" is above the wheel, so the way back is as short. This goes until a day after the later of the
+  two starts, because a late start is often not published for hours.
+- **A pencil stands beside every time that is the person's own,** in the widgets, the complications and the lists. The
+  app also says "Your time", and has the official one below it. VoiceOver says "your own time".
 - **If the file with the choices cannot be read,** as before the first unlock, nothing is planned. An alarm must not go
   back to the official time because of that.
 

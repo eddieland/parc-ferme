@@ -156,7 +156,7 @@ struct ReminderPlanner {
             plan.nights.append(
                 NightSession(
                     session: reference, raceName: race.name, kind: session.kind,
-                    isConfirmed: race.status == .scheduled, start: start, ringsAt: ringsAt,
+                    isConfirmed: race.status == .scheduled, isOwn: session.own != nil, start: start, ringsAt: ringsAt,
                     answer: wantsAlarm ? .yes : answer == nil ? .open : .declined))
         }
         if wantsAlarm, let ringsAt {

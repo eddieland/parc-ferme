@@ -151,6 +151,11 @@ public struct Race: Hashable, Sendable {
     }
 }
 
+extension Session: Identifiable {
+    /// Unique within a race.
+    public var id: SessionKind { kind }
+}
+
 extension Race: Identifiable {
     /// Unique within a season, and the same when the API renumbers the rounds.
     public var id: String { "\(name), \(circuitID)" }
