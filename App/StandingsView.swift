@@ -6,6 +6,7 @@ struct StandingsView: View {
     @Binding var championship: Championship
     /// Read by the season screen, which also fetches it.
     let outlooks: [Championship: StandingsOutlook]
+    let isFetching: Bool
 
     var body: some View {
         Group {
@@ -27,6 +28,8 @@ struct StandingsView: View {
                 }
                 // Each table opens at its top, where the label says which season it is.
                 .id(championship)
+            } else if isFetching {
+                ProgressView("Fetching the standings")
             } else {
                 ContentUnavailableView(
                     "No standings yet", systemImage: "list.number",

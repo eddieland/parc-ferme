@@ -22,23 +22,126 @@ extension SessionOutlook {
         }
     }
 
-    /// When the session starts for the viewer, such as "Tomorrow, 12:30 PM".
+    /// How much to say about a start that has moved.
+    enum WhenLength: CaseIterable {
+        case full
+        /// "Fri" for "Tomorrow" or "Fri, Mar 12", and no "Today".
+        case shortDay
+        /// Of the old start only what is different: the time, or the day.
+        case compact
+        /// Nothing about the old start.
+        case newOnly
+    }
+
+    /// When the session starts for the viewer, such as "Tomorrow, 12:30 PM". A start that has moved comes after the old
+    /// one, struck through.
     ///
     /// The time is formatted when it is drawn, so that it follows the device's 12 or 24 hour setting.
-    var when: Text? {
+    var when: Text? { when(.full) }
+
+    func when(_ length: WhenLength) -> Text? {
         guard let session else { return nil }
-        guard let start = session.start else {
-            let day = session.session.time.day(in: timeZone).noon(in: timeZone)
-            let date = Text(day, format: style.weekday(.abbreviated).month(.abbreviated).day())
-            // Not twice, when "Time TBC" is the largest text.
-            return countdown == nil && session.race.status == .scheduled ? date : Text("\(date), time TBC")
-        }
+        guard let start = session.start else { return whenUnknown(session, length) }
         let time = Text(start, format: style.hour().minute())
         if case .underWay = content { return Text("Started \(time)") }
+        if let movedFrom, let text = whenMoved(session, from: movedFrom, to: time, length) { return text }
         return switch nearDay {
         case .today: Text("Today, \(time)")
         case .tomorrow: Text("Tomorrow, \(time)")
         case nil: Text(start, format: style.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
+        }
+    }
+
+    /// Nil if nothing should be said about the old start.
+    private func whenMoved(_ session: NextSession, from old: Date, to time: Text, _ length: WhenLength) -> Text? {
+        let oldTime = session.session.oldTimeText(old, in: timeZone, isCompact: length == .compact)
+        let weekday = session.session.dayText(in: timeZone)
+        switch length {
+        case .full:
+            return Text("\(fullDay(of: session)), \(oldTime) \(time)")
+        case .shortDay:
+            // The running clock says that it is today.
+            if nearDay == .today, countdown != nil { return Text("\(oldTime) \(time)") }
+            return isWeekdayEnough ? Text("\(weekday), \(oldTime) \(time)") : nil
+        case .compact:
+            guard countdown != nil else { return nil }
+            let isSameDay = Day(old, in: timeZone) == session.session.time.day(in: timeZone)
+            return isSameDay ? Text("\(oldTime) \(time)") : Text("\(oldTime) \(weekday) \(time)")
+        case .newOnly:
+            return nil
+        }
+    }
+
+    private func whenUnknown(_ session: NextSession, _ length: WhenLength) -> Text {
+        let day =
+            length == .full || length == .newOnly || !isWeekdayEnough
+            ? session.session.dateText(in: timeZone) : session.session.dayText(in: timeZone)
+        // Not twice, when "Time TBC" is the largest text.
+        let isInHeadline = countdown == nil && session.race.status == .scheduled
+        guard length != .newOnly, let movedFrom else { return isInHeadline ? day : Text("\(day), time TBC") }
+        let old = session.session.oldTimeText(movedFrom, in: timeZone, isCompact: length == .compact)
+        return isInHeadline ? Text("\(day), \(old)") : Text("\(day), \(old) time TBC")
+    }
+
+    private func fullDay(of session: NextSession) -> Text {
+        switch nearDay {
+        case .today: Text("Today")
+        case .tomorrow: Text("Tomorrow")
+        case nil: session.session.dateText(in: timeZone)
+        }
+    }
+
+    /// Whether a weekday alone cannot be taken for another week: the days are counted, or it is one of the next six.
+    private var isWeekdayEnough: Bool {
+        guard let session else { return false }
+        let days = session.session.time.day(in: timeZone).days(since: Day(now, in: timeZone))
+        return countdown != nil || (0..<7).contains(days)
+    }
+
+    /// The same for VoiceOver, which does not say that a text is struck through.
+    var spokenWhen: Text? {
+        guard let movedFrom, let session else { return when }
+        let old = session.session.spokenOldTime(movedFrom, in: timeZone)
+        return when(.newOnly).map { Text("\($0), moved from \(old)") }
+    }
+
+    fileprivate var movedFrom: Date? {
+        guard case .next(let next) = content else { return nil }
+        return movedFrom(next.session)
+    }
+
+    /// When the calendar was last checked, on the day of the session: that is when a start moves at short notice.
+    var checkOfToday: Text? {
+        guard let session, session.session.time.day(in: timeZone) == Day(now, in: timeZone) else { return nil }
+        return lastCheck
+    }
+
+    /// The same with a tick for the word, for a line that has no room for it. Nil if the calendar was not checked.
+    var briefCheckOfToday: Text? {
+        guard checkOfToday != nil, case .api(let date) = source else { return nil }
+        let format =
+            switch Day(now, in: timeZone).days(since: Day(date, in: timeZone)) {
+            case 0: style.hour().minute()
+            case 1..<7: style.weekday(.abbreviated)
+            default: style.month(.abbreviated).day()
+            }
+        return Text("\(Image(systemName: "checkmark")) \(date, format: format)")
+    }
+
+    /// When the calendar was last checked, such as "Checked 9:10 AM". Nil if nobody knows.
+    public var lastCheck: Text? {
+        switch source {
+        case nil: return nil
+        case .bundled: return Text("Not checked yet")
+        case .api(let date):
+            let days = Day(now, in: timeZone).days(since: Day(date, in: timeZone))
+            let time = style.hour().minute()
+            // A weekday says enough for a week. After that the time of day says nothing any more.
+            return switch days {
+            case 0: Text("Checked \(date, format: time)")
+            case 1..<7: Text("Checked \(date, format: time.weekday(.abbreviated))")
+            default: Text("Checked \(date, format: style.month(.abbreviated).day())")
+            }
         }
     }
 
@@ -62,7 +165,7 @@ extension SessionOutlook {
     /// `Text(.currentDate, format:)` is not drawn there.
     ///
     /// It takes a timer, which the system moves. The days are plain text, right until midnight: see
-    /// `SeasonStore.dailyOutlooks(from:in:limit:)`.
+    /// `SeasonStore.dailyUpNexts(from:bigRaces:in:limit:)`.
     var curvedHeadline: Text {
         switch countdown {
         case .days(let day): Text(verbatim: Self.Countdown.days(to: day).shortText(at: now, in: timeZone))
@@ -78,6 +181,31 @@ extension SessionOutlook {
 
     private var style: Date.FormatStyle {
         Date.FormatStyle(timeZone: timeZone)
+    }
+}
+
+/// When the session starts, with what VoiceOver says instead if it has moved.
+struct WhenText: View {
+    let outlook: SessionOutlook
+    var isNarrow = false
+
+    var body: some View {
+        if let when = outlook.when, let spoken = outlook.spokenWhen {
+            if outlook.movedFrom != nil {
+                // Less of the old start, before the text gets too small.
+                ViewThatFits(in: .horizontal) {
+                    when
+                    outlook.when(.shortDay)
+                    outlook.when(.compact)
+                    if isNarrow { outlook.when(.compact)?.font(.caption2) }
+                    outlook.when(.newOnly)
+                }
+                .accessibilityElement()
+                .accessibilityLabel(spoken)
+            } else {
+                when.accessibilityLabel(spoken)
+            }
+        }
     }
 }
 
@@ -127,6 +255,9 @@ extension SessionOutlook.Countdown {
 extension Race {
     /// "Bahrain GP": the name for where there is little room.
     public var shortName: String { name.replacingOccurrences(of: "Grand Prix", with: "GP") }
+
+    /// "Emilia-Romagna", for places too narrow for more.
+    var nameAlone: String { name.replacingOccurrences(of: " Grand Prix", with: "") }
 
     /// The town, unless the race is named after it, as in "Miami Grand Prix".
     var place: String? {

@@ -41,6 +41,32 @@ struct Standings: Hashable, Codable {
     let constructors: [TeamStanding]
 }
 
+extension Standings {
+    /// Invented names and points for the widget gallery, because the app has no standings of its own before the first
+    /// fetch. Never shown anywhere else.
+    static func sample(year: Int) -> Self {
+        let teams = [
+            "Amber", "Birch", "Cobalt", "Dune", "Ember", "Fjord", "Granite", "Harbour", "Indigo", "Juniper", "Kestrel",
+        ].map { Team(id: "sample-\($0)", name: $0) }
+        let names = [
+            "Adler", "Bishop", "Castell", "Duarte", "Ekström", "Fontaine", "Grant", "Hayashi", "Ivers", "Jansen",
+            "Keller", "Lombard", "Moreau", "Novak", "Okafor", "Prescott", "Quinn", "Romero", "Sorel", "Tanaka", "Urban",
+            "Vidal",
+        ]
+        let points = names.indices.map { Double((names.count - 1 - $0) * 11) }
+        return Self(
+            year: year, round: 12,
+            drivers: names.enumerated().map { index, name in
+                DriverStanding(
+                    id: "sample-\(name)", code: name.prefix(3).uppercased(), givenName: "Sam", familyName: name,
+                    position: index + 1, points: points[index], teams: [teams[index / 2]])
+            },
+            constructors: teams.enumerated().map { index, team in
+                TeamStanding(team: team, position: index + 1, points: points[index * 2] + points[index * 2 + 1])
+            })
+    }
+}
+
 /// What is kept from the API about one season's standings.
 struct StandingsRecord: Codable, Equatable {
     /// As in `SeasonRecord`.

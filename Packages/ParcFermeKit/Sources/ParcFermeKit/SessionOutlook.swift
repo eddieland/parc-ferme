@@ -4,6 +4,10 @@ import Foundation
 ///
 /// It is right until `nextChange`. Until then only the countdown moves, and the system moves that by itself.
 public struct SessionOutlook: Equatable, Sendable {
+    /// The next-session widget's, on the iPhone and on the watch. Never change it: widgets already in place are matched
+    /// by it.
+    public static let widgetKind = "NextSession"
+
     public enum Content: Equatable, Sendable {
         case next(NextSession)
         /// Between a session's start and its usual end. The data does not say when a session really ends.
@@ -25,6 +29,8 @@ public struct SessionOutlook: Equatable, Sendable {
     public let now: Date
     public let timeZone: TimeZone
     public let content: Content
+    /// Where the calendar with this session comes from, and so when it was last checked.
+    var source: Season.Source?
 
     /// The session to show, whether it is still to come or under way.
     public var session: NextSession? {
@@ -77,8 +83,12 @@ public struct SessionOutlook: Equatable, Sendable {
         }
         // The day before: "Tomorrow", and another way of counting, or none without a time.
         if isConfirmed || session.start != nil { changes.append(day.adding(days: -1).start(in: timeZone)) }
-        // The day itself: "Today", and seconds.
-        if session.start != nil { changes.append(day.start(in: timeZone)) }
+        // The day itself: "Today", seconds, and when the calendar was last checked. Then the end of that day.
+        changes += [day.start(in: timeZone), day.end(in: timeZone)]
+        // A start that has moved is no news any more.
+        changes += session.race.sessions.compactMap { session in
+            session.earlier.map { min($0.until, session.time.start ?? $0.until) }
+        }
         return changes.filter { $0 > now }.min()
     }
 
@@ -92,28 +102,31 @@ extension SeasonStore {
     public func outlook(at now: Date, in timeZone: TimeZone = .current) -> SessionOutlook {
         seasons(around: now).outlook(at: now, in: timeZone)
     }
+}
 
-    /// What to show from now on, one for each change: a widget's timeline.
+extension SeasonStore {
+    /// When the next-session widget matters: from an hour before each coming session until its usual end, the soonest
+    /// first. For the watch's Smart Stack.
     ///
-    /// The default covers a race weekend from the week before it.
-    public func outlooks(from now: Date, in timeZone: TimeZone = .current, limit: Int = 20) -> [SessionOutlook] {
-        let seasons = seasons(around: now)
-        return .timeline(from: now, limit: limit) { seasons.outlook(at: $0, in: timeZone) }
-    }
-
-    /// The same with one more at each midnight, for text that says how many days are left and cannot count by itself.
-    public func dailyOutlooks(from now: Date, in timeZone: TimeZone = .current, limit: Int = 20) -> [SessionOutlook] {
-        let seasons = seasons(around: now)
-        var outlooks = [seasons.outlook(at: now, in: timeZone)]
-        while outlooks.count < limit, let last = outlooks.last, let change = last.nextChange {
-            let midnight = Day(last.now, in: timeZone).adding(days: 1).start(in: timeZone)
-            outlooks.append(seasons.outlook(at: min(change, midnight), in: timeZone))
-        }
-        return outlooks
+    /// Only sessions with a published time in a race that is certain. The default covers about four weekends.
+    public func sessionWindows(from now: Date, limit: Int = 20) -> [DateInterval] {
+        Array(seasons(around: now).sessionWindows.filter { $0.end > now }.prefix(limit))
     }
 }
 
 extension KnownSeasons {
+    var sessionWindows: [DateInterval] {
+        seasons.flatMap(\.races).flatMap { race in
+            race.sessions.compactMap { session in
+                guard let start = session.time.start, let end = race.sessionUnderWay(at: start)?.until else {
+                    return nil
+                }
+                return DateInterval(start: start - 3600, end: end)
+            }
+        }
+        .sorted()
+    }
+
     func outlook(at now: Date, in timeZone: TimeZone) -> SessionOutlook {
         let year = Day(now, in: .gmt).year
         let content: SessionOutlook.Content =
@@ -124,7 +137,11 @@ extension KnownSeasons {
             } else {
                 .seasonOver(waitingFor: season(at: now).map { max(year, $0.year + 1) } ?? year)
             }
-        return SessionOutlook(now: now, timeZone: timeZone, content: content)
+        var outlook = SessionOutlook(now: now, timeZone: timeZone, content: content)
+        outlook.source = outlook.session.flatMap { session in
+            seasons.first { $0.races.contains(session.race) }?.source
+        }
+        return outlook
     }
 }
 

@@ -42,6 +42,14 @@ struct RaceView: View {
                     sessions.first?.session.fullDayText(in: timeZone)
                 }
             }
+            if race.status != .cancelled, !race.isOver(at: outlook.now), let check = outlook.lastCheck {
+                Section {
+                    check
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .listRowBackground(Color.clear)
+                }
+            }
         }
         .navigationTitle(race.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -70,7 +78,7 @@ private struct SessionRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: textSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
-                item.session.timeText(in: timeZone)
+                item.timeText(in: timeZone)
                     .fontWeight(.semibold)
                     .monospacedDigit()
                 if let night {

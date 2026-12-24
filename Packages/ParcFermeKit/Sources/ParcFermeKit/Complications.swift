@@ -33,7 +33,7 @@ extension View {
 
 extension View {
     /// Bends the content along the corner of the screen, with a label on the curve inside it. Only a watch has that.
-    fileprivate func inCorner(@ViewBuilder label: () -> some View) -> some View {
+    func inCorner(@ViewBuilder label: () -> some View) -> some View {
         #if os(watchOS)
             widgetCurvesContent().widgetLabel(label: label)
         #else
@@ -93,7 +93,7 @@ public struct StandingsComplication: View {
 
 /// The wide shape is 57 points high on the smallest watch, which the Lock Screen's sizes just fill. A larger watch gets
 /// larger type.
-private struct FittedToWatch<Content: View>: View {
+struct FittedToWatch<Content: View>: View {
     @ViewBuilder let content: (_ scale: Double) -> Content
 
     var body: some View {
@@ -117,16 +117,18 @@ private struct CircularComplication: View {
                 VStack(spacing: -2 * scale) {
                     if let session = outlook.session {
                         Text(session.session.kind.shortName)
-                            .font(.system(size: 11 * scale, weight: .semibold))
-                            .padding(.horizontal, 5 * scale)
+                            .font(.system(size: 12 * scale, weight: .semibold))
+                            .minimumScaleFactor(1)
                             .accessibilityLabel(outlook.title)
                         outlook.briefHeadline
                             .font(.system(size: 17 * scale, weight: .bold))
                             .monospacedDigit()
                             .textVariant(.sizeDependent)
+                            // Live text fills the width, so "3d" would start at the edge of the circle.
+                            .multilineTextAlignment(.center)
                             .accented(accent)
                             .widgetAccentable()
-                            .padding(.horizontal, 2 * scale)
+                            .padding(.horizontal, 3 * scale)
                     } else {
                         SeasonOverSymbol(outlook: outlook, accent: accent)
                             .font(.system(size: 18 * scale))

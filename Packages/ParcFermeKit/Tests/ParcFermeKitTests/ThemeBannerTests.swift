@@ -61,6 +61,15 @@ struct ThemeBannerTests {
             ])
     }
 
+    @Test(arguments: [
+        ("2030-05-03T09:59:59Z", "Next race in 2 days"), ("2030-05-03T10:00:00Z", "Practice 1 under way"),
+        ("2030-05-03T11:00:00Z", "Next race in 2 days"), ("2030-05-05T14:59:59Z", "Race under way"),
+    ])
+    func saysWhichSessionIsOn(time: String, text: String) {
+        let outlook = ThemeBanner.outlook(of: .sample(race), at: date(time), in: .gmt)
+        #expect(ThemeBanner.detail(of: outlook, at: date(time), in: .gmt) == text)
+    }
+
     @Test func aRaceStaysUntilItsUsualEnd() {
         let season = Season.sample(race, .sample(times: [.race: "2030-05-12T13:00:00Z"]))
         let during = ThemeBanner.outlook(of: season, at: date("2030-05-05T14:59:59Z"), in: .gmt)

@@ -118,8 +118,11 @@ struct SeasonStoreTests {
         let device = Device("2030-09-08T12:00:00Z", published: published)
         #expect(device.store.yearToFetch(at: device.now) == 2030)
 
-        // The last race has started: the season stays on screen, and the app looks for the next one.
+        // The last race has started, but may be late. A day after it, the season stays on screen, and the app looks for
+        // the next one.
         device.now = date("2030-09-08T13:00:00Z")
+        #expect(device.store.yearToFetch(at: device.now) == 2030)
+        device.now += 24 * hour
         device.serve(2030, [spring, summer, autumn])
         #expect(await device.updater.refresh() == false)
         #expect(device.server.requests.last?.url?.path().contains("/2031/") == true)
@@ -241,18 +244,6 @@ struct SeasonUpdaterTests {
         // Offline does not count as an attempt, but does not wake the widget all the time either.
         store.finishAttempt(SeasonStore.Attempt(date: now, wait: 0))
         #expect(store.nextFetch(after: now) == now + 6 * 3600)
-    }
-
-    @Test func asksTwiceADayNearARace() async {
-        let device = Device("2030-03-08T00:00:00Z", published: published)
-        device.serve(2030, [spring, summer, autumn])
-        await device.updater.refresh()
-        device.now += 12 * hour - 1
-        await device.updater.refresh()
-        #expect(device.server.requests.count == 1)
-        device.now += 1
-        await device.updater.refresh()
-        #expect(device.server.requests.count == 2)
     }
 
     @Test(

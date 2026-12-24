@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The theme's line, when the next race is, and the car, for the top of the app's home screen.
+/// The theme's line, the session that is on or else when the next race is, and the car: the top of the app's home
+/// screen.
 public struct ThemeBanner: View {
     let theme: Theme
     let season: Season
@@ -17,7 +18,7 @@ public struct ThemeBanner: View {
             // Whichever is later: `now` is newer when the app comes back to the front.
             let date = max(now, timeline.date)
             let outlook = Self.outlook(of: season, at: date)
-            BannerCard(theme: theme, stage: outlook.stage, detail: Self.countdown(to: outlook.session, at: date))
+            BannerCard(theme: theme, stage: outlook.stage, detail: Self.detail(of: outlook, at: date))
         }
     }
 
@@ -26,6 +27,14 @@ public struct ThemeBanner: View {
         of season: Season, at now: Date, in timeZone: TimeZone = .current
     ) -> SessionOutlook {
         KnownSeasons(seasons: [season]).outlook(at: now, in: timeZone)
+    }
+
+    /// The session that is on, as in the widgets, or else when the race is.
+    nonisolated static func detail(
+        of outlook: SessionOutlook, at now: Date, in timeZone: TimeZone = .current
+    ) -> String {
+        if outlook.isUnderWay { return String(localized: "\(String(localized: outlook.title)) under way") }
+        return countdown(to: outlook.session, at: now, in: timeZone)
     }
 
     /// When the race is, in calendar days where the viewer is.
@@ -39,15 +48,17 @@ public struct ThemeBanner: View {
         }
     }
 
-    /// Now, then each local midnight and each start or usual end of a session, until the season is over.
+    /// Now, then each local midnight, each start or usual end of a session, and the end of the news about a start that
+    /// has moved, until the season is over.
     ///
     /// Not isolated, because SwiftUI does not promise to read a schedule on the main actor.
     nonisolated static func changes(
         in season: Season, from now: Date, in timeZone: TimeZone = .current
     ) -> UnfoldFirstSequence<Date> {
         sequence(first: now) { date in
-            outlook(of: season, at: date, in: timeZone).session.map { session in
-                min(session.until, Day(date, in: timeZone).end(in: timeZone))
+            let outlook = outlook(of: season, at: date, in: timeZone)
+            return outlook.session.map { session in
+                min(session.until, Day(date, in: timeZone).end(in: timeZone), outlook.nextChange ?? .distantFuture)
             }
         }
     }

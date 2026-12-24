@@ -6,7 +6,7 @@ import WidgetKit
 
 struct DriversWatchWidget: Widget {
     var body: some WidgetConfiguration {
-        // As in `NextSessionWatchWidget`, the kind must never change.
+        // Complications already on a face are matched by `kind`, so it must never change.
         StaticConfiguration(
             kind: "DriverStandings", provider: StandingsWatchProvider(championship: .drivers)
         ) { entry in
@@ -41,27 +41,27 @@ struct StandingsWatchEntry: TimelineEntry {
 struct StandingsWatchProvider: TimelineProvider {
     let championship: Championship
 
-    private var entry: StandingsWatchEntry {
+    private func entry(isPreview: Bool = false) -> StandingsWatchEntry {
         let choices = PhoneChoicesStore.shared.choices
         return StandingsWatchEntry(
             outlook: SeasonStore.shared.standings(
-                championship, at: .now, favourite: choices.favourites[championship]),
+                championship, at: .now, favourite: choices.favourites[championship], isPreview: isPreview),
             theme: choices.theme)
     }
 
-    func placeholder(in _: Context) -> StandingsWatchEntry { entry }
+    func placeholder(in context: Context) -> StandingsWatchEntry { entry(isPreview: context.isPreview) }
 
-    func getSnapshot(in _: Context, completion: @escaping @Sendable (StandingsWatchEntry) -> Void) {
-        completion(entry)
+    func getSnapshot(in context: Context, completion: @escaping @Sendable (StandingsWatchEntry) -> Void) {
+        completion(entry(isPreview: context.isPreview))
     }
 
     /// One entry: the standings change only with new data. The calendar comes first, because it says when that is.
     func getTimeline(in _: Context, completion: @escaping @Sendable (Timeline<StandingsWatchEntry>) -> Void) {
         Task {
-            await SeasonUpdater.widgets.refresh()
+            await SeasonUpdater.refreshCalendar()
             await SeasonUpdater.widgets.refresh(.standings)
             completion(
-                Timeline(entries: [entry], policy: .after(SeasonStore.shared.nextStandingsFetch(after: .now))))
+                Timeline(entries: [entry()], policy: .after(SeasonStore.shared.nextStandingsFetch(after: .now))))
         }
     }
 }

@@ -2,18 +2,28 @@ import SwiftUI
 import WidgetKit
 
 /// The large next-session widget: the race, the countdown and the car, and below them every session of the weekend.
+///
+/// A big race takes over the header, and the Grand Prix then has a line of its own above its sessions.
 struct WeekendCard: View {
     let outlook: SessionOutlook
     let race: Race
     let theme: Theme
     let hasBackground: Bool
+    var bigRace: BigRaceOutlook?
 
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: bigRace == nil ? 12 : 6) {
             header
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            if bigRace != nil {
+                GrandPrixLine(outlook: outlook)
+                    .font(.subheadline.weight(.semibold))
+                    .liftedOffPattern(of: hasBackground ? theme : nil)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .accessibilityAddTraits(.isHeader)
+            }
             rows.frame(maxHeight: .infinity)
         }
         .lineLimit(1)
@@ -23,6 +33,24 @@ struct WeekendCard: View {
 
     private var header: some View {
         HStack(spacing: 8 + CarOnDisc.reach) {
+            headerText
+                .minimumScaleFactor(0.7)
+                .liftedOffPattern(of: hasBackground ? theme : nil)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+            if !textSize.isAccessibilitySize {
+                CarOnDisc(theme: theme, stage: outlook.stage, hasBackground: hasBackground)
+                    .frame(height: 90)
+            }
+        }
+    }
+
+    @ViewBuilder private var headerText: some View {
+        if let bigRace {
+            BigRaceText(
+                bigRace: bigRace, accent: hasBackground ? theme.accent : .primary, headlineFont: .title.bold())
+        } else {
             VStack(alignment: .leading, spacing: 0) {
                 FlaggedText(Text(race.shortName), country: race.country)
                     .font(.headline)
@@ -35,20 +63,13 @@ struct WeekendCard: View {
                     // "23h 47m" where "23 hr, 47 min" does not fit, before the text gets smaller.
                     .textVariant(.sizeDependent)
                     .minimumScaleFactor(outlook.countdown == nil ? 0.7 : 0.85)
-                    .foregroundStyle(hasBackground ? theme.accent : .primary)
-                    .widgetAccentable()
+                    .painted(hasBackground ? theme.accent : .primary)
                 Text(outlook.title)
                     .font(.subheadline.weight(.medium))
+                outlook.checkOfToday?.font(.caption)
             }
-            .minimumScaleFactor(0.7)
-            .liftedOffPattern(of: hasBackground ? theme : nil)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            if !textSize.isAccessibilitySize {
-                CarOnDisc(theme: theme, stage: outlook.stage, hasBackground: hasBackground)
-                    .frame(height: 90)
-            }
+            // The line with the last check goes a little into the space around, so that the car stays in its place.
+            .padding(.vertical, outlook.checkOfToday == nil ? 0 : -5)
         }
     }
 
@@ -60,6 +81,8 @@ struct WeekendCard: View {
                 ForEach(sessions) { row($0, in: sessions) }
             }
             .font(.title3)
+            // For the longest old time in the smallest text.
+            .minimumScaleFactor(0.5)
         }
         // Into the margins, so that the text of the rows lines up with the header.
         .padding(.horizontal, -Self.rowInset)
@@ -70,7 +93,7 @@ struct WeekendCard: View {
 
     private func row(_ item: ScheduledSession, in sessions: [ScheduledSession]) -> some View {
         // The one that the header is about.
-        let isCurrent = item.state != .later && item.session == outlook.session?.session
+        let isCurrent = bigRace == nil && item.state != .later && item.session == outlook.session?.session
         return HStack(alignment: .firstTextBaseline, spacing: 10) {
             ZStack(alignment: .leading) {
                 // As wide as the widest day.
@@ -83,9 +106,11 @@ struct WeekendCard: View {
             Text(item.session.kind.name)
                 .fontWeight(isCurrent ? .semibold : .regular)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            item.session.timeText(in: outlook.timeZone)
+            item.timeText(in: outlook.timeZone, isCompact: true, oldFont: .footnote)
                 .fontWeight(.semibold)
                 .monospacedDigit()
+                // With the old time it is long, and the name leaves room.
+                .layoutPriority(1)
         }
         .padding(.horizontal, Self.rowInset)
         .padding(.vertical, 3)
@@ -96,7 +121,7 @@ struct WeekendCard: View {
             if isCurrent {
                 AccentFill(theme: theme, hasBackground: hasBackground)
             } else if item.state == .next {
-                // The next one, while another is under way.
+                // The next one, while another is under way or a big race comes first.
                 AccentFill.shape
                     .strokeBorder(hasBackground ? theme.accent : .primary.opacity(0.5), lineWidth: 1.5)
                     .widgetAccentable()

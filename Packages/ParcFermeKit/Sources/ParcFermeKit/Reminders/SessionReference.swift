@@ -44,6 +44,17 @@ public struct SessionReference: Hashable, Codable, Sendable {
     let circuitID: String
     public let kind: SessionKind
 
+    init(year: Int, race: String, circuitID: String, kind: SessionKind) {
+        self.year = year
+        self.race = race
+        self.circuitID = circuitID
+        self.kind = kind
+    }
+
+    init(year: Int, race: Race, kind: SessionKind) {
+        self.init(year: year, race: race.name, circuitID: race.circuitID, kind: kind)
+    }
+
     /// Unique in a season, and the same each time while the race keeps its name and circuit.
     var id: String { "\(year), \(race), \(circuitID), \(kind.rawValue)" }
 
@@ -66,7 +77,7 @@ extension Season {
     }
 
     func reference(to kind: SessionKind, of race: Race) -> SessionReference {
-        SessionReference(year: year, race: race.name, circuitID: race.circuitID, kind: kind)
+        SessionReference(year: year, race: race, kind: kind)
     }
 }
 

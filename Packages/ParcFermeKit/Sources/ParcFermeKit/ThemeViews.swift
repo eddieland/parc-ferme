@@ -9,6 +9,7 @@ public struct ThemeBackground: View {
     let theme: Theme
     let isForWeekend: Bool
     let hasCar: Bool
+    let largestText: DynamicTypeSize
 
     /// Where the rows of the weekend start, from the top of the widget.
     private static let headerHeight = 114.0
@@ -19,16 +20,20 @@ public struct ThemeBackground: View {
     ///   - theme: the theme to show.
     ///   - isForWeekend: true under the large next-session widget.
     ///   - hasCar: true under a `NextSessionCard`, which draws a disc itself, behind its car.
-    public init(theme: Theme, isForWeekend: Bool = false, hasCar: Bool = false) {
+    ///   - largestText: the largest text that leaves room for the pattern.
+    public init(
+        theme: Theme, isForWeekend: Bool = false, hasCar: Bool = false, largestText: DynamicTypeSize = .xxxLarge
+    ) {
         self.theme = theme
         self.isForWeekend = isForWeekend
         self.hasCar = hasCar
+        self.largestText = largestText
     }
 
     public var body: some View {
         Canvas { context, size in
-            // Very large text covers the whole card, and would not be readable on a pattern.
-            guard let pattern = theme.pattern, !textSize.isAccessibilitySize, !(hasCar && pattern == .sun) else {
+            // Larger text covers the whole card, and would not be readable on a pattern.
+            guard let pattern = theme.pattern, textSize <= largestText, !(hasCar && pattern == .sun) else {
                 return
             }
             var area = size
@@ -75,6 +80,18 @@ extension View {
     /// Nil where the system removes the background: a shadow would be a smudge there.
     func liftedOffPattern(of theme: Theme?) -> some View {
         shadow(color: theme?.lift ?? .clear, radius: theme == nil ? 0 : 1.5, y: 0.5)
+    }
+}
+
+extension View {
+    /// Colours live text, such as a countdown, in a widget: it paints the shape of the letters.
+    ///
+    /// The system sometimes draws `Text(.currentDate, format:)` in black there, whatever its `foregroundStyle`, and
+    /// goes on until the process that draws the widgets ends.
+    func painted(_ color: Color) -> some View {
+        foregroundStyle(color)
+            .overlay { color.blendMode(.sourceAtop) }
+            .compositingGroup()
     }
 }
 
@@ -152,4 +169,26 @@ struct RisingDisc: View {
 extension Theme {
     /// The colour of the disc behind the car, if the theme's pattern is one.
     var disc: Color? { pattern == .sun ? patternColor.opacity(ThemePattern.sun.opacity) : nil }
+}
+
+/// The car in the corner below the text, with the disc rising behind it.
+struct CarBelow: View {
+    let theme: Theme
+    let stage: CoverStage
+    var hasBackground = true
+    var height = 38.0
+
+    var body: some View {
+        ThemeCar(theme: theme, stage: stage)
+            .frame(minHeight: height, idealHeight: height, maxHeight: .infinity)
+            .background {
+                if hasBackground, let disc = theme.disc { RisingDisc(color: disc) }
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+
+    /// The picture has room around the car, which can lie in the margins.
+    func intoWidgetMargins() -> some View {
+        padding(.init(top: 1, leading: 0, bottom: -10, trailing: -8))
+    }
 }

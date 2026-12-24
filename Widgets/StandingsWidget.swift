@@ -22,20 +22,24 @@ struct StandingsEntry: TimelineEntry {
 }
 
 struct StandingsProvider: AppIntentTimelineProvider {
-    private func entry(_ intent: StandingsIntent) -> StandingsEntry {
+    private func entry(_ intent: StandingsIntent, isPreview: Bool = false) -> StandingsEntry {
         StandingsEntry(
             outlook: SeasonStore.shared.standings(
-                intent.table.championship, at: .now, favourite: intent.favourite),
+                intent.table.championship, at: .now, favourite: intent.favourite, isPreview: isPreview),
             theme: ThemeStore.shared.theme)
     }
 
-    func placeholder(in _: Context) -> StandingsEntry { entry(StandingsIntent()) }
+    func placeholder(in context: Context) -> StandingsEntry {
+        entry(StandingsIntent(), isPreview: context.isPreview)
+    }
 
-    func snapshot(for intent: StandingsIntent, in _: Context) -> StandingsEntry { entry(intent) }
+    func snapshot(for intent: StandingsIntent, in context: Context) -> StandingsEntry {
+        entry(intent, isPreview: context.isPreview)
+    }
 
     /// One entry: the standings change only with new data. The calendar comes first, because it says when that is.
     func timeline(for intent: StandingsIntent, in _: Context) async -> Timeline<StandingsEntry> {
-        await SeasonUpdater.widgets.refresh()
+        await SeasonUpdater.refreshCalendar()
         await SeasonUpdater.widgets.refresh(.standings)
         return Timeline(
             entries: [entry(intent)], policy: .after(SeasonStore.shared.nextStandingsFetch(after: .now)))

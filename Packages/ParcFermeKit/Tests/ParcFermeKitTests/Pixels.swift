@@ -34,6 +34,37 @@ func isTruncated(_ view: some View, in area: CGSize) throws -> Bool {
     return true
 }
 
+/// The height of the lowest line of text in this view, after shrinking. Compare it with `lineHeight(of:)`: the system
+/// rounds both, so a size less than a point too small can pass.
+@MainActor
+func lowestLine(of view: some View, in area: CGSize) throws -> CGFloat? {
+    let ruler = LineRuler()
+    _ = try pixels(of: view.textRenderer(ruler).frame(width: area.width, height: area.height))
+    return ruler.heights.all.min()
+}
+
+@MainActor
+func lineHeight(of size: CGFloat) throws -> CGFloat {
+    let text = Text(verbatim: "Ag").font(.system(size: size))
+    return try #require(try lowestLine(of: text, in: CGSize(width: 100, height: 100)))
+}
+
+private struct LineRuler: TextRenderer {
+    @MainActor final class Heights {
+        var all: [CGFloat] = []
+    }
+
+    let heights = Heights()
+
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        for line in layout {
+            let bounds = line.typographicBounds
+            MainActor.assumeIsolated { heights.all.append(bounds.ascent + bounds.descent) }
+            context.draw(line)
+        }
+    }
+}
+
 func isClose(_ pixel: Pixel, to color: Color.Resolved) -> Bool {
     zip([pixel.x, pixel.y, pixel.z], [color.red, color.green, color.blue])
         .allSatisfy { abs(Float($0) - $1 * 255) <= 2 }

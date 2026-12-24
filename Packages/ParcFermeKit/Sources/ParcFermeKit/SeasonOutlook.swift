@@ -33,7 +33,7 @@ extension SeasonStore {
         seasons(around: now).seasonOutlook(at: now, in: timeZone)
     }
 
-    /// As `outlooks(from:in:limit:)`.
+    /// What to show from now on, one for each change: the timeline of the calendar widget.
     public func seasonOutlooks(
         from now: Date, in timeZone: TimeZone = .current, limit: Int = 20
     ) -> [SeasonOutlook] {
@@ -74,6 +74,8 @@ public struct ScheduledSession: Equatable, Identifiable, Sendable {
 
     public let session: Session
     public let state: State
+    /// The start it had before, while that is news.
+    var movedFrom: Date?
 
     public var id: SessionKind { session.kind }
 }
@@ -88,13 +90,21 @@ extension SessionOutlook {
             .map(\.value)
     }
 
+    /// The start that this session had before, while that is news.
+    func movedFrom(_ session: Session) -> Date? {
+        session.earlier.flatMap { now < min($0.until, session.time.start ?? $0.until) ? $0.start : nil }
+    }
+
     /// Every session of this race, in order.
     ///
     /// Only the race of the next session has one that is next. In a race that is cancelled or not confirmed, nothing
     /// is said to have run.
     public func schedule(of race: Race) -> [ScheduledSession] {
         guard race.status == .scheduled else {
-            return race.sessions.map { ScheduledSession(session: $0, state: .later) }
+            return race.sessions.map { session in
+                let movedFrom = race.status == .cancelled ? nil : movedFrom(session)
+                return ScheduledSession(session: session, state: .later, movedFrom: movedFrom)
+            }
         }
         let underWay = race.sessionUnderWay(at: now)?.session
         let next = race.nextSession(after: now)?.session
@@ -110,7 +120,8 @@ extension SessionOutlook {
                 } else {
                     .later
                 }
-            return ScheduledSession(session: session, state: state)
+            let isToCome = state == .next || state == .later
+            return ScheduledSession(session: session, state: state, movedFrom: isToCome ? movedFrom(session) : nil)
         }
     }
 }

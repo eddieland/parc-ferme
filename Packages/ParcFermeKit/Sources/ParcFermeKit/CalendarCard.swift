@@ -1,5 +1,4 @@
 import SwiftUI
-import WidgetKit
 
 /// The two shapes of a widget with room for a table.
 public enum TableSize: Sendable { case medium, large }
@@ -132,6 +131,7 @@ public struct CalendarCard: View {
                         .font(headingFont)
                         .monospacedDigit()
                         .multilineTextAlignment(isLargeText ? .leading : .trailing)
+                        .painted(hasBackground ? theme.field : .primary)
                 }
         } else {
             // "Not confirmed" is longer than any countdown.
@@ -213,7 +213,6 @@ public struct CalendarCard: View {
         } else if race.isSprintWeekend {
             SprintMark()
                 .foregroundStyle(hasBackground ? theme.accent : .primary)
-                .widgetAccentable()
         }
     }
 

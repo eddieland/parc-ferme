@@ -37,7 +37,7 @@ public struct SeasonStore: Sendable {
 
     /// The next session and when it starts, or nil when the season is over and the next one is not known yet.
     ///
-    /// It never uses the network. A widget's timeline comes from `outlooks(from:in:limit:)`.
+    /// It never uses the network. A widget's timeline comes from `upNexts(from:bigRaces:in:limit:)`.
     public func nextSession(after now: Date) -> NextSession? { seasons(around: now).nextSession(after: now) }
 
     /// The season to show: the one being run, or, once its last race has ended, the next one as soon as it is known.
@@ -70,10 +70,14 @@ public struct SeasonStore: Sendable {
     }
 
     func season(year: Int) -> Season? {
-        let calendar = published.last { $0.year == year }
-        if let record = record(year: year) { return record.season(published: calendar?.races ?? []) }
-        return calendar.map { Season(year: year, races: $0.races, source: .bundled($0.published)) }
+        if let record = record(year: year) { return record.season(published: publishedRaces(year: year)) }
+        return published.last { $0.year == year }.map { calendar in
+            Season(year: year, races: calendar.races, source: .bundled(calendar.published))
+        }
     }
+
+    /// The races of the calendar in the app, or none if it has another year.
+    func publishedRaces(year: Int) -> [Race] { published.last { $0.year == year }?.races ?? [] }
 
     // MARK: Files
 
@@ -118,6 +122,10 @@ public struct SeasonStore: Sendable {
     struct Attempt: Codable, Equatable {
         let date: Date
         var wait: TimeInterval
+        /// Nil after a failure, while the request is under way, and in a file of an older version.
+        var outcome: Outcome?
+
+        enum Outcome: String, Codable { case answerSaved }
 
         /// A date well in the future means that the device's clock was wrong then or is wrong now, so it does not
         /// count.
@@ -147,11 +155,18 @@ public struct SeasonStore: Sendable {
 
     /// Notes this attempt if enough time has passed since the last one. Returns whether the API may be asked now.
     ///
+    /// After an answer, `soonest` can shorten the wait: that is for someone who looks at the app. It never does after a
+    /// failure, or when the server said how long to wait.
+    ///
     /// The app and the widget extension both ask, so the check and the note happen under a file lock. The lock is held
     /// only for that and never during a request: iOS ends an app that is suspended with a lock in the App Group.
-    func startAttempt(_ attempt: Attempt, for subject: Subject = .calendar) -> Bool {
+    func startAttempt(
+        _ attempt: Attempt, for subject: Subject = .calendar, soonest: TimeInterval = .infinity
+    ) -> Bool {
         withLock {
-            let notes = [lastAttempt(for: subject), lastRefusal].compactMap(\.self)
+            var last = lastAttempt(for: subject)
+            if let note = last, note.outcome == .answerSaved { last?.wait = min(note.wait, soonest) }
+            let notes = [last, lastRefusal].compactMap(\.self)
             guard notes.allSatisfy({ $0.allowsAnother(at: attempt.date) }) else { return false }
             // If it cannot be noted, nothing would limit the requests, so there are none.
             return (try? write(attempt, subject.note)) != nil
@@ -180,10 +195,13 @@ public struct SeasonStore: Sendable {
         return flock(file, LOCK_EX) == 0 && work()
     }
 
-    /// When a widget should next try to fetch: once that is allowed again, but not before a few hours have passed.
+    /// When a widget, or the app in the background, should next try to fetch: once that is allowed again, but not all
+    /// the time while the device is offline.
     public func nextFetch(after now: Date) -> Date {
-        let soonest = now + SeasonUpdater.failureWait
-        return lastAttempt.map { max($0.date + $0.wait, soonest) } ?? soonest
+        let soonest = now + checkSchedule(around: now).failureWait(at: now)
+        // A note that a wrong clock has left in the future does not count.
+        guard let last = lastAttempt, !last.allowsAnother(at: now) else { return soonest }
+        return max(last.date + last.wait, soonest)
     }
 
     private func url(_ name: String) -> URL { folder.appending(path: "\(name).json") }
@@ -215,7 +233,12 @@ struct KnownSeasons {
 
     func yearToFetch(at now: Date) -> Int {
         let year = Day(now, in: .gmt).year
-        return withSessionsLeft(at: now)?.year ?? (season(year: year) == nil ? year : year + 1)
+        // A season goes on until a day after its last session, which can start late or be put off. A cancelled one
+        // counts too: it can be held after all.
+        let running = seasons.first { season in
+            season.year <= year + 1 && season.races.flatMap(\.starts).contains { $0.latest + 86400 > now }
+        }
+        return running?.year ?? (season(year: year) == nil ? year : year + 1)
     }
 
     func season(year: Int) -> Season? { seasons.first { $0.year == year } }
