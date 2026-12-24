@@ -56,7 +56,7 @@ struct SeriesSeasonTests: AlarmPlanning {
 
     // MARK: A cancelled race
 
-    /// The whole year is as if it were not in the list.
+    /// The whole year is as if they were not in the list.
     @Test func nothingCountsDownToACancelledRace() {
         let seasons = KnownSeasons(seasons: [Self.season])
         func leaders(_ races: [BigRace]) -> [String] {
@@ -66,11 +66,10 @@ struct SeriesSeasonTests: AlarmPlanning {
             return outlooks.map { "\($0.now) \($0.bigRace?.race.name ?? "-")" }
         }
         let races = BigRace.bundled
-        for name in ["Le Mans", "Silverstone"] {
-            let list = races.map { $0.shortName == name ? $0.cancelled : $0 }
-            #expect(leaders(list) == leaders(races.filter { $0.shortName != name }))
-            #expect(leaders(list) != leaders(races))
-        }
+        let names = ["Le Mans", "Silverstone"]
+        let cancelled = leaders(races.map { names.contains($0.shortName) ? $0.cancelled : $0 })
+        #expect(cancelled == leaders(races.filter { !names.contains($0.shortName) }))
+        #expect(!cancelled.contains { $0.contains("Le Mans") || $0.contains("Silverstone") })
     }
 
     @Test(arguments: [BigRaceReminder.notification, .alarm])

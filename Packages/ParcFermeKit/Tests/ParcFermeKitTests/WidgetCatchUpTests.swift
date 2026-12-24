@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 
 @testable import ParcFermeKit
@@ -154,12 +155,15 @@ struct WidgetCatchUpTests: AlarmPlanning {
 
     // MARK: Turns
 
+    // A turn ends by itself after a while. On a busy machine a test can take longer, so these have their own clock.
+
     /// The season is read in the turn, so the later run has the later one, whoever began first.
     @Test func oneRunWaitsForTheOther() async throws {
         try await app(season(nil))
         let other = UUID()
-        #expect(try store.takeTurn(other, at: .now))
-        let (sync, now, london) = (sync, now, london)
+        #expect(try store.takeTurn(other, at: now))
+        let (now, london) = (now, london)
+        let sync = ReminderSync(store: store, system: system) { now }
         let moved = season("2030-03-10T02:30:00Z", minutesAgo: 1)
         async let app = sync.run(timeZone: london) {
             ReminderMoment(season: moved, bigRaces: [], now: now, isOpen: false)
@@ -173,9 +177,19 @@ struct WidgetCatchUpTests: AlarmPlanning {
 
     @Test func aWidgetDoesNotWaitLong() async throws {
         try await app(season(nil))
-        #expect(try store.takeTurn(UUID(), at: .now))
+        #expect(try store.takeTurn(UUID(), at: now))
+        // Half a second later at each look, so that the widget gives up long before the turn is over.
+        let now = now
+        let looks = Mutex(0.0)
+        let sync = ReminderSync(store: store, system: system) {
+            looks.withLock { looks in
+                looks += 1
+                return now + looks / 2
+            }
+        }
+        let moved = season("2030-03-10T02:30:00Z", minutesAgo: 1)
         await #expect(throws: ReminderTurn.Unavailable.self) {
-            try await widget(season("2030-03-10T02:30:00Z", minutesAgo: 1))
+            try await sync.catchUp(timeZone: london) { ReminderMoment(season: moved, bigRaces: [], now: now) }
         }
     }
 
