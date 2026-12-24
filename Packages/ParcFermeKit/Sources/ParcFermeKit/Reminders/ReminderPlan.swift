@@ -1,11 +1,13 @@
 import Foundation
 
 /// What iOS allows, as far as it matters for the plan.
-public struct ReminderAccess: Equatable, Sendable {
+public struct ReminderAccess: Equatable, Codable, Sendable {
     public var canNotify: Bool
     public var canSetAlarms: Bool
     /// The alarms that iOS has just refused, although alarms are allowed.
     var refused: Set<UUID> = []
+
+    private enum CodingKeys: CodingKey { case canNotify, canSetAlarms }
 
     public init(canNotify: Bool, canSetAlarms: Bool) {
         self.canNotify = canNotify
@@ -47,8 +49,8 @@ public struct ReminderPlan: Equatable, Sendable {
     public internal(set) var changes: [AlarmChange] = []
     /// The starts that have moved and that the person has not read about yet, the next one first.
     public internal(set) var news: [StartNews] = []
-    /// When it was made. It knows of no change after that.
-    var made = Date.distantPast
+    /// When its calendar was fetched. It knows of no change after that.
+    var fetched = Date.distantPast
     /// What the person knows about starts by now.
     var told: Set<ToldStart> = []
     /// Sessions whose alarm is gone for a reason that can pass, although it still has a yes.
@@ -76,7 +78,7 @@ public struct ReminderPlan: Equatable, Sendable {
             timeZone: timeZone, locale: locale)
         planner.run()
         self = planner.plan
-        made = now
+        fetched = season.fetched
     }
 
     /// An empty plan, for the planner to fill.
@@ -161,21 +163,23 @@ struct ReminderPlanner {
             plan.nights.append(
                 NightSession(
                     session: reference, raceName: race.name, kind: session.kind,
-                    isConfirmed: race.status == .scheduled, start: start, ringsAt: ringsAt,
+                    isConfirmed: race.status == .scheduled, isOwn: session.own != nil, start: start, ringsAt: ringsAt,
                     answer: wantsAlarm ? .yes : answer == nil ? .open : .declined))
         }
         if wantsAlarm, let ringsAt {
             add(
                 SessionAlarm(
                     session: reference, raceName: race.name, kind: session.kind,
-                    isConfirmed: race.status == .scheduled, start: start, fireDate: ringsAt))
+                    isConfirmed: race.status == .scheduled, isOwn: session.own != nil, start: start,
+                    fireDate: ringsAt))
         } else if isNotified {
-            addNotification(for: mark, raceName: race.name, isConfirmed: race.status == .scheduled)
+            addNotification(
+                for: mark, raceName: race.name, isConfirmed: race.status == .scheduled, isOwn: session.own != nil)
         }
     }
 
     /// At the usual time, unless it has come already.
-    mutating func addNotification(for mark: SessionMark, raceName: String, isConfirmed: Bool) {
+    mutating func addNotification(for mark: SessionMark, raceName: String, isConfirmed: Bool, isOwn: Bool = false) {
         guard !record.announced.contains(mark) else { return }
         let id = PlannedNotification.id(of: mark.session)
         let pending = record.notifications.first { $0.id == id }?.fireDate
@@ -183,7 +187,9 @@ struct ReminderPlanner {
         plan.notifications.append(
             PlannedNotification(
                 id: id, kind: .session, fireDate: date, title: mark.session.kind.title(start: mark.start, at: date),
-                body: isConfirmed ? raceName : "\(raceName). Not confirmed.", marks: [mark]))
+                body: raceName + (isConfirmed ? "" : ". Not confirmed.")
+                    + (isOwn ? "\(isConfirmed ? "." : "") Your own time." : ""),
+                marks: [mark]))
     }
 
     mutating func add(_ alarm: SessionAlarm) {
@@ -198,7 +204,8 @@ struct ReminderPlanner {
             PlannedNotification(
                 id: PlannedNotification.id(of: alarm.session), kind: .session, fireDate: alarm.fireDate,
                 title: alarm.kind.title(start: alarm.start, at: alarm.fireDate),
-                body: "\(alarm.raceName). The alarm could not be set.", marks: [alarm.mark]))
+                body: "\(alarm.raceName). \(alarm.isOwn ? "Your own time. " : "")The alarm could not be set.",
+                marks: [alarm.mark]))
     }
 
     /// The chosen time before a session, or the next shorter choice if that has passed already.

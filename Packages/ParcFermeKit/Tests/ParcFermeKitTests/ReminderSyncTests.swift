@@ -17,8 +17,9 @@ struct ReminderSyncTests {
     }
 
     private func run(_ season: Season, at now: Date? = nil) async throws {
+        let now = now ?? self.now
         try await ReminderSync(store: store, system: system)
-            .run(season: season, bigRaces: [], now: now ?? self.now, timeZone: zone("Europe/London"), isOpen: false)
+            .run(timeZone: zone("Europe/London")) { ReminderMoment(season: season, bigRaces: [], now: now) }
     }
 
     private func season(_ times: String...) -> Season {
@@ -53,7 +54,11 @@ struct ReminderSyncTests {
         let season = Season(year: 2030, races: [race], source: .api(now - 60), moves: [move])
         let sync = ReminderSync(store: store, system: system)
         func run(isOpen: Bool, read: [StartNews] = []) async throws -> ReminderPlan {
-            try await sync.run(season: season, bigRaces: [], now: now, timeZone: .gmt, isOpen: isOpen, read: read)
+            let now = now
+            return try #require(
+                try await sync.run(timeZone: .gmt, read: read) {
+                    ReminderMoment(season: season, bigRaces: [], now: now, isOpen: isOpen)
+                })
         }
         #expect(try await run(isOpen: false).notifications.map(\.kind) == [.news, .session])
         let open = try await run(isOpen: true)
@@ -248,9 +253,10 @@ struct ReminderSyncTests {
         try await run(season)
         try await run(season)
         let change = try #require(try store.record().changes.first)
+        let now = now
         try await ReminderSync(store: store, system: system).run(
-            season: season, bigRaces: [], now: now, timeZone: zone("Europe/London"), isOpen: true,
-            dismissed: [change])
+            timeZone: zone("Europe/London"), dismissed: [change]
+        ) { ReminderMoment(season: season, bigRaces: [], now: now, isOpen: true) }
         #expect(try store.record().changes.isEmpty)
     }
 
@@ -262,8 +268,10 @@ struct ReminderSyncTests {
         let sync = ReminderSync(store: store, system: system)
         let season = season("2030-06-10T13:00:00Z")
         for (bigRaces, count) in [([race], 1), ([], 0), ([race], 1)] {
-            try await sync.run(
-                season: season, bigRaces: bigRaces, now: now, timeZone: zone("Europe/London"), isOpen: false)
+            let now = now
+            try await sync.run(timeZone: zone("Europe/London")) {
+                ReminderMoment(season: season, bigRaces: bigRaces, now: now)
+            }
             #expect(await system.alarms.count == count)
             #expect(try store.record().changes.isEmpty)
         }

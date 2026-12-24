@@ -52,8 +52,11 @@ struct OutlookProvider<Content: Outlook>: TimelineProvider {
 extension SeasonUpdater {
     /// Every widget calls this first, whichever is the first to get a new calendar.
     static func refreshCalendar() async {
-        guard await widgets.refresh() else { return }
-        WidgetCenter.shared.invalidateRelevance(ofKind: SessionOutlook.widgetKind)
+        if await widgets.refresh() { WidgetCenter.shared.invalidateRelevance(ofKind: SessionOutlook.widgetKind) }
+        // Also without an answer: the app may have been stopped between its own fetch and its plan.
+        #if os(iOS)
+            await ReminderSync.catchUpInWidget()
+        #endif
     }
 
     /// iOS gives a widget only seconds to make a timeline, so this one waits less long for each answer than the app

@@ -1,11 +1,22 @@
 import SwiftUI
 
 extension Session {
-    /// The time alone, such as "12:30 PM", or "TBC". It follows the device's 12 or 24 hour setting.
-    public func timeText(in timeZone: TimeZone = .current) -> Text {
+    /// The time alone, such as "12:30 PM", or "TBC". It follows the device's 12 or 24 hour setting. One that the person
+    /// has set comes after a pencil.
+    func timeText(in timeZone: TimeZone) -> Text { marked(plainTimeText(in: timeZone)) }
+
+    private func plainTimeText(in timeZone: TimeZone) -> Text {
         guard let start = time.start else { return Text("TBC") }
         return Text(start, format: Date.FormatStyle(timeZone: timeZone).hour().minute())
     }
+
+    /// This text, after a pencil if the start is the person's own and not the official one.
+    func marked(_ text: Text) -> Text { own == nil ? text : Text("\(Image(systemName: "pencil")) \(text)") }
+
+    /// The same for VoiceOver.
+    func spoken(_ text: Text) -> Text { own == nil ? text : Text("\(text), your own time") }
+
+    func spokenTimeText(in timeZone: TimeZone) -> Text { spoken(plainTimeText(in: timeZone)) }
 
     /// The time that it had before, struck through, with the day if that was another one. Without room it is the time
     /// or the day alone. A week or more away it is always the date, because the weekday could be the same.
@@ -63,6 +74,16 @@ extension Session {
     }
 }
 
+extension OwnStart {
+    /// The official start that it stands in for. Beside the person's own it has its day only if that is another one.
+    public func officialText(in timeZone: TimeZone = .current, beside session: Session? = nil) -> Text {
+        guard let official else { return Text("not known") }
+        let style = Date.FormatStyle(timeZone: timeZone).hour().minute()
+        let isSameDay = Day(official, in: timeZone) == session?.time.day(in: timeZone)
+        return Text(official, format: isSameDay ? style : style.weekday(.abbreviated).month(.abbreviated).day())
+    }
+}
+
 extension ScheduledSession {
     /// The time alone, after the old one if it has moved, which can be shorter and have a font of its own.
     public func timeText(
@@ -76,7 +97,7 @@ extension ScheduledSession {
     /// Everything in one sentence, for VoiceOver.
     public func description(in timeZone: TimeZone = .current) -> Text {
         let day = session.fullDayText(in: timeZone)
-        let time = session.time.start == nil ? Text("time to be confirmed") : session.timeText(in: timeZone)
+        let time = session.time.start == nil ? Text("time to be confirmed") : session.spokenTimeText(in: timeZone)
         let plain = Text("\(session.kind.name), \(day), \(time)")
         let text = movedFrom.map { Text("\(plain), moved from \(session.spokenOldTime($0, in: timeZone))") } ?? plain
         return switch state {

@@ -103,6 +103,7 @@ struct HomeView: View {
             if await SeasonUpdater.live?.refresh(isOpening: true) == true {
                 season = SeasonStore.shared.season(at: .now)
                 WidgetCenter.shared.reloadAllTimelines()
+                await WatchLink.shared.send()
             }
             // After the calendar, which says whether there is a new result.
             if await SeasonUpdater.live?.refresh(.standings) == true {
@@ -165,10 +166,23 @@ struct HomeView: View {
         }
     }
 
+    /// Sets a start that the person has chosen, or goes back to the official one with nil.
+    private func setStart(_ start: Date?, of session: SessionKind, in race: Race, of season: Season) throws {
+        try SeasonStore.shared.choices.change { choices in
+            choices.setStart(start, of: session, in: race, of: season)
+        }
+        self.season = SeasonStore.shared.season(at: .now)
+        WidgetCenter.shared.reloadAllTimelines()
+        Task { await reminders.sync() }
+        Task { await WatchLink.shared.send() }
+    }
+
     @ViewBuilder
     private func raceView(_ id: Race.ID) -> some View {
         if let season, let race = season.races.first(where: { $0.id == id }) {
-            RaceView(race: race, outlook: season.outlook(at: now, in: timeZone))
+            RaceView(race: race, outlook: season.outlook(at: now, in: timeZone)) { start, session in
+                try setStart(start, of: session, in: race, of: season)
+            }
         } else {
             // A new calendar can come while the race is open.
             ContentUnavailableView("This race is no longer in the calendar", systemImage: "calendar")
@@ -297,6 +311,7 @@ private struct RaceRow: View {
             switch race.status {
             case .scheduled:
                 Text("\(dates) · Race \(race.raceTimeText(in: timeZone))")
+                if race.sessions.last(where: { $0.kind == .race })?.own != nil { OwnTimeLabel() }
                 if let night = race.raceTime?.start?.nightName(in: timeZone) {
                     NightLabel(night: night)
                 }

@@ -47,6 +47,21 @@ struct WatchScreenTests {
         }
     }
 
+    /// A start of one's own has a pencil. Four days away the line is the longest.
+    @Test(arguments: ["2030-05-01T09:00:00Z", "2030-05-05T09:00:00Z"], areas)
+    func anOwnStartFits(now: String, area: CGSize) throws {
+        let race = Race.sample("Emilia-Romagna Grand Prix", times: [.race: "2030-05-05T10:00:00Z"])
+        let season = Season(year: 2030, races: [race], source: .api(date(now)))
+        var choices = SessionChoices()
+        choices.setStart(date("2030-05-05T12:30:00Z"), of: .race, in: race, of: season)
+        let outlook = season.with(choices).outlook(at: date(now), in: .gmt)
+        #expect(outlook.session?.start == date("2030-05-05T12:30:00Z"))
+        let view = WatchNextSession(outlook: outlook, theme: .lime).dynamicTypeSize(Self.usualSize)
+        #expect(try !isTruncated(view, in: area))
+        try expectLegible(view, in: area)
+        #expect(try !isTruncated(NextSessionRectangular(outlook: outlook), in: CGSize(width: 150, height: 57)))
+    }
+
     /// `ThemeTests` checks that the tint is readable on black.
     @Test(arguments: Theme.all)
     func alwaysOnIsLightTextOnBlack(theme: Theme) throws {

@@ -45,7 +45,7 @@ extension PlannedNotification {
             let ring = night.ringsAt.ringText(before: night.start, in: timeZone, locale: locale)
             // The title names the session if there is only one.
             let name = nights.count == 1 ? night.raceName : night.name
-            return "\(name)\(night.isConfirmed ? "" : " (not confirmed)"): "
+            return "\(name)\(night.isConfirmed ? "" : " (not confirmed)")\(night.isOwn ? " (your own time)" : ""): "
                 + "\(night.start.nightText(in: timeZone, locale: locale)). The alarm would ring at \(ring)."
         }
         self.init(
@@ -69,6 +69,10 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
     var changes: [AlarmChange] = []
     var suspended: Set<SessionReference> = []
     var told: Set<ToldStart> = []
+    /// What iOS allowed when the app planned last. A widget cannot always find out.
+    var access: ReminderAccess?
+    /// When the calendar was fetched that the last plan is for. Nil if it was the one in the app.
+    var planned: Date?
 
     public init() {
         // Nothing is pending yet.
@@ -164,7 +168,7 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
         record.alarms = alarms.map { alarm in
             SessionAlarm(
                 session: season.current(alarm.session) ?? alarm.session, raceName: alarm.raceName, kind: alarm.kind,
-                isConfirmed: alarm.isConfirmed, start: alarm.start, fireDate: alarm.fireDate)
+                isConfirmed: alarm.isConfirmed, isOwn: alarm.isOwn, start: alarm.start, fireDate: alarm.fireDate)
         }
         return record
     }
@@ -203,5 +207,7 @@ extension ReminderRecord {
                 changes[index].notifiesAt = nil
             }
         }
+        access = try values.decodeIfPresent(ReminderAccess.self, forKey: .access)
+        planned = try values.decodeIfPresent(Date.self, forKey: .planned)
     }
 }

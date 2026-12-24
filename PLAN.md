@@ -363,6 +363,29 @@ From the start that has moved, 2026-12-24. Defaults, unless marked as asked for 
 - **Only the next seven days,** as asked for. So a race that was put off by weeks, which the app has said, and that
   moves again before it is near, is not said a second time. The calendar shows it.
 - **Nothing promises that the app tells of every change.** It can only say what it has found.
+- **Asked for: a start of one's own,** for when the source is wrong for hours. It takes the place of the official one
+  when the calendar is read, so widgets, notification and alarm follow by themselves. The saved calendar stays the
+  official one. It is kept in a file of its own with one entry for each session, in which later choices can have their
+  place too.
+- **It ends when the source publishes anything else for that session,** also if that is the same time as the person's,
+  and also if the source goes back again later. The same calendar once more does not end it, nor does a race that is
+  missing from the list without being cancelled. An older calendar, as the watch can have, ends nothing. What counts is
+  the calendar that the person saw, not when they tapped: an answer can be on its way just then.
+- **Then the app says it once,** and by how much the new start differs from the person's own: that is the one they count
+  on. Nothing is said if both are the same, nor about what the person has just set themselves.
+- **A notification or an alarm says that it is for the person's own time.** Without it, nobody could tell later whose
+  time it was.
+- **The API is asked around both starts,** as often as for any other session: it can still correct itself.
+- **It is set where the session's time is:** a tap on the session in the race screen opens a wheel, and "Set" ends it.
+  "Use the official time" is above the wheel, so the way back is as short. This goes until a day after the later of the
+  two starts, because a late start is often not published for hours.
+- **A pencil stands beside every time that is the person's own,** in the widgets, the complications and the lists. The
+  app also says "Your time", and has the official one below it. VoiceOver says "your own time". Shapes that show only a
+  countdown have no room for the pencil, and there only VoiceOver says it.
+- **Known limit:** if the API withdraws a time, and the watch did not see that, the watch takes the time from the
+  calendar in the app for a new one. A person's own start then ends on the watch alone, until the API has a time again.
+- **If the file with the choices cannot be read,** as before the first unlock, nothing is planned. An alarm must not go
+  back to the official time because of that.
 
 From the checks step, 2026-12-23. Asked for: strict and consistent checks, chosen by trying them on this code. Thirteen
 mistakes that an agent could make here were planted, to see which tool finds which.
@@ -406,13 +429,26 @@ From PR 6, 2026-12-23. Defaults, unless marked as asked for by the owner.
 - **What iOS holds counts, not only the app's own record.** They can differ if the app is ended at a bad moment or iOS
   refuses a change. Before the first unlock after a restart no file can be read, and then nothing is changed.
 - **Damaged settings stop nothing.** What is pending stays until the person has read that the settings are reset.
-- **The widget does not plan.** It could: in the simulator, a widget extension can add to the app's notifications. But
-  two processes would then write one record, and that risks what must never happen: twice, or not at all.
-- **What only the next run can fix:** until the app runs again, a notification or an alarm does not know of a changed
-  time. So an alarm for a race that moved can still ring at the old time if iOS gave the app no background refresh since
-  then. There is no server that could wake the app. A flight or a clock change does not matter to a session's
-  notification or alarm: each comes at a fixed moment, and says how long, not what time. An offer or a word about a
-  changed alarm does name times, and those stay on the old clock until the app runs again.
+- **The widgets plan too, since 2026-12-24.** A widget can know of a change hours before the app runs again. After its
+  fetch it brings alarms and notifications in line with the new calendar, by the app's own rules and record.
+- **Only one at a time.** Two processes that write one record at once could set something twice or not at all. So the
+  app and the widgets take turns, through a file in the App Group. A turn ends by itself after ten seconds without a
+  step, because iOS can suspend a process at any moment. Whoever has lost its turn stops before its next change, but
+  the step that it was in still happens, and the next run corrects it. The calendar and the time are read in the turn,
+  so an old one never replaces a new one.
+- **What takes the place of an alarm is there before the alarm goes,** because iOS can end a widget at any moment.
+- **The widget waits five seconds at most for all that,** and then shows the new start in any case.
+- **A widget changes nothing unless it sees all that the app has planned.** Apple does not say what iOS lets a widget do
+  with the app's notifications and alarms. In the simulator with iOS 26.5 it can list, set and cancel both, but iOS
+  tells it that nobody was asked for permission yet, so it goes by what the app saw last. If a list is not complete, or
+  if the app had nothing to plan, it leaves everything to the app. Also if iOS refuses the new alarm: an alarm at the
+  old time is better than a notification at night.
+- **What cannot be promised:** a change is known only after somebody has asked the API. iOS decides when a widget makes
+  a new timeline and when the app gets a background refresh. Without a widget, a network or a refresh, a notification or
+  an alarm does not know of a changed time, so an alarm for a race that moved can still ring at the old time. There is
+  no server that could wake the app. A flight or a clock change does not matter to a session's notification or alarm:
+  each comes at a fixed moment, and says how long, not what time. An offer or a word about a changed alarm does name
+  times, and those stay on the old clock until the app runs again.
 - **Known limit:** a moment that passes while notifications are off in iOS Settings counts as announced, because the app
   cannot tell it from one that came. Twice would be worse.
 - **A Focus or the scheduled summary can hold a notification back,** and that is wanted. So there are no Time Sensitive
@@ -481,6 +517,10 @@ From the two PRs of step 7, 2026-12-23. Defaults, unless marked as asked for by 
   iPhone makes. Until the first fetch the calendar in the app shows.
 - **The iPhone sends the theme and the favourites,** as the application context of WatchConnectivity, which keeps only
   the latest. The theme goes when it changes, and both when the app opens and in its background refresh.
+- **It also sends the person's own starts, and when it last found a change in the calendar.** A watch whose calendar is
+  older asks the API again at once. A refusal or a failure still holds it back. So a new start reaches
+  the watch soon after the iPhone app knows of it. A change that only a widget on the iPhone has found is sent when the
+  app runs next.
 - **A favourite belongs to a widget,** and the app reads it from the installed ones. If they differ, the one that was
   sent last stays while a widget still has it.
 - **When it arrives,** as tried in the simulator: at once with the watch app open or closed. If the watch app was only
@@ -515,7 +555,8 @@ For the reminders:
   ([WWDC25, session 230](https://developer.apple.com/videos/play/wwdc2025/230/)), and iOS mirrors notifications. A watch
   app must not add its own for the same session, or both would come.
 - **AlarmKit is not on watchOS.** The watch app can show what is planned, but not set an alarm.
-- **Only one process may plan.** The iPhone app does, and writes `Reminders/record.json` in the App Group. A watch has
+- **Only one process may plan at a time.** The iPhone app and its widgets take turns, and share
+  `Reminders/record.json` in the App Group. A watch has
   its own App Group, so it needs a copy sent with WatchConnectivity, and should send a yes or no back the same way.
 - **`ReminderPlan` has no part of iOS in it,** so a watch app can use the same types and texts, such as `nightText`.
 
@@ -603,7 +644,8 @@ From the big ones, part 4, 2026-12-24. Defaults, unless marked as asked for by t
 - **What only a phone can show.** The owner has run the app on an iPhone. Still to be seen there: StandBy, travel to
   another time zone, how promptly iOS reloads the widgets, and whether they stay within its limits on memory and time.
   So are notifications and alarms, because the iOS 27.2 simulator never answered about them: the question for
-  permission, a notification and an alarm that arrive, the first tap on "Set alarm" (it showed nothing there), and
+  permission, a notification and an alarm that arrive, the first tap on "Set alarm" (it showed nothing there), whether a
+  widget may bring both in line with a new calendar while the app is closed, and
   whether "Turn on in iOS Settings" opens the right page. The countdown's colour and movement are in the notes for a new
   widget, and what a watch has to show is under "The Apple Watch".
 - **The minimum is still iOS 26,** which no longer matters (asked for, 2026-12-24). Raising it to iOS 27 is a step of

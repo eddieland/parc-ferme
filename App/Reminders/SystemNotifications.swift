@@ -22,6 +22,9 @@ struct SystemReminders: ReminderSystem {
 
 /// The app's notifications, as iOS holds them.
 struct SystemNotifications {
+    /// Where a notification has the sessions it is about.
+    static let sessionsKey = "sessions"
+
     private var center: UNUserNotificationCenter { .current() }
 
     func permission() async -> ReminderPermission {
@@ -66,7 +69,7 @@ struct SystemNotifications {
         content.sound = .default
         content.categoryIdentifier = notification.kind.rawValue
         if let sessions = try? JSONEncoder().encode(notification.offered) {
-            content.userInfo[NotificationHandler.sessionsKey] = sessions
+            content.userInfo[Self.sessionsKey] = sessions
         }
         try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }

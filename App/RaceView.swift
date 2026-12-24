@@ -6,8 +6,22 @@ struct RaceView: View {
     let race: Race
     /// Of the whole season, so that only one session is the next one.
     let outlook: SessionOutlook
+    /// Sets a start that the person has chosen, or goes back to the official one with nil.
+    let setStart: (Date?, SessionKind) throws -> Void
 
     @Environment(\.timeZone) private var timeZone
+    /// The session whose start the person is about to set.
+    @State private var edited: Edit?
+
+    /// It keeps what the person saw when they tapped. A new calendar can come while the sheet is open, and then the
+    /// app has to tell them.
+    private struct Edit: Identifiable {
+        let race: Race
+        let session: Session
+        let set: (Date?) throws -> Void
+
+        var id: Session.ID { session.id }
+    }
 
     var body: some View {
         List {
@@ -37,20 +51,38 @@ struct RaceView: View {
             }
             ForEach(outlook.days(of: race, in: timeZone), id: \.first?.id) { sessions in
                 Section {
-                    ForEach(sessions) { SessionRow(item: $0, venue: race.timeZone) }
+                    ForEach(sessions) { item in
+                        let row = SessionRow(item: item, venue: race.timeZone)
+                        if race.canSetStart(of: item.session, at: outlook.now) {
+                            Button {
+                                let (session, setStart) = (item.session, setStart)
+                                edited = Edit(race: race, session: session) { try setStart($0, session.kind) }
+                            } label: {
+                                row
+                            }
+                            .foregroundStyle(.primary)
+                            .accessibilityHint("Sets another start")
+                        } else {
+                            row
+                        }
+                    }
                 } header: {
                     sessions.first?.session.fullDayText(in: timeZone)
                 }
             }
-            if race.status != .cancelled, !race.isOver(at: outlook.now), let check = outlook.lastCheck {
+            if race.sessions.contains(where: { race.canSetStart(of: $0, at: outlook.now) }) {
                 Section {
-                    check
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .listRowBackground(Color.clear)
+                    VStack(alignment: .leading, spacing: 4) {
+                        outlook.lastCheck
+                        Text("Is a time wrong? Tap the session to set your own.")
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .listRowBackground(Color.clear)
                 }
             }
         }
+        .sheet(item: $edited) { OwnStartView(race: $0.race, session: $0.session, set: $0.set) }
         .navigationTitle(race.name)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -81,6 +113,14 @@ private struct SessionRow: View {
                 item.timeText(in: timeZone)
                     .fontWeight(.semibold)
                     .monospacedDigit()
+                if let official {
+                    // The pencil is beside the time already.
+                    Text("Your time")
+                        .font(.subheadline)
+                    official
+                        .font(.footnote)
+                        .foregroundStyle(Color.secondary)
+                }
                 if let night {
                     NightLabel(night: night)
                         .font(.subheadline)
@@ -95,8 +135,13 @@ private struct SessionRow: View {
         .foregroundStyle(item.state == .over ? .secondary : .primary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            [night.map { Text($0) }, trackTime.map { Text($0) }].compactMap(\.self)
+            [official, night.map { Text($0) }, trackTime.map { Text($0) }].compactMap(\.self)
                 .reduce(item.description(in: timeZone)) { Text("\($0), \($1)") })
+    }
+
+    /// The official time, below one that the person has set.
+    private var official: Text? {
+        item.session.own.map { Text("Official: \($0.officialText(in: timeZone, beside: item.session))") }
     }
 
     private var night: String? { item.session.time.start?.nightName(in: timeZone) }

@@ -35,6 +35,9 @@ public struct SeasonStore: Sendable {
         folder: (AppIdentity.current.sharedContainerURL?.appending(path: "Library/Application Support")
             ?? .applicationSupportDirectory).appending(path: "Season"))
 
+    /// What the person has chosen for single sessions.
+    public var choices: SessionChoicesStore { SessionChoicesStore(folder: folder) }
+
     /// The next session and when it starts, or nil when the season is over and the next one is not known yet.
     ///
     /// It never uses the network. A widget's timeline comes from `upNexts(from:bigRaces:in:limit:)`.
@@ -56,19 +59,23 @@ public struct SeasonStore: Sendable {
                 continue
             }
         }
+        _ = try choices.choices()
         return season(at: now)
     }
 
     /// The season to ask the API for.
     func yearToFetch(at now: Date) -> Int { seasons(around: now).yearToFetch(at: now) }
 
-    /// Reads every season that matters from last year on, once, so that many answers can come from the same data.
+    /// Reads every season that matters from last year on, once, so that many answers can come from the same data. With
+    /// the person's own starts.
     func seasons(around now: Date) -> KnownSeasons {
         let year = Day(now, in: .gmt).year
         let years = Set(year - 1...year + 2).union(published.last.map { [$0.year] } ?? [])
-        return KnownSeasons(seasons: years.sorted().compactMap(season(year:)))
+        let choices = (try? choices.choices()) ?? SessionChoices()
+        return KnownSeasons(seasons: years.sorted().compactMap(season(year:)).map { $0.with(choices) })
     }
 
+    /// The official calendar, without what the person has chosen.
     func season(year: Int) -> Season? {
         if let record = record(year: year) { return record.season(published: publishedRaces(year: year)) }
         return published.last { $0.year == year }.map { calendar in
@@ -155,8 +162,8 @@ public struct SeasonStore: Sendable {
 
     /// Notes this attempt if enough time has passed since the last one. Returns whether the API may be asked now.
     ///
-    /// After an answer, `soonest` can shorten the wait: that is for someone who looks at the app. It never does after a
-    /// failure, or when the server said how long to wait.
+    /// After an answer, `soonest` can shorten the wait: that is for someone who looks at the app. A change that the
+    /// iPhone has found ends it on the watch. Neither counts after a failure, or when the server said how long to wait.
     ///
     /// The app and the widget extension both ask, so the check and the note happen under a file lock. The lock is held
     /// only for that and never during a request: iOS ends an app that is suspended with a lock in the App Group.
@@ -165,13 +172,31 @@ public struct SeasonStore: Sendable {
     ) -> Bool {
         withLock {
             var last = lastAttempt(for: subject)
-            if let note = last, note.outcome == .answerSaved { last?.wait = min(note.wait, soonest) }
+            if let note = last, note.outcome == .answerSaved {
+                let isOutdated = subject == .calendar && isOutdated(note, at: attempt.date)
+                last?.wait = isOutdated ? 0 : min(note.wait, soonest)
+            }
             let notes = [last, lastRefusal].compactMap(\.self)
             guard notes.allSatisfy({ $0.allowsAnother(at: attempt.date) }) else { return false }
             // If it cannot be noted, nothing would limit the requests, so there are none.
             return (try? write(attempt, subject.note)) != nil
         }
     }
+
+    /// When the iPhone last found a change in the calendar, as the watch has heard from it. Nil on the iPhone.
+    var phoneChange: Date? {
+        get { read("phone-change") }
+        nonmutating set { try? write(newValue, "phone-change") }
+    }
+
+    /// Whether the iPhone has found a change since this answer. A date in the future is that of a wrong clock, and
+    /// would allow one request after the other.
+    private func isOutdated(_ answer: Attempt, at now: Date) -> Bool {
+        phoneChange.map { answer.date < $0 && $0 <= now } ?? false
+    }
+
+    /// When this device last found a change in the calendar that is shown, to tell the watch.
+    public func lastCalendarChange(at now: Date) -> Date? { season(at: now)?.moves.map(\.noticed).max() }
 
     /// Notes how long to wait after an attempt that has ended.
     func finishAttempt(_ attempt: Attempt, for subject: Subject = .calendar) {
@@ -187,12 +212,7 @@ public struct SeasonStore: Sendable {
     }
 
     private func withLock(_ work: () -> Bool) -> Bool {
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        // Safe: the call only reads the path, and only while it runs.
-        let file = unsafe open(url("last-attempt").path + ".lock", O_CREAT | O_RDWR | O_CLOEXEC, 0o644)
-        guard file >= 0 else { return false }
-        defer { close(file) }  // This also releases the lock.
-        return flock(file, LOCK_EX) == 0 && work()
+        (try? whileLocked(url("last-attempt").appendingPathExtension("lock"), work)) ?? false
     }
 
     /// When a widget, or the app in the background, should next try to fetch: once that is allowed again, but not all

@@ -4,6 +4,8 @@ import Testing
 @testable import ParcFermeKit
 
 struct PhoneChoicesTests {
+    private let folder = TemporaryFolder()
+
     @Test(arguments: [[:], [.drivers: "one"], [.drivers: "one", .constructors: "two"]] as [[Championship: String]])
     func arriveAsTheyWereSent(favourites: [Championship: String]) {
         for theme in Theme.all {
@@ -26,9 +28,10 @@ struct PhoneChoicesTests {
         let name = "PhoneChoicesTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        let store = PhoneChoicesStore(defaults: defaults)
-        #expect(store.choices == PhoneChoices(theme: .lime, favourites: [:]))
-        let choices = PhoneChoices(theme: Theme.all[3], favourites: [.drivers: "one", .constructors: "two"])
+        let store = PhoneChoicesStore(defaults: defaults, seasons: SeasonStore(folder: folder.url))
+        #expect(store.choices == PhoneChoices(theme: .lime, favourites: [:], sessions: SessionChoices()))
+        let choices = PhoneChoices(
+            theme: Theme.all[3], favourites: [.drivers: "one", .constructors: "two"], sessions: SessionChoices())
         store.choices = choices
         #expect(store.choices == choices)
         // The next-session complication reads only the theme.

@@ -12,6 +12,11 @@ final class Phone {
     private(set) var heard: [PlannedNotification] = []
     private var record: SeasonRecord?
     private var accepted: [SeenStart] = []
+    /// What the person has chosen, as in the app's file.
+    var choices = SessionChoices()
+
+    /// The calendar with the person's own starts.
+    var season: Season? { record?.season(published: []).with(choices) }
 
     init(_ store: ReminderStore, _ system: FakeSystem, _ settings: ReminderSettings) throws {
         (self.store, self.system) = (store, system)
@@ -40,7 +45,6 @@ final class Phone {
         _ now: String, for session: SessionReference, andAllLikeIt: Bool = false, shownIn shown: ReminderPlan? = nil
     ) async throws {
         accepted = try #require(shown ?? plan).startsSeen(of: [session])
-        #expect(accepted.count == 1)
         var settings = try store.settings()
         if andAllLikeIt { settings.acceptAll(like: session) } else { settings.answer(true, for: session) }
         try store.save(settings)
@@ -50,10 +54,10 @@ final class Phone {
 
     func run(_ now: String, isOpen: Bool = false, readsAll: Bool = false) async throws {
         heard += await system.pass(until: date(now))
-        let season = try #require(record?.season(published: []))
+        let season = try #require(season)
         plan = try await ReminderSync(store: store, system: system).run(
-            season: season, bigRaces: [], now: date(now), timeZone: timeZone, isOpen: isOpen,
-            dismissed: readsAll ? plan?.changes ?? [] : [], read: readsAll ? plan?.news ?? [] : [],
-            accepted: accepted)
+            timeZone: timeZone, dismissed: readsAll ? plan?.changes ?? [] : [],
+            read: readsAll ? plan?.news ?? [] : [], accepted: accepted
+        ) { ReminderMoment(season: season, bigRaces: [], now: date(now), isOpen: isOpen) }
     }
 }

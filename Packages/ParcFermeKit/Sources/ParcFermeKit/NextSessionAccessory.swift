@@ -18,7 +18,7 @@ public struct NextSessionCircular: View {
                 if let session = outlook.session {
                     Text(session.session.kind.shortName)
                         .font(.system(size: 11, weight: .semibold))
-                        .accessibilityLabel(outlook.title)
+                        .accessibilityLabel(outlook.startTime == nil ? outlook.spokenTitle : Text(outlook.title))
                     outlook.headline(short: true)
                         .font(.system(size: 16, weight: .bold))
                         .monospacedDigit()
@@ -30,6 +30,7 @@ public struct NextSessionCircular: View {
                         .widgetAccentable()
                     outlook.startTime?
                         .font(.system(size: 11))
+                        .accessibilityLabel(outlook.spokenStartTime ?? Text(verbatim: ""))
                 } else {
                     Image(systemName: "flag.checkered")
                         .font(.title3)

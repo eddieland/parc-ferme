@@ -64,11 +64,19 @@ extension ReminderPlanner {
     /// The start that the person counts on: the last one that they have heard of. Without one it is that before the
     /// first move of the last days, or else this one.
     private func believed(_ session: SessionReference, else start: Date?) -> Date? {
+        if let own = countedOwnStart(session) { return own }
         if let told = told[session] { return told.state.date }
         guard let first = season.moves.first(where: { $0.session == session && $0.isNews(at: now) }) else {
             return start
         }
         return first.from.date
+    }
+
+    /// The same for a session with an alarm. Whoever has gone back from their own start knows the official one.
+    private func believed(of alarm: SessionAlarm) -> Date? {
+        let isUndone = alarm.isOwn && season.ownStarts[alarm.session] == nil
+        return believed(
+            alarm.session, else: isUndone ? season.startState(of: alarm.session)?.date : alarm.start)
     }
 
     /// When to say something. Not at once if the person sleeps, unless it cannot wait until they get up.
@@ -91,7 +99,7 @@ extension ReminderPlanner {
     private mutating func compare(_ old: SessionAlarm, _ changes: inout [AlarmChange]) {
         guard let change = change(of: old) else { return }
         let new = plan.alarms.first { $0.session == old.session }
-        let known = believed(old.session, else: old.start)
+        let known = believed(of: old)
         let last = record.changes.first { $0.id == old.session.id }
         // The app set this alarm by itself for a start that nobody has heard of. The news of the start is enough.
         if last == nil, known != old.start, new != nil || startState(of: old.session)?.date == known { return }
@@ -125,6 +133,8 @@ extension ReminderPlanner {
         let known = believed(change.session, else: change.oldStart)
         if change.notifiesAt != nil, change.event != .notConfirmed { change.oldStart = known }
         if let alarm = plan.alarms.first(where: { $0.session == change.session }) {
+            // The person has set another start since, and knows that better than the app.
+            if alarm.isOwn, change.event == .moved { return nil }
             if change.event == .removed || change.event == .notConfirmed && alarm.isConfirmed { return nil }
             change.name = alarm.name
             change.text = text(for: change.event, alarm, oldStart: change.oldStart)
@@ -179,7 +189,7 @@ extension ReminderPlanner {
         let untold = record.changes.first { change in
             change.id == old.session.id && change.notifiesAt != nil && [.moved, .setAgain].contains(change.event)
         }
-        let known = believed(old.session, else: untold.map(\.oldStart) ?? old.start)
+        let known = untold.map { believed(old.session, else: $0.oldStart) } ?? believed(of: old)
         if let new = plan.alarms.first(where: { $0.session == old.session }) {
             let event: AlarmChange.Event
             if new.start != old.start {
@@ -227,8 +237,9 @@ extension ReminderPlanner {
         let ring = alarm.fireDate.ringText(before: alarm.start, in: timeZone, locale: locale)
         let shift = oldStart.flatMap { alarm.start.shift(from: $0, in: timeZone, locale: locale) }
         return "\(alarm.name): it \(shift.map { "now starts \($0)," } ?? "starts") "
-            + "\(alarm.start.nightText(in: timeZone, locale: locale)). "
+            + "\(alarm.start.nightText(in: timeZone, locale: locale)). \(alarm.isOwn ? "Your own time. " : "")"
             + "The alarm rings at \(ring).\(alarm.isConfirmed ? "" : " The race is not confirmed.")"
+            + (hasLostOwnStart(alarm.session, at: oldStart) ? " Your own time has ended." : "")
     }
 
     /// Why a session has no alarm although it has a yes, or nil if it is only too late for one.
@@ -262,7 +273,10 @@ extension ReminderPlanner {
         let instead = isNotified ? ", so you get a notification instead" : ""
         let shift = oldStart.flatMap { start.shift(from: $0, in: timeZone, locale: locale) }
         return because(
-            .byDay, "it now starts \(shift.map { "\($0), " } ?? "")\(time), while you are awake\(instead).")
+            .byDay,
+            "it now starts \(shift.map { "\($0), " } ?? "")\(time), while you are awake\(instead)."
+                + (session.own == nil ? "" : " Your own time.")
+                + (hasLostOwnStart(reference, at: oldStart) ? " Your own time has ended." : ""))
     }
 
     /// What to say of an alarm that is gone because it is too late for it.
