@@ -12,7 +12,7 @@ extension View {
                 Text(title)
                     .font(.headline)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.65)
                     .accessibilityAddTraits(.isHeader)
             }
         }
@@ -75,7 +75,7 @@ struct PosterDayRow<Content: View>: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            // Very large text needs the width, and says the date itself.
+            // Very large text needs the width. Beside it, the content then has to say the date.
             if !textSize.isAccessibilitySize {
                 Group {
                     if let day {
@@ -88,6 +88,8 @@ struct PosterDayRow<Content: View>: View {
                 .fixedSize()
                 // Without the room that the font leaves above and below its figures.
                 .frame(width: size, height: size * 0.8, alignment: .leading)
+                // The content says the whole date.
+                .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 1) { content }
                 .frame(maxWidth: .infinity, alignment: .leading)

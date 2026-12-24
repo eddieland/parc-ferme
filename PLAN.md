@@ -171,6 +171,10 @@ From the poster (Look, part 6), 2026-12-24. It took the place of the banner of p
   so it agrees with the widgets. A race that is not confirmed gets no number. A tap opens the race.
 - **The race on the poster is not in the list below,** so what its row would say stands under the poster: the weekend's
   dates, "Sprint", the night, the viewer's own time and the note.
+- **A coming race's row has the day of the race, and not those of the whole weekend,** which are on its screen and in
+  what VoiceOver says. Its country is only the flag. At accessibility text sizes, which have neither the tall figures
+  nor a flag, the row says the dates and the country in words.
+- **The car may touch the edge of the number on a small iPhone,** and a test measures how much of it is hidden.
 - **The standings are a button in the bar,** without the round that the old row showed. The standings say it themselves.
 - **Each theme's line is the screen's title,** and its faint words are at the foot of the list. All of them are in
   `PosterWords.all`: a new theme needs an entry there.
@@ -180,8 +184,9 @@ From the poster (Look, part 6), 2026-12-24. It took the place of the banner of p
 From the flags (Look, part 5), 2026-12-23.
 
 - **Asked for: a drawn flag instead of an emoji.** It says where the race is held, so it follows the circuit's country.
-  It stands right after the first line of the next-session card, the next race in the calendar, and a coming race in the
-  app's list. In small and medium that line is the session's name: beside the longer races' names there is no room.
+  It stands right after the first line of the next-session card, the next race in the calendar, and the poster and the
+  coming races in the app, there at the right edge. In small and medium that line is the session's name: beside the
+  longer races' names there is no room.
 - **The text never gives way:** without room for both at full size there is no flag, such as beside "Sprint Qualifying"
   in small. The calendar's other rows have none: a column of flags drew the eye away from the next race.
 - **No flag without its colours,** so none on tinted and clear Home Screens: Italy, France and Belgium look alike there.
@@ -619,8 +624,8 @@ From the big ones, part 2, 2026-12-24. Defaults, unless marked as asked for by t
 
 From the big ones, part 3, 2026-12-24. Defaults.
 
-- **One row on the home screen, only while a big race leads.** It is below the poster and any alarm news, and has the
-  widget's words. The season's list stays Grands Prix only.
+- **One row on the home screen, only while a big race leads.** It is right below the poster, above any alarm news, and
+  has the widget's words. The season's list stays Grands Prix only.
 - **A screen for each race has the date, the start there and here, and the organiser's page,** with the day it was
   read, so that anybody can check a date. It has a clock of its own, because the home screen's follows only what
   comes first there.

@@ -132,7 +132,7 @@ extension Season {
         SeasonPoster.outlook(of: self, at: now, in: timeZone)
     }
 
-    /// Now and each later moment at which the app shows something else, as for the banner above the season.
+    /// Now and each later moment at which the app shows something else, as for the poster above the season.
     public func changes(from now: Date, in timeZone: TimeZone = .current) -> some Sequence<Date> {
         SeasonPoster.changes(in: self, from: now, in: timeZone)
     }

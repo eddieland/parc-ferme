@@ -15,6 +15,7 @@ struct BigRaceRow: View {
                 .foregroundStyle(.tint)
             Text(outlook.race.name)
                 .font(.posterTitle)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityLabel("\(outlook.race.name), \(outlook.race.country)")
             outlook.when
                 .font(.subheadline)

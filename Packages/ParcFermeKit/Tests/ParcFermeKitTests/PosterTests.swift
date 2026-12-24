@@ -109,8 +109,8 @@ struct PosterTests {
         }
     }
 
-    /// Draws the poster with and without its text, and compares each pixel of a letter with the one behind it: the
-    /// car or its disc may be there.
+    /// Draws the poster with and without its text, and compares each pixel of a letter with the one behind it, which
+    /// can be of the disc. What the car hides is not in here: see the next test.
     @Test(arguments: looks, [PosterCount.days(3), .days(80), .days(120), .raceDay, .notConfirmed, .noRace])
     @MainActor
     func textIsReadableOnWhatIsBehindIt(theme: Theme, count: PosterCount) throws {
@@ -133,5 +133,36 @@ struct PosterTests {
                 #expect(try #require(worst) >= 4.5, "\(width)")
             }
         }
+    }
+
+    /// The car stands in front of the number, and may only touch its edge. 280 is a small iPhone with zoomed display.
+    @Test(arguments: [2, 3, 8, 10, 44, 80, 99], [280.0, 335, 362])
+    @MainActor
+    func theCarLeavesTheNumberReadable(days: Int, width: Double) throws {
+        func draw(text: Double, car: Double) throws -> [Pixel] {
+            var card = PosterCard(theme: .lime, stage: .covered, count: .days(days))
+            (card.textOpacity, card.carOpacity) = (text, car)
+            return try pixels(of: card.background(Theme.lime.field).frame(width: width))
+        }
+        let (number, car, field) = (try draw(text: 1, car: 0), try draw(text: 0, car: 1), try draw(text: 0, car: 0))
+        let digits = field.indices.filter { number[$0] != field[$0] }
+        #expect(digits.count > 1000)
+        let hidden = digits.count { car[$0] != field[$0] }
+        let share = Double(hidden) / Double(digits.count)
+        #expect(share < 0.06, "\(share)")
+    }
+
+    /// Also while a session is on, when the poster shows both.
+    @Test(arguments: [
+        (PosterCount.days(2), "Practice 1 under way" as String?), (.raceDay, "Race under way"), (.days(1), nil),
+    ])
+    @MainActor
+    func voiceOverStartsWithTheCount(count: PosterCount, underWay: String?) {
+        let card = PosterCard(theme: .lime, stage: .covered, count: count, race: race, underWay: underWay)
+        var environment = EnvironmentValues()
+        environment.locale = Locale(identifier: "en_US")
+        let text = card.spoken._resolveText(in: environment)
+        #expect(text.hasPrefix(String(localized: count.spoken) + ", "))
+        #expect(text.hasSuffix(", " + (underWay ?? "")) == (underWay != nil))
     }
 }

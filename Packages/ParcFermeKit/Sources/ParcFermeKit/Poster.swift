@@ -148,6 +148,8 @@ struct PosterCard: View {
     var underWay: String?
     /// Zero in the test that looks at what is behind the text.
     var textOpacity = 1.0
+    /// Zero in the test that looks at how much of a number the car covers.
+    var carOpacity = 1.0
 
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.timeZone) private var timeZone
@@ -174,6 +176,7 @@ struct PosterCard: View {
                 HStack {
                     Text(race.name)
                         .font(.title3.bold())
+                        .fixedSize(horizontal: false, vertical: true)
                         .opacity(textOpacity)
                     Spacer(minLength: 0)
                     CountryFlag(race.country, height: 38)
@@ -198,18 +201,22 @@ struct PosterCard: View {
             // The text below needs the room more than the car.
             words(size: 120)
         } else if case .days(let days) = count, days < 100 {
-            // Two digits are smaller, to leave room for the car. On a narrow iPhone it covers the edge of the last one.
+            // Two digits are smaller, to leave room for the car. On a narrow iPhone it may touch a digit.
             let isWide = days > 9
             HStack(alignment: .top, spacing: isWide ? 8 : 12) {
                 number(days, size: isWide ? 216 : 330)
                 unit(days)
             }
             .frame(maxWidth: .infinity, minHeight: isWide ? 250 : 262, alignment: .topLeading)
-            .overlay(alignment: .bottomTrailing) {
-                PosterCar(theme: theme, stage: stage)
-                    .frame(width: isWide ? 212 : 224)
-                    .padding(.trailing, -10)
-                    .padding(.bottom, 8)
+            .overlay {
+                GeometryReader { area in
+                    PosterCar(theme: theme, stage: stage)
+                        .frame(width: min(isWide ? 212 : 224, area.size.width * (isWide ? 0.58 : 0.61)))
+                        .opacity(carOpacity)
+                        .padding(.trailing, -10)
+                        .padding(.bottom, 8)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                }
             }
         } else {
             VStack(alignment: .leading, spacing: 12) {
@@ -284,12 +291,15 @@ struct PosterCard: View {
         race.status == .notConfirmed ? Text("Not confirmed") : session.timeText(in: timeZone)
     }
 
-    private var spoken: Text {
-        let words = Text(underWay.map { "\($0)" } ?? count.spoken)
+    /// The count comes first, also while a session is on.
+    var spoken: Text {
+        let words = Text(count.spoken)
         guard let race else { return words }
         let name = Text("\(words), \(race.spokenName(withPlace: true))")
-        guard underWay == nil, race.status == .scheduled, let session = race.sessions.last(where: { $0.kind == .race })
-        else { return name }
+        if let underWay { return Text("\(name), \(underWay)") }
+        guard race.status == .scheduled, let session = race.sessions.last(where: { $0.kind == .race }) else {
+            return name
+        }
         let time = session.time.start == nil ? Text("time to be confirmed") : session.spokenTimeText(in: timeZone)
         return Text("\(name), \(session.fullDayText(in: timeZone)), \(time)")
     }

@@ -12,7 +12,7 @@ public struct CountryFlag: View {
 
     @Environment(\.widgetRenderingMode) private var renderingMode
     @Environment(\.dynamicTypeSize) private var textSize
-    /// Up to 27, at the largest size before the accessibility sizes.
+    /// Up to a third more at the largest size before the accessibility sizes.
     @ScaledMetric private var height: Double
 
     /// - Parameters:
