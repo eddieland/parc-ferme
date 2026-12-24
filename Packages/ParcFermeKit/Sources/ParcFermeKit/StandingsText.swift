@@ -103,7 +103,9 @@ extension StandingsOutlook.Cover {
     }
 
     /// What the button says.
-    public var action: LocalizedStringResource { count > 1 ? "Show the results" : "Show the result" }
+    public var action: LocalizedStringResource {
+        count > 1 || race == nil ? "Show the results" : "Show the result"
+    }
 
     /// The same for VoiceOver, where the button can be met without the text above it.
     public var spokenAction: LocalizedStringResource { "\(String(localized: action)): \(String(localized: title))" }

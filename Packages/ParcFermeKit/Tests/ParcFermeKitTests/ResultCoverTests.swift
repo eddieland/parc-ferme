@@ -157,7 +157,8 @@ struct ResultCoverTests {
         try await seeFirst()
         // Another race at the same track, which this device does not know under that name.
         let other = SessionReference(year: 2030, race: "Other Grand Prix", circuitID: "second", kind: .race)
-        try device.store.lift(LiftedResults(sessions: [LiftedResult(session: other, until: .distantFuture)]))
+        try device.store.lift(
+            LiftedResults(sessions: [LiftedResult(session: other, until: date("2030-05-05T13:00:00Z"))]))
         let before = Shown(device)
         await fetch("2030-05-05T13:00:00Z", 2, afterSecond)
         #expect(Shown(device).looksLike(before) && Shown(device).title == "2 results, up to Second GP")

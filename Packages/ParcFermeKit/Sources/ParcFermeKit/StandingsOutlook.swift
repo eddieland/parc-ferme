@@ -34,7 +34,7 @@ public struct StandingsOutlook: Equatable, Sendable {
     /// What the person has not asked to see yet. It holds nothing of the results themselves.
     public struct Cover: Equatable, Sendable {
         /// What one tap lifts. Empty if this device does not know.
-        let sessions: Set<LiftedResult>
+        let results: LiftedResults
         /// How many of them the API counts.
         let count: Int
         /// The last of them.
@@ -87,7 +87,7 @@ extension SeasonStore {
         let onDevice = standingsOnDevice(at: now)
         var known = onDevice.visible
         let isExample = known.isEmpty && isPreview
-        let cover = isExample ? nil : onDevice.cover(at: now)
+        let cover = isExample ? nil : onDevice.cover
         if isExample {
             known = [StandingsRecord(standings: .sample(year: Day(now, in: .gmt).year), fetchedAt: now, changedAt: now)]
         }

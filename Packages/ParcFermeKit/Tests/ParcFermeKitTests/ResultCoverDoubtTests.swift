@@ -5,6 +5,8 @@ import Testing
 
 private let first = Race.sample("First Grand Prix", circuit: "first", times: [.race: "2030-03-10T10:00:00Z"])
 private let second = Race.sample("Second Grand Prix", circuit: "second", times: [.race: "2030-05-05T10:00:00Z"])
+private let sprintWeekend = Race.sample(
+    "Second Grand Prix", circuit: "second", times: [.sprint: "2030-05-04T10:00:00Z", .race: "2030-05-05T10:00:00Z"])
 private let secondLater = Race.sample("Second Grand Prix", circuit: "second", times: [.race: "2030-10-06T10:00:00Z"])
 private let third = Race.sample("Third Grand Prix", circuit: "third", times: [.race: "2030-05-12T10:00:00Z"])
 private let thirdInJune = Race.sample("Third Grand Prix", circuit: "third", times: [.race: "2030-06-02T10:00:00Z"])
@@ -98,14 +100,103 @@ struct ResultCoverDoubtTests {
         // Really on 12 May.
         await fetch("2030-05-07T13:00:00Z", 3, afterThird, on: device)
         #expect(outlook(device).label?.round == 2 && outlook(device).rows.first?.name == "One")
-        #expect(outlook(device).cover?.canLift == false)
-        // The clock is right again. The next answer says that the table is still the same, and now it can be lifted.
+        // Nobody can say which race it is, but whoever asks for it gets it.
+        #expect(title(device) == "The latest results" && outlook(device).cover?.canLift == true)
         device.now = date("2030-05-12T14:00:00Z")
         #expect(outlook(device).label?.round == 2 && outlook(device).rows.first?.name == "One")
         await fetch("2030-05-12T14:00:00Z", 3, afterThird, on: device)
-        #expect(outlook(device).label?.round == 2 && title(device) == "Third GP")
+        #expect(outlook(device).label?.round == 2 && title(device) == "The latest results")
         try lift(on: device)
         #expect(outlook(device).cover == nil && outlook(device).rows.first?.name == "Two")
+    }
+
+    /// A lift from then says nothing about the races that were still to come.
+    @Test func aTapWhileTheClockIsFast() async throws {
+        let device = Self.device()
+        // Really on 10 March.
+        await fetch("2030-05-20T13:00:00Z", 1, afterFirst, on: device)
+        try lift(on: device)
+        let told = device.store.liftedResults(at: device.now)
+        await fetch("2030-03-10T14:00:00Z", 1, afterFirst, on: device)
+        #expect(title(device) == "First GP")
+        try lift(on: device)
+        #expect(outlook(device).label?.round == 1)
+        await fetch("2030-05-05T13:00:00Z", 2, afterSecond, on: device)
+        for now in ["2030-05-05T13:00:00Z", "2030-05-21T13:00:00Z"] {
+            device.now = date(now)
+            #expect(title(device) == "Second GP" && outlook(device).label?.round == 1)
+        }
+        // Nor does it on another device, whose clock is right.
+        device.now = date("2030-05-05T13:00:00Z")
+        try device.store.lift(told)
+        #expect(title(device) == "Second GP" && outlook(device).label?.round == 1)
+    }
+
+    /// The result of the race then looks like that of the Sprint before it.
+    @Test func aClockThatIsSetBackOnASprintWeekend() async throws {
+        let device = Self.device([first, sprintWeekend, last])
+        await fetch("2030-03-10T13:00:00Z", 1, afterFirst, on: device)
+        await fetch("2030-05-04T12:00:00Z", 2, afterSecond, on: device)
+        try lift(on: device)
+        try lift(on: device)
+        await fetch("2030-05-05T13:00:00Z", 2, afterThird, on: device)
+        for now in ["2030-05-05T13:00:00Z", "2030-05-04T20:00:00Z", "2030-05-05T14:00:00Z"] {
+            await fetch(now, 2, afterThird, on: device)
+            #expect(outlook(device).rows.first?.name == "One" && title(device) == "Second GP")
+        }
+        try lift(on: device)
+        #expect(outlook(device).rows.first?.name == "Two")
+    }
+
+    // MARK: Races that are put off
+
+    /// What was lifted stays, though fewer races have been run now than the table counts.
+    @Test func aRaceThatIsPutOffAfterTheNextOne() async throws {
+        let device = Self.device()
+        let watch = Self.device()
+        for device in [device, watch] {
+            await fetchCalendar("2030-03-01T00:00:00Z", [first, second, third, last], on: device)
+            await fetch("2030-05-12T13:00:00Z", 3, afterThird, on: device)
+        }
+        try lift(on: device)
+        let message = device.store.liftedResults(at: device.now).message
+        try watch.store.lift(#require(LiftedResults(message: message)))
+        for device in [device, watch] {
+            await fetchCalendar("2030-05-19T00:00:00Z", [first, third, secondLater, last], on: device)
+            #expect(outlook(device).cover == nil && outlook(device).rows.first?.name == "Two")
+        }
+    }
+
+    /// If the API goes on counting it, every later table has a round too many.
+    @Test(arguments: [false, true])
+    func aRaceThatIsPutOffButStillCounted(isCancelled: Bool) async throws {
+        let device = Self.device()
+        await fetchCalendar("2030-03-01T00:00:00Z", [first, second, third, last], on: device)
+        await fetch("2030-03-10T13:00:00Z", 1, afterFirst, on: device)
+        try lift(on: device)
+        if isCancelled {
+            await fetchCalendar("2030-04-20T00:00:00Z", [first, third, last], cancelled: [second], on: device)
+        } else {
+            await fetchCalendar("2030-04-20T00:00:00Z", [first, third, secondLater, last], on: device)
+        }
+        await fetch("2030-05-12T13:00:00Z", 3, afterThird, on: device)
+        #expect(outlook(device).label?.round == 1)
+        #expect(title(device) == (isCancelled ? "Third GP" : "The latest results"))
+        try lift(on: device)
+        #expect(outlook(device).cover == nil && outlook(device).label?.round == 3)
+    }
+
+    /// Whatever the switch and the messages add, there is one entry for each session.
+    @Test func theLiftedResultsDoNotPileUp() async throws {
+        let device = Self.device()
+        try device.store.setShowsResults(true)
+        for (now, round) in [("2030-03-10T13:00:00Z", 1), ("2030-05-05T13:00:00Z", 2), ("2030-05-12T13:00:00Z", 3)] {
+            await fetch(now, round, afterFirst, on: device)
+        }
+        let results = device.store.liftedResults(at: device.now)
+        #expect(results.sessions.count == 3 && results.rounds == [2030: 3])
+        #expect(try device.store.shownResults().lifted.sessions.count == 2)
+        #expect(try device.store.shownResults().lifted.rounds == [2030: 2])
     }
 
     @Test func aClockThatWasFast() async throws {
@@ -133,17 +224,14 @@ struct ResultCoverDoubtTests {
         await fetch("2030-05-12T13:00:00Z", 3, afterThird, on: device)
         #expect(title(device) == "Third GP")
         try device.write("{", to: "season-2030.json")
-        #expect(outlook(device).label?.round == 2 && outlook(device).cover?.canLift == false)
+        #expect(outlook(device).label?.round == 2 && title(device) == "The latest results")
         await fetchCalendar("2030-05-13T13:00:00Z", [first, second, third, last], on: device)
         #expect(title(device) == "Third GP" && outlook(device).cover?.canLift == true)
     }
 
     /// Asked between the Sprint and the race, answered after the race.
     @Test func anAnswerThatComesAfterTheRace() async throws {
-        let weekend = Race.sample(
-            "Second Grand Prix", circuit: "second",
-            times: [.sprint: "2030-05-04T10:00:00Z", .race: "2030-05-05T10:00:00Z"])
-        let device = Self.device([first, weekend, last])
+        let device = Self.device([first, sprintWeekend, last])
         await fetch("2030-03-10T13:00:00Z", 1, afterFirst, on: device)
         try lift(on: device)
         await fetch("2030-05-04T12:00:00Z", 2, afterThird, on: device, arrival: "2030-05-05T13:00:00Z")

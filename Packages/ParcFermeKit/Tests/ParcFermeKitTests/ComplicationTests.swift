@@ -111,7 +111,8 @@ struct ComplicationTests {
             StandingsOutlook.Label(year: 2027, round: 24, isFinal: false),
             StandingsOutlook.Label(year: 2027, round: 24, isFinal: false, isAfterSprint: true), nil,
         ]
-        let cover = StandingsOutlook.Cover(sessions: [], count: 1, race: nil, isSprint: false, canLift: true)
+        let cover = StandingsOutlook.Cover(
+            results: LiftedResults(), count: 1, race: nil, isSprint: false, canLift: true)
         for (label, cover) in labels.flatMap({ [($0, nil), ($0, cover)] }) {
             let view = StandingsComplication(
                 outlook: StandingsOutlook(

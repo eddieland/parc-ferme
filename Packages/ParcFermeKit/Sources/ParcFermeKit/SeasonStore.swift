@@ -118,18 +118,15 @@ public struct SeasonStore: Sendable {
     func save(_ record: StandingsRecord, from start: Date) -> Bool {
         whileLatest(start, for: .standings) {
             let year = record.standings.year
-            let now = max(record.fetchedAt, record.changedAt)
-            var record = record
-            var results = try shownResults()
-            // Nobody knows which race it has. Later than this it did not change, so all that began until now counts.
-            if known([record], results, at: now).counted(in: record) == nil {
-                record = StandingsRecord(standings: record.standings, fetchedAt: record.fetchedAt, changedAt: now)
-            }
+            let now = record.fetchedAt
+            let old = try shownResults()
+            var results = old
+            // For good, or it would count once that time has come.
+            results.lifted = old.lifted.known(at: now)
+            results.liftedHere = old.liftedHere.known(at: now)
             let records = earlierStandings(year: year) + [standings(year: year), record].compactMap(\.self)
-            if results.showsAlways {
-                results.lifted.formUnion(known(records, results, at: now).older)
-                try write(results, Self.resultsFile)
-            }
+            if results.showsAlways { results.lifted.add(known(records, results, at: now).older) }
+            if results != old { try write(results, Self.resultsFile) }
             let needed = known(records, results, at: now).needed
             // First, so that the older ones are never lost in between.
             try write(needed.dropLast(), "earlier-standings-\(year)")

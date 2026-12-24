@@ -424,7 +424,10 @@ From the result under the sheet, 2026-12-24. Defaults, unless marked as asked fo
   request, because an app can be suspended in between.
 - **In doubt means:** a calendar that is not known, a damaged file, an app that is new here or has just been updated,
   and a table whose round is higher than the number of races that had begun. Then this device does not know of a race,
-  or its clock is wrong. The cover can be lifted once the next answer comes with a right calendar and clock.
+  its clock is wrong, or the API still counts a race that was put off. Such a cover says only "The latest results", and
+  can be lifted all the same. A round that was lifted once stays lifted, whatever happens to the calendar after it.
+- **If the clock was changed,** a table from a time to come goes by its round, and a cover that was lifted then is there
+  again.
 - **A cover never lifts by itself after some time.** Only the season before this app's first one shows at once.
 - **What was lifted is lifted until a moment,** the time of the table that showed it. A race that is held later than
   that, because it was put off or cancelled first, is covered again. A start that is corrected by minutes is not.
@@ -446,8 +449,7 @@ From the result under the sheet, 2026-12-24. Defaults, unless marked as asked fo
   lifted on it.
 - **Nothing else in the app knows a result:** not the notifications, the alarms, the race's own screen or the poster.
 - **Known limit:** on a Sprint weekend, if the race is run hours earlier than the calendar says, and the standings are
-  fetched before the calendar, its result counts as the Sprint's. And in a season with a cancelled race, a round that is
-  one too high is not noticed.
+  fetched before the calendar, its result counts as the Sprint's.
 - **Still to be seen on a real iPhone and watch:** how soon the watch hears of a lifted cover, and the widgets after it.
 
 From the checks step, 2026-12-23. Asked for: strict and consistent checks, chosen by trying them on this code. Thirteen
