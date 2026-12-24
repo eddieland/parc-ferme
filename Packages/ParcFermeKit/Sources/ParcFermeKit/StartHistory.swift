@@ -58,6 +58,34 @@ struct StartMove: Hashable, Codable, Sendable {
     }
 }
 
+/// The start that a session had until it moved, to show beside the new one for a while.
+struct EarlierStart: Hashable, Sendable {
+    let start: Date
+    /// When the move is no news any more.
+    let until: Date
+}
+
+extension [StartMove] {
+    /// The moves that are still news, and of each of their sessions the last time that it had before those.
+    func news(at now: Date) -> [StartMove] {
+        let sessions = Set(filter { $0.isNews(at: now) }.map(\.session))
+        let earlier = sessions.compactMap { session in
+            last { $0.session == session && !$0.isNews(at: now) && $0.from.date != nil }
+        }
+        return filter { $0.isNews(at: now) || earlier.contains($0) }
+    }
+
+    /// The last time that this session had and has no more.
+    func earlierStart(of session: Session, in race: Race, year: Int) -> EarlierStart? {
+        let reference = SessionReference(year: year, race: race, kind: session.kind)
+        let moves = filter { $0.session == reference }
+        guard let start = moves.compactMap(\.from.date).last(where: { $0 != session.time.start }),
+            let latest = moves.last
+        else { return nil }
+        return EarlierStart(start: start, until: latest.noticed + StartMove.newsTime)
+    }
+}
+
 extension Season {
     /// What this season says about a session, or nil if it does not know the race.
     func startState(of session: SessionReference) -> StartState? {
@@ -111,7 +139,7 @@ extension SeasonRecord {
     ///   - published: the calendar in the app for this year.
     mutating func noteMoves(since before: Season?, _ old: SeasonRecord?, published: [Race]) {
         let season = season(published: published)
-        let known = (old?.moves ?? []).filter { $0.isNews(at: fetchedAt) }.map { move in
+        let known = (old?.moves ?? []).news(at: fetchedAt).map { move in
             var move = move
             move.session = season.current(move.session) ?? move.session
             return move

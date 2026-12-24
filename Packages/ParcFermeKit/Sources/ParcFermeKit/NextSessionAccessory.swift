@@ -75,7 +75,7 @@ public struct NextSessionRectangular: View {
                 .minimumScaleFactor(outlook.countdown == nil ? 0.6 : 0.85)
                 .accented(accent)
                 .widgetAccentable()
-            outlook.when
+            WhenText(outlook: outlook)
                 .font(.system(size: 14 * scale))
         }
         .lineLimit(1)

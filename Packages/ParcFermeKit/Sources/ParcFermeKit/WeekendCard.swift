@@ -66,7 +66,10 @@ struct WeekendCard: View {
                     .painted(hasBackground ? theme.accent : .primary)
                 Text(outlook.title)
                     .font(.subheadline.weight(.medium))
+                outlook.checkOfToday?.font(.caption)
             }
+            // The line with the last check goes a little into the space around, so that the car stays in its place.
+            .padding(.vertical, outlook.checkOfToday == nil ? 0 : -5)
         }
     }
 
@@ -78,6 +81,8 @@ struct WeekendCard: View {
                 ForEach(sessions) { row($0, in: sessions) }
             }
             .font(.title3)
+            // For the longest old time in the smallest text.
+            .minimumScaleFactor(0.5)
         }
         // Into the margins, so that the text of the rows lines up with the header.
         .padding(.horizontal, -Self.rowInset)
@@ -101,9 +106,11 @@ struct WeekendCard: View {
             Text(item.session.kind.name)
                 .fontWeight(isCurrent ? .semibold : .regular)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            item.session.timeText(in: outlook.timeZone)
+            item.timeText(in: outlook.timeZone, isCompact: true, oldFont: .footnote)
                 .fontWeight(.semibold)
                 .monospacedDigit()
+                // With the old time it is long, and the name leaves room.
+                .layoutPriority(1)
         }
         .padding(.horizontal, Self.rowInset)
         .padding(.vertical, 3)

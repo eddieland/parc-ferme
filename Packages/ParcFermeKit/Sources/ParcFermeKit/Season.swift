@@ -78,8 +78,12 @@ extension SessionTime: Codable {
 }
 
 public struct Session: Hashable, Codable, Sendable {
+    enum CodingKeys: CodingKey { case kind, time }
+
     public let kind: SessionKind
     public let time: SessionTime
+    /// Worked out when the calendar is read, and never saved.
+    var earlier: EarlierStart?
 
     public init(kind: SessionKind, time: SessionTime) {
         self.kind = kind
@@ -177,7 +181,11 @@ public struct Season: Equatable, Sendable {
         self.moves = moves
         self.races = races.map { race in
             var race = race
-            race.sessions = race.sessionsInOrder
+            race.sessions = race.sessionsInOrder.map { session in
+                var session = session
+                session.earlier = moves.earlierStart(of: session, in: race, year: year)
+                return session
+            }
             return race
         }.sorted { a, b in
             guard let first = a.day, let second = b.day, first != second else { return a.day != nil && b.day == nil }

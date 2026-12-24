@@ -183,6 +183,28 @@ struct StartHistoryTests {
         #expect(device.store.season(year: 2030)?.startState(of: try reference(.qualifying, on: device)) == .dropped)
     }
 
+    /// The new time comes days after the old one was taken back. The old one is shown for a week from then.
+    @Test func theOldStartStaysAWeekAfterTheLatestMove() async throws {
+        let device = await device("2030-03-01T08:00:00Z")
+        await serve([spring(nil), autumn], on: device, after: 24 * hour)
+        await serve([spring("2030-03-10T17:00:00Z"), autumn], on: device, after: 6 * 24 * hour)
+        let noticed = device.now
+        await serve([spring("2030-03-10T17:00:00Z"), autumn], on: device, after: 30 * hour)
+        #expect(moves(device).map(\.from) == [.at(date("2030-03-10T13:00:00Z")), .timeUnknown(Day("2030-03-10")!)])
+        let race = try #require(device.store.season(year: 2030)?.races.first?.sessions.last)
+        #expect(race.earlier == EarlierStart(start: date("2030-03-10T13:00:00Z"), until: noticed + 7 * 24 * hour))
+    }
+
+    /// An API that cannot decide does not fill the device: before the last week, one time for each session is enough.
+    @Test func onlyTheLastWeekIsKeptWhole() async {
+        let device = await device("2030-02-01T08:00:00Z")
+        for time in (0..<8).map({ "2030-03-10T\($0 + 14):00:00Z" }) {
+            await serve([spring(time), autumn], on: device, after: 3 * 24 * hour)
+        }
+        #expect(
+            moves(device).map(\.from) == [17, 18, 19, 20].map { .at(date("2030-03-10T\($0):00:00Z")) })
+    }
+
     @Test func anotherDayIsAMoveAlsoWithoutATime() async {
         let device = await device("2030-03-04T08:00:00Z", [spring(nil), autumn], knowsTimes: false)
         let monday = Race.sample(

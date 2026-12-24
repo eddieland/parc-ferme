@@ -40,22 +40,51 @@ public struct NextSessionCard: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private var small: some View {
+    /// Where to say when the calendar was last checked.
+    private enum CheckPlace {
+        /// A line of its own.
+        case below
+        /// In place of the town.
+        case besideName
+    }
+
+    @ViewBuilder private var small: some View {
+        if let race = outlook.session?.race, let check = outlook.checkOfToday, !isLargeText {
+            // The car goes before the check does. Only the width says whether the check fits beside the name.
+            ViewThatFits(in: .horizontal) {
+                VStack(spacing: 0) {
+                    small(besideName: true).frame(idealWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                    shortestCheck(race, check).frame(height: 0).hidden()
+                }
+                small(besideName: false)
+            }
+        } else {
+            small(besideName: true)
+        }
+    }
+
+    private func small(besideName: Bool) -> some View {
         // Large text needs the room more than the car does.
         ViewThatFits(in: .vertical) {
-            VStack(alignment: .leading, spacing: 0) {
-                text.fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                CarBelow(theme: theme, stage: outlook.stage, hasBackground: hasBackground)
-                    .intoWidgetMargins()
-            }
-            text
+            if outlook.checkOfToday != nil { smallWithCar(check: .below) }
+            if besideName { smallWithCar(check: .besideName) }
+            if outlook.checkOfToday != nil { text(check: .below) }
+            text(check: .besideName)
+        }
+    }
+
+    private func smallWithCar(check: CheckPlace) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            text(check: check).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            CarBelow(theme: theme, stage: outlook.stage, hasBackground: hasBackground)
+                .intoWidgetMargins()
         }
     }
 
     private var medium: some View {
         HStack(spacing: 8 + CarOnDisc.reach) {
-            text.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            text(check: .below).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             if !isLargeText {
                 CarOnDisc(theme: theme, stage: outlook.stage, hasBackground: hasBackground)
                     .layoutPriority(1)
@@ -63,7 +92,7 @@ public struct NextSessionCard: View {
         }
     }
 
-    private var text: some View {
+    private func text(check: CheckPlace) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             // Only this line has room for the flag beside every name.
             FlaggedText(Text(outlook.title), country: outlook.session?.race.country)
@@ -72,13 +101,12 @@ public struct NextSessionCard: View {
                 .monospacedDigit()
                 .painted(hasBackground ? theme.accent : .primary)
             if let race = outlook.session?.race {
-                raceName(race)
+                raceName(race, check: check == .besideName ? outlook.checkOfToday : nil)
             }
-            if let when = outlook.when {
-                when
-                    .font(.footnote)
-                    .lineLimit(isLargeText && size == .small ? 2 : 1)
-            }
+            WhenText(outlook: outlook, isNarrow: size == .small && !isLargeText)
+                .font(.footnote)
+                .lineLimit(isLargeText && size == .small ? 2 : 1)
+            if check == .below { outlook.checkOfToday?.font(.caption) }
         }
         .lineLimit(1)
         // A widget cannot grow with its text, so very large text is as large as its line allows.
@@ -100,36 +128,52 @@ public struct NextSessionCard: View {
         }
     }
 
-    @ViewBuilder private func raceName(_ race: Race) -> some View {
+    @ViewBuilder private func raceName(_ race: Race, check: Text?) -> some View {
         switch size {
         case .small, .large:
-            smallRaceName(race)
+            let name = race.spokenName(withPlace: true)
+            smallRaceName(race, check: check)
                 .accessibilityElement()
-                .accessibilityLabel(race.spokenName(withPlace: true))
+                .accessibilityLabel(check.map { Text("\(name), \($0)") } ?? Text(name))
         case .medium:
             Text(race.name)
                 .font(.subheadline.weight(.semibold))
                 .accessibilityLabel(race.spokenName(withPlace: true))
-            Text(race.place.map { "\($0), \(race.country)" } ?? race.country)
-                .font(.footnote)
-                .accessibilityHidden(true)
+            // On the day, the line with the last check takes its place.
+            if outlook.checkOfToday == nil {
+                Text(race.place.map { "\($0), \(race.country)" } ?? race.country)
+                    .font(.footnote)
+                    .accessibilityHidden(true)
+            }
         }
     }
 
-    /// With the town if there is room for it.
-    @ViewBuilder private func smallRaceName(_ race: Race) -> some View {
+    /// With the town if there is room for it, or with the last check, which gets smaller instead.
+    @ViewBuilder private func smallRaceName(_ race: Race, check: Text?) -> some View {
         let name = Text(race.shortName).fontWeight(.semibold)
-        if let place = race.place, !isLargeText {
-            let full = Text("\(name) · \(place)")
+        if let detail = check ?? race.place.map({ Text($0) }), !isLargeText {
+            let full = Text("\(name) · \(detail)")
             ViewThatFits(in: .horizontal) {
                 full.font(.subheadline)
                 full.font(.footnote)
                 full.font(.caption2)
+                if let check { shortestCheck(race, check) }
                 name.font(.subheadline)
             }
         } else {
             name.font(.subheadline)
         }
+    }
+
+    /// The name and the last check, as short as they get.
+    private func shortestCheck(_ race: Race, _ check: Text) -> some View {
+        let text =
+            if let brief = outlook.briefCheckOfToday {
+                Text("\(Text(race.name.replacing(" Grand Prix", with: "")).fontWeight(.semibold)) \(brief)")
+            } else {
+                Text("\(Text(race.shortName).fontWeight(.semibold)) · \(check)")
+            }
+        return text.font(.caption2)
     }
 
     private var isLargeText: Bool { textSize.isAccessibilitySize }
