@@ -5,16 +5,21 @@ import SwiftUI
 struct BigRaceRow: View {
     let outlook: BigRaceOutlook
 
+    @Environment(\.timeZone) private var timeZone
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            BigRaceName(race: outlook.race)
+        PosterDayRow(day: outlook.race.start.day(in: timeZone).noon(in: timeZone), country: outlook.race.country) {
             outlook.headline
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(.tint)
+            Text(outlook.race.name)
+                .font(.posterTitle)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel("\(outlook.race.name), \(outlook.race.country)")
             outlook.when
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .quiet()
         }
         .accessibilityElement(children: .combine)
     }

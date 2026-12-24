@@ -67,10 +67,13 @@ draw it yourself.
 ## The app
 
 1. **Standard parts first:** `NavigationStack`, `List`, toolbars, sheets, system fonts and SF Symbols. They get Liquid
-   Glass, large text, dark mode and VoiceOver without any work.
+   Glass, large text and VoiceOver without any work.
 2. **Glass is for controls and navigation,** floating above the content. Never for the content itself, never glass on
    glass, and no backgrounds of our own on bars.
-3. **System colours** for text and backgrounds. The theme is the tint, and the field of a card that shows the car.
+3. **A screen is a poster on the theme's field:** `posterScreen()` on the list and `posterRow(_:)` on its rows, with the
+   theme from `onScreen(in:)`. One thing is huge, in `Font.poster(size:)`; headings and names are in `.posterTitle`; and
+   the rest is in the system's text styles. Rules between the rows, no cards and no shadows. Text is in `theme.text`,
+   `theme.accent` or `quiet()`, never `.secondary`, and never on the disc or the pattern.
 4. **Targets** are at least 44 pt high.
 5. **Section headers** are in sentence case, like the rest of the app, not in capitals.
 
