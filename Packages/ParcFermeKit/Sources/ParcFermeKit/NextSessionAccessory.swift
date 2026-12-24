@@ -52,6 +52,7 @@ public struct NextSessionRectangular: View {
     var accent: Color?
     /// Above 1 on a large watch.
     var scale = 1.0
+    var isOnWatch = false
 
     public init(outlook: SessionOutlook) {
         self.outlook = outlook
@@ -61,12 +62,14 @@ public struct NextSessionRectangular: View {
         self.outlook = outlook
         self.accent = accent
         self.scale = scale
+        isOnWatch = true
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             firstLine
-                .font(.system(size: 15 * scale, weight: .semibold))
+                .font(.system(size: firstSize, weight: .semibold))
+                .minimumScaleFactor(smallest(of: firstSize))
             outlook.headline
                 .font(.system(size: 23 * scale, weight: .bold))
                 .monospacedDigit()
@@ -77,18 +80,31 @@ public struct NextSessionRectangular: View {
                 .widgetAccentable()
             outlook.when
                 .font(.system(size: 14 * scale))
+                .minimumScaleFactor(smallest(of: 14 * scale))
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 
+    private var firstSize: Double { 15 * scale }
+
+    /// How far a text of this size can shrink.
+    private func smallest(of size: Double) -> Double { isOnWatch ? min(1, WatchType.smallest / size) : 0.6 }
+
     @ViewBuilder private var firstLine: some View {
         if let session = outlook.session {
+            let short = Text("\(session.session.kind.shortName) · \(session.race.shortName)")
             ViewThatFits(in: .horizontal) {
                 Text("\(outlook.title) · \(session.race.shortName)")
-                Text("\(session.session.kind.shortName) · \(session.race.shortName)")
+                if isOnWatch {
+                    ForEach(WatchType.steps(from: firstSize), id: \.self) { size in
+                        short.font(.system(size: size, weight: .semibold))
+                    }
+                    Text("\(session.session.kind.shortName) · \(session.race.bareName)")
+                } else {
+                    short
+                }
             }
             .accessibilityElement()
             .accessibilityLabel("\(outlook.title), \(session.race.name)")

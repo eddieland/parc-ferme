@@ -3,11 +3,15 @@ import SwiftUI
 // What is on the screens of the watch app. The lists around the rows are in the app: a test cannot draw a list.
 
 /// The next session, its countdown and the car, as in the small widget on the iPhone.
+///
+/// With the wrist down, only the text stays, on black: large areas of colour would light up the whole screen. Nothing
+/// moves, so the car keeps its place.
 public struct WatchNextSession: View {
     let outlook: SessionOutlook
     let theme: Theme
 
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.isLuminanceReduced) private var isDimmed
 
     public init(outlook: SessionOutlook, theme: Theme) {
         self.outlook = outlook
@@ -25,6 +29,7 @@ public struct WatchNextSession: View {
                     .background {
                         if let disc = theme.disc { RisingDisc(color: disc) }
                     }
+                    .opacity(isDimmed ? 0 : 1)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
             // It does not scroll, so very large text is as large as the screen allows.
@@ -34,7 +39,7 @@ public struct WatchNextSession: View {
                     .dynamicTypeSize(size)
             }
         }
-        .foregroundStyle(theme.text)
+        .foregroundStyle(isDimmed ? .primary : theme.text)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // `Text` takes the time zone from here, not from its format.
         .environment(\.timeZone, outlook.timeZone)
@@ -44,22 +49,26 @@ public struct WatchNextSession: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(outlook.title)
                 .font(.headline)
+                .shrinksOnWatch(from: 16, .headline)
             outlook.headline
                 .font(outlook.countdown == nil ? .title3.bold() : .title.bold())
                 .monospacedDigit()
                 // "23h 47m" where "23 hr, 47 min" does not fit, before the text gets smaller.
                 .textVariant(.sizeDependent)
-                .foregroundStyle(theme.accent)
+                .minimumScaleFactor(0.65)
+                .foregroundStyle(isDimmed ? theme.tint(for: .dark) : theme.accent)
             if let race = outlook.session?.race {
                 Text(race.shortName)
                     .font(.subheadline.weight(.semibold))
+                    .shrinksOnWatch(from: 14, .subheadline)
                     .accessibilityLabel(race.spokenName(withPlace: true))
             }
-            outlook.when?.font(.footnote)
+            outlook.when?
+                .font(.footnote)
+                .shrinksOnWatch(from: 13, .footnote)
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .liftedOffPattern(of: theme)
+        .liftedOffPattern(of: isDimmed ? nil : theme)
         .accessibilityElement(children: .combine)
     }
 }
@@ -78,6 +87,7 @@ public struct WatchSessionRow: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(item.session.kind.name)
                 .font(.headline)
+                .shrinksOnWatch(from: 16, .headline)
             HStack(spacing: 6) {
                 item.session.timeText(in: timeZone)
                     .monospacedDigit()
@@ -87,15 +97,16 @@ public struct WatchSessionRow: View {
                         .foregroundStyle(.tint)
                 }
             }
+            .shrinksOnWatch(from: 16, .body)
             // The day above is that of the morning after.
             if let night {
                 Text(night)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .shrinksOnWatch(from: 13, .footnote)
             }
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.6)
         .foregroundStyle(item.state == .over ? .secondary : .primary)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
@@ -119,6 +130,8 @@ public struct WatchStandingsRow: View {
     let row: StandingsOutlook.Row
     let championship: Championship
 
+    @ScaledMetric(relativeTo: .body) private var size = 16.0
+
     public init(row: StandingsOutlook.Row, championship: Championship) {
         self.row = row
         self.championship = championship
@@ -128,15 +141,14 @@ public struct WatchStandingsRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             row.positionText
                 .frame(minWidth: 20, alignment: .trailing)
-            Text(row.name)
-                .fontWeight(.semibold)
+            WatchName(row: row, size: size)
                 .frame(maxWidth: .infinity, alignment: .leading)
             row.pointsText
                 .layoutPriority(1)
         }
+        .font(.system(size: size))
         .monospacedDigit()
         .lineLimit(1)
-        .minimumScaleFactor(0.6)
         .foregroundStyle(row.isFavourite ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(row.description(championship))

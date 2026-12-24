@@ -43,6 +43,23 @@ struct WatchScreenTests {
         #expect(try pixels(of: view).count { $0.w > 200 } > 500)
     }
 
+    /// The theme's text can be dark, which nobody could read without the field behind it.
+    @Test(arguments: Theme.all)
+    func onlyTextIsLeftWithTheWristDown(theme: Theme) throws {
+        let area = Self.areas[0]
+        func draw(_ theme: Theme, isDimmed: Bool) throws -> [Pixel] {
+            try pixels(
+                of: WatchNextSession(outlook: ComplicationTests.outlook(.daysAway, .sprintQualifying), theme: theme)
+                    .frame(width: area.width, height: area.height)
+                    .environment(\.isLuminanceReduced, isDimmed)
+                    .environment(\.colorScheme, .dark))
+        }
+        let dimmed = try draw(theme, isDimmed: true).filter { $0.w == 255 }
+        #expect(dimmed.isEmpty == false)
+        #expect(try dimmed.count < draw(theme, isDimmed: false).count { $0.w == 255 })
+        #expect(dimmed.allSatisfy { contrast(luminance($0), 0) >= 4.5 })
+    }
+
     /// It cannot scroll, so nothing may leave the area.
     @Test(arguments: [DynamicTypeSize.xxxLarge, .accessibility1, .accessibility3], areas)
     func veryLargeTextStaysOnTheScreen(size: DynamicTypeSize, area: CGSize) throws {

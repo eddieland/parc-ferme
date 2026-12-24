@@ -410,13 +410,24 @@ From the two PRs of step 7, 2026-12-23. Defaults, unless marked as asked for by 
 - **The weekend has no track time.** The iPhone app has it.
 - **The watch app needs no iPhone to run** (`WKRunsIndependentlyOfCompanionApp`), and an iPhone without a watch never
   notices it.
-- **The icon** is the Lime one, the same file for both platforms. It does not follow the theme: watchOS has no other
-  icons for an app.
+- **The icon** is the Lime car alone, in the middle, because the watch cuts it to a circle and nobody could read the
+  name there. It does not follow the theme: watchOS has no other icons for an app.
 - **The minimum is watchOS 26,** as in the package and as iOS has it, so that CI's Xcode 26.6 can build the iPhone app
   that carries it. No work is spent on it.
 - **`make build` covers the watch too,** so `make build-watch` is gone.
 - **Not seen yet on a real watch:** the largest size, whose measures are taken from Apple's guidelines, how promptly the
   system reloads, and the Smart Stack.
+
+From comparing it with Apple's guidance for watchOS 27, 2026-12-24. Defaults: the owner left the decisions open.
+
+- **The Smart Stack knows when a session is near:** from an hour before each one until its usual end, practice too. Not
+  the whole weekend, because a widget that always matters never does.
+- **No text is under 12 points on the watch,** Apple's minimum there. Words get shorter first: "SPR" in the round shape,
+  a race without "GP", and three letters for a team beside a number with four digits.
+- **With the wrist down, the first page is text on black,** without the field and the car, as the other pages are.
+- **The top of the Infograph face** also has the race, along the dial.
+- **The standings in the gallery** wait for the first fetch. The app has no standings of its own to
+  show, and invented ones could be taken for real.
 
 For the reminders:
 
@@ -445,8 +456,7 @@ For the reminders:
 
 ## Notes for the watch app
 
-- **The rules are in `.claude/skills/native-watch`,** and "Left to refine" there compares this app with Apple's
-  guidance for watchOS 27.
+- **The rules are in `.claude/skills/native-watch`,** which also says what is left to refine.
 - **What is on the screens is in the package,** in `WatchScreens.swift`, so that `WatchScreenTests` can draw it. `Watch`
   has only the lists around it, which a test cannot draw.
 - **A title is on the right, below the clock,** and has room for "Emilia-Romagna GP".

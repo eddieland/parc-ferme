@@ -9,9 +9,7 @@ public struct StandingsRectangular: View {
     var accent: Color?
     /// Above 1 on a large watch.
     var scale = 1.0
-    /// How far a team's name can shrink. The smallest watch is the one place where "Aston Martin" needs it below 11
-    /// points, beside a number with four digits.
-    var smallestName = 0.7
+    var isOnWatch = false
 
     public init(outlook: StandingsOutlook) {
         self.outlook = outlook
@@ -21,7 +19,7 @@ public struct StandingsRectangular: View {
         self.outlook = outlook
         self.accent = accent
         self.scale = scale
-        smallestName = 0.6
+        isOnWatch = true
     }
 
     public var body: some View {
@@ -59,18 +57,29 @@ public struct StandingsRectangular: View {
         GridRow {
             row.positionText
                 .gridColumnAlignment(.trailing)
-            Text(outlook.championship == .drivers ? row.code : row.name)
-                .minimumScaleFactor(smallestName)
+            name(of: row)
                 .frame(maxWidth: .infinity, alignment: .leading)
             row.pointsText
                 .gridColumnAlignment(.trailing)
                 .fixedSize()
         }
-        .font(.system(size: 17 * scale, weight: row.isFavourite ? .heavy : .semibold))
+        .font(.system(size: 17 * scale, weight: weight(of: row)))
         .monospacedDigit()
         .accented(row.isFavourite ? accent : nil)
         .widgetAccentable(row.isFavourite)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(row.description(outlook.championship))
+    }
+
+    private func weight(of row: StandingsOutlook.Row) -> Font.Weight { row.isFavourite ? .heavy : .semibold }
+
+    @ViewBuilder private func name(of row: StandingsOutlook.Row) -> some View {
+        if outlook.championship == .drivers {
+            Text(row.code)
+        } else if isOnWatch {
+            WatchName(row: row, size: 17 * scale, weight: weight(of: row))
+        } else {
+            Text(row.name).minimumScaleFactor(0.7)
+        }
     }
 }

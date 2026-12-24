@@ -110,6 +110,29 @@ struct SessionOutlookTests {
         }
     }
 
+    @Test func isBusyFromAnHourBeforeEachSessionUntilItsUsualEnd() {
+        func time(_ start: String, _ end: String) -> DateInterval { DateInterval(start: date(start), end: date(end)) }
+        let store = store([weekend])
+        let sessions = [
+            time("2030-05-03T09:00:00Z", "2030-05-03T11:00:00Z"), time("2030-05-04T13:00:00Z", "2030-05-04T15:00:00Z"),
+            time("2030-05-05T12:00:00Z", "2030-05-05T15:00:00Z"),
+        ]
+        #expect(store.busyTimes(from: date("2030-01-01T09:00:00Z")) == sessions)
+        // Also while one is under way, and not after it.
+        #expect(store.busyTimes(from: date("2030-05-03T10:30:00Z")) == sessions)
+        #expect(store.busyTimes(from: date("2030-05-03T11:00:00Z")) == Array(sessions.dropFirst()))
+        #expect(store.busyTimes(from: date("2030-01-01T09:00:00Z"), limit: 1) == [sessions[0]])
+    }
+
+    /// A time that is not certain says nothing about when to look.
+    @Test func isNotBusyWithoutACertainTime() {
+        var moved = weekend
+        moved.status = .notConfirmed
+        let unknown = Race.sample(times: [.qualifying: "2030-05-04", .race: "2030-05-05"])
+        #expect(store([moved]).busyTimes(from: date("2030-05-01T09:00:00Z")).isEmpty)
+        #expect(store([unknown]).busyTimes(from: date("2030-05-01T09:00:00Z")).isEmpty)
+    }
+
     @Test func stopsAtTheLimit() {
         let outlooks = store([weekend]).outlooks(from: date("2030-04-01T09:00:00Z"), in: .gmt, limit: 3)
         #expect(outlooks.count == 3)

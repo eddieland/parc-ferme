@@ -7,6 +7,8 @@ struct WatchHome: View {
     let choices: PhoneChoices
 
     @Environment(\.scenePhase) private var scenePhase
+    /// With the wrist down.
+    @Environment(\.isLuminanceReduced) private var isDimmed
     @State private var outlook = SeasonStore.shared.outlook(at: .now)
     @State private var standings = Self.readStandings()
     @State private var page = Page.next
@@ -20,9 +22,11 @@ struct WatchHome: View {
             TabView(selection: $page) {
                 WatchNextSession(outlook: outlook, theme: choices.theme)
                     .padding(.horizontal)
-                    .containerBackground(for: .tabView) { ThemeBackground(theme: choices.theme, hasCar: true) }
+                    .containerBackground(for: .tabView) {
+                        ThemeBackground(theme: choices.theme, hasCar: true).opacity(isDimmed ? 0 : 1)
+                    }
                     // The clock is white by itself, which cannot be read on a light field.
-                    .toolbarColorScheme(choices.theme.isLight ? .light : .dark, for: .navigationBar)
+                    .toolbarColorScheme(choices.theme.isLight && !isDimmed ? .light : .dark, for: .navigationBar)
                     .tag(Page.next)
                 WeekendScreen(outlook: outlook)
                     .tag(Page.weekend)

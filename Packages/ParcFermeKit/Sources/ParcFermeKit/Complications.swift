@@ -40,6 +40,15 @@ extension View {
             self
         #endif
     }
+
+    /// Adds a label along the dial, for which the top of the Infograph face has room. Other places leave it out.
+    fileprivate func alongDial(@ViewBuilder label: () -> some View) -> some View {
+        #if os(watchOS)
+            widgetLabel(label: label)
+        #else
+            self
+        #endif
+    }
 }
 
 /// The next session on a watch.
@@ -107,9 +116,10 @@ private struct CircularComplication: View {
                 AccessoryWidgetBackground()
                 VStack(spacing: -2 * scale) {
                     if let session = outlook.session {
-                        Text(session.session.kind.shortName)
-                            .font(.system(size: 11 * scale, weight: .semibold))
-                            .padding(.horizontal, 5 * scale)
+                        Text(session.session.kind.briefName)
+                            .font(.system(size: 12 * scale, weight: .semibold))
+                            .minimumScaleFactor(1)
+                            .padding(.horizontal, 4 * scale)
                             .accessibilityLabel(outlook.title)
                         outlook.briefHeadline
                             .font(.system(size: 17 * scale, weight: .bold))
@@ -129,6 +139,9 @@ private struct CircularComplication: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .accessibilityElement(children: .combine)
+        .alongDial {
+            if let race = outlook.session?.race { Text(race.shortName).accessibilityLabel(race.name) }
+        }
     }
 }
 

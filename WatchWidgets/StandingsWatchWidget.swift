@@ -51,8 +51,14 @@ struct StandingsWatchProvider: TimelineProvider {
 
     func placeholder(in _: Context) -> StandingsWatchEntry { entry }
 
-    func getSnapshot(in _: Context, completion: @escaping @Sendable (StandingsWatchEntry) -> Void) {
-        completion(entry)
+    /// The gallery can ask before anything was fetched. There are no standings in the app to show then, so it waits a
+    /// moment for the real ones.
+    func getSnapshot(in context: Context, completion: @escaping @Sendable (StandingsWatchEntry) -> Void) {
+        guard context.isPreview, entry.outlook.label == nil else { return completion(entry) }
+        Task {
+            await SeasonUpdater.widgets.refresh(.standings)
+            completion(entry)
+        }
     }
 
     /// One entry: the standings change only with new data. The calendar comes first, because it says when that is.

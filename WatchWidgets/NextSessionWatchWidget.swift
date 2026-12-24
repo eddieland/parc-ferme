@@ -1,4 +1,5 @@
 import ParcFermeKit
+import RelevanceKit
 import SwiftUI
 import WidgetKit
 
@@ -15,6 +16,16 @@ struct NextSessionWatchWidget: Widget {
         .configurationDisplayName("Next Session")
         .description("Count down to the next session.")
         .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+    }
+}
+
+extension OutlookProvider {
+    /// Tells the Smart Stack when to move this widget up. The system asks from time to time.
+    func relevance() async -> WidgetRelevance<Void> {
+        WidgetRelevance(
+            SeasonStore.shared.busyTimes(from: .now).map {
+                WidgetRelevanceAttribute(context: .date(interval: $0, kind: .scheduled))
+            })
     }
 }
 
