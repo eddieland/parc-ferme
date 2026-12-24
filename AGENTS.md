@@ -3,6 +3,10 @@
 An iPhone app (SwiftUI, WidgetKit, iOS 26+) for the Formula 1 season. Read [PLAN.md](PLAN.md) first: it has the scope,
 the decisions, and what your pull request should contain.
 
+Build for iOS 27 and spend no time on supporting iOS 26: no workarounds, fallbacks, designs or extra checks for it. The
+minimum version and CI stay as they are for now, and an iOS 26.5 simulator is fine where the 27 one is broken. If CI
+fails only because of 26, take the simplest way out and say so.
+
 ## Commands
 
 ```sh
@@ -67,9 +71,10 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
   (`git config user.email e@eddie.land` in the clone).
 - Before opening it, run `make lint` and `make -j2 build test`. Say in it what changed, what you checked and what you
   could not.
-- A pull request that changes the UI carries simulator screenshots in light and dark. Attach them with
-  `gh pr create --attach` or `gh pr comment --attach`; never commit them. For a Home Screen shot, make a new simulator
-  (`xcrun simctl create`) and delete it after: one in use may show other apps.
+- A pull request that changes the look carries a before and an after, in one theme on one iPhone, and one more picture
+  only for a state that is really different: four at most. The tests that draw and measure the cards cover the other
+  themes and sizes. Attach pictures with `gh pr create --attach`; never commit them. For a Home Screen shot, make a new
+  simulator (`xcrun simctl create`) and delete it after: one in use may show other apps.
 - A fresh reviewer that did not write the change reads the diff, with one pass only for private details. Settle its
   findings.
 - Merge only if the owner asked you to, and only once the review is settled and `ci-passed` is green: GitHub does not

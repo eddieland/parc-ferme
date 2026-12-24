@@ -133,6 +133,16 @@ From the sheet countdown (Look, part 3), 2026-12-23. Defaults.
 - **A repainted car takes about 5 ms**, measured on a Mac, and the last few are kept in memory: five in the widget, and
   one for each theme in the app, whose theme screen shows them all.
 
+From centering the car, 2026-12-23.
+
+- **Asked for: the car is centred by what the eye sees.** `CoverStage.middle` says where the drawn car's middle is in
+  each picture, without the shadow, and `ThemeCar` puts that in the middle of its frame. So the car is a few points
+  elsewhere from one stage to the next, and always in the middle.
+- **The card draws the disc, not the background,** in `CarOnDisc`: one view for both keeps them together at any size. In
+  medium and large the whole car is on it, with 8 points to the edges beside it. The small widget has no room for that:
+  there the disc rises from the corner behind the car. The car is a little smaller in large, and in medium on a small
+  iPhone.
+
 From the banner (Look, part 4), 2026-12-23.
 
 - **Asked for: a banner above the season list,** although the app otherwise stays minimal. Each theme has its own line,
@@ -375,7 +385,8 @@ What AlarmKit does, from Apple's documentation unless marked as tried:
 ## Notes for a widget's look
 
 - Read the theme with `ThemeStore.shared.theme` when making a timeline entry, as `OutlookProvider` does.
-- Use `ThemeBackground` in `containerBackground`, and `ThemeCar` where there is room. On a square widget the pattern is
+- Use `ThemeBackground` in `containerBackground`, and `ThemeCar` where there is room; under a `NextSessionCard` pass
+  `hasCar: true`, because the card draws the disc. On a square widget the pattern is
   at the bottom, so keep text at the top; on a wide one it is on the right, so keep text on the left.
 - Put `theme.text` and `theme.accent` only on `theme.field`. Without a background (`@HasBackground` in the widgets:
   tinted and clear Home Screens, StandBy), use `.primary`. `showsWidgetContainerBackground` alone is not enough: it can

@@ -11,7 +11,7 @@ struct WeekendCard: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             header
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             rows.frame(maxHeight: .infinity)
@@ -45,8 +45,8 @@ struct WeekendCard: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             if !textSize.isAccessibilitySize {
-                ThemeCar(theme: theme, stage: outlook.stage)
-                    .frame(maxWidth: 128, maxHeight: 84)
+                CarOnDisc(theme: theme, stage: outlook.stage, hasBackground: hasBackground)
+                    .frame(height: 90)
             }
         }
     }

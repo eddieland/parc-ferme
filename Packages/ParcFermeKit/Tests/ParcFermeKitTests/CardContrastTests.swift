@@ -32,7 +32,7 @@ struct CardContrastTests {
                 of: NextSessionCard(outlook: outlook, theme: drawn, size: card.size)
                     .padding(16)
                     .frame(width: card.area.width, height: card.area.height)
-                    .background { ThemeBackground(theme: theme, isForWeekend: card.size == .large) })
+                    .background { ThemeBackground(theme: theme, isForWeekend: card.size == .large, hasCar: true) })
         }
         let front = try pixels(theme)
         var found = 0

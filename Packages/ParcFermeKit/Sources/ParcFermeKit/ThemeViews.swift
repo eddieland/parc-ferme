@@ -8,21 +8,29 @@ import WidgetKit
 public struct ThemeBackground: View {
     let theme: Theme
     let isForWeekend: Bool
+    let hasCar: Bool
 
     /// Where the rows of the weekend start, from the top of the widget.
-    private static let headerHeight = 104.0
+    private static let headerHeight = 114.0
 
     @Environment(\.dynamicTypeSize) private var textSize
 
-    public init(theme: Theme, isForWeekend: Bool = false) {
+    /// - Parameters:
+    ///   - theme: the theme to show.
+    ///   - isForWeekend: true under the large next-session widget.
+    ///   - hasCar: true under a `NextSessionCard`, which draws a disc itself, behind its car.
+    public init(theme: Theme, isForWeekend: Bool = false, hasCar: Bool = false) {
         self.theme = theme
         self.isForWeekend = isForWeekend
+        self.hasCar = hasCar
     }
 
     public var body: some View {
         Canvas { context, size in
             // Very large text covers the whole card, and would not be readable on a pattern.
-            guard let pattern = theme.pattern, !textSize.isAccessibilitySize else { return }
+            guard let pattern = theme.pattern, !textSize.isAccessibilitySize, !(hasCar && pattern == .sun) else {
+                return
+            }
             var area = size
             if isForWeekend {
                 // As in a wide card, but a little smaller, so that it starts to the right of the text.
@@ -70,7 +78,7 @@ extension View {
     }
 }
 
-/// The car under its sheet, in the theme's colour. The car stays in the same place at every stage.
+/// The car under its sheet, in the theme's colour. What is drawn, without its shadow, is in the middle at every stage.
 public struct ThemeCar: View {
     let theme: Theme
     let stage: CoverStage
@@ -82,11 +90,40 @@ public struct ThemeCar: View {
 
     public var body: some View {
         if let image = theme.carImage(stage) {
-            Image(decorative: image, scale: 1)
-                .resizable()
-                // Keeps the drawing's light and shade when the Home Screen is tinted or clear.
-                .widgetAccentedRenderingMode(.desaturated)
-                .scaledToFit()
+            GeometryReader { frame in
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    // Keeps the drawing's light and shade when the Home Screen is tinted or clear.
+                    .widgetAccentedRenderingMode(.desaturated)
+                    .offset(
+                        x: (0.5 - stage.middle.x) * frame.size.width, y: (0.5 - stage.middle.y) * frame.size.height)
+            }
+            .aspectRatio(CGFloat(image.width) / CGFloat(image.height), contentMode: .fit)
         }
     }
+}
+
+/// The car in a square, and behind it the disc of a theme that has one. One view draws both, so that they share their
+/// middle.
+///
+/// Both reach out of the square, into the margins of the widget. In a corner, or as high as the widget, the disc then
+/// has the same margin on each side.
+struct CarOnDisc: View {
+    let theme: Theme
+    let stage: CoverStage
+    let hasBackground: Bool
+
+    var body: some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay { ThemeCar(theme: theme, stage: stage).padding(-4) }
+            .background {
+                if hasBackground, let disc = theme.disc { Circle().fill(disc).padding(-8) }
+            }
+    }
+}
+
+extension Theme {
+    /// The colour of the disc behind the car, if the theme's pattern is one.
+    var disc: Color? { pattern == .sun ? patternColor.opacity(ThemePattern.sun.opacity) : nil }
 }
