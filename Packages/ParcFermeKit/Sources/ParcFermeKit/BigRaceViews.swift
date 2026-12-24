@@ -26,7 +26,6 @@ struct BigRaceText: View {
                 // "23h 47m" where "23 hr, 47 min" does not fit, before the text gets smaller.
                 .textVariant(.sizeDependent)
                 .painted(accent)
-                .widgetAccentable()
             if isWide {
                 ViewThatFits(in: .horizontal) {
                     Text("\(bigRace.race.locality), \(bigRace.race.country)")

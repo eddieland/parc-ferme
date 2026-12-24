@@ -56,7 +56,9 @@ draw it yourself.
 
 - Put the background in `containerBackground(for: .widget)`. Where `@HasBackground` is false, use `.primary`, and no
   theme colours, shadows or patterns. A drawn preview cannot show this: look at a real Home Screen.
-- Mark the one or two things that matter most with `widgetAccentable()`.
+- Use `widgetAccentable()` only on shapes and fills here, not on text: our own rule. Apple has both groups white, but
+  the tinted Home Screen of the iOS 27.2 simulator drew a countdown of hours and minutes in that group at 90%, so it was
+  the faintest line. Size and weight make text stand out. On a watch face it does mark what matters most.
 - A filled shape turns into one flat colour, so its fill must be pale or its text disappears.
 - Pictures need `widgetAccentedRenderingMode`.
 

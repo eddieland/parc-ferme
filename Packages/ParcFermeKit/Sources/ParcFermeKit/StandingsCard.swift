@@ -1,5 +1,4 @@
 import SwiftUI
-import WidgetKit
 
 /// What the standings widgets show on the Home Screen, without the background.
 public struct StandingsCard: View {
@@ -130,7 +129,6 @@ public struct StandingsCard: View {
             }
             column(row.pointsText, widest: widest.points)
                 .fontWeight(.semibold)
-                .widgetAccentable()
             if details.contains(.gap) {
                 column(row.gapText ?? Text(verbatim: ""), widest: widest.gap)
                     .font(.footnote)
@@ -140,7 +138,6 @@ public struct StandingsCard: View {
         .fontWeight(row.isFavourite ? .bold : nil)
         .monospacedDigit()
         .foregroundStyle(row.isFavourite && hasBackground ? theme.accent : hasBackground ? theme.text : .primary)
-        .widgetAccentable(row.isFavourite)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(row.description(outlook.championship))
     }

@@ -64,7 +64,6 @@ struct WeekendCard: View {
                     .textVariant(.sizeDependent)
                     .minimumScaleFactor(outlook.countdown == nil ? 0.7 : 0.85)
                     .painted(hasBackground ? theme.accent : .primary)
-                    .widgetAccentable()
                 Text(outlook.title)
                     .font(.subheadline.weight(.medium))
             }

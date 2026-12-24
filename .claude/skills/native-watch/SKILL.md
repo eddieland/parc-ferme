@@ -77,10 +77,10 @@ The same view appears in three ways, and only one of them has a background.
 1. **Take colours only from `ComplicationColors`,** which chooses the row, and is nil where the system tints. Theme
    colours on a face are an exception to native-design, which keeps them off the Lock Screen **(ours)**. Colour is never
    the only sign of something, because many people tint every complication.
-2. **`widgetAccentable()` shows more here.** On the iPhone both groups are white. On most faces the accented one takes
-   the face's colour. X-Large does the opposite, and some faces colour both. So mark one thing, and let it read well
-   either way: the countdown, or the favourite in the standings. In the corner it is the session's name, because the
-   countdown is in the label.
+2. **`widgetAccentable()` shows more here.** On the iPhone both groups are white, or the accented one is a little
+   fainter. On most faces it takes the face's colour. X-Large does the opposite, and some faces colour both. So mark one
+   thing, and let it read well either way: the countdown, or the favourite in the standings. In the corner it is the
+   session's name, because the countdown is in the label.
 3. **Pictures lose their colours** on a tinted face: watchOS ignores `.fullColor`. So no car or team colour is
    needed to understand a complication. No flags on the watch at all **(ours, asked for)**.
 4. **In the Smart Stack, use the theme's field.** Apple asks for a background that people recognise, and black is only
