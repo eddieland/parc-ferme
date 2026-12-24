@@ -105,7 +105,7 @@ private struct StandingsRow: View {
                 row.positionText
                     .frame(minWidth: 24, alignment: .trailing)
                 // Very large text needs the width, and the team is there in words.
-                if !textSize.isAccessibilitySize { TeamMark(teams: row.teams) }
+                if !textSize.isAccessibilitySize { TeamMarks(row.plates, axis: .vertical) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.fullName)
                         .font(.headline)

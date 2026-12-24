@@ -101,8 +101,8 @@ struct ComplicationTests {
     func theStandingsFit(championship: Championship, size: Size) throws {
         func row(_ place: Int, _ name: String, _ points: Double, isFavourite: Bool = false) -> StandingsOutlook.Row {
             StandingsOutlook.Row(
-                id: name, position: place, name: name, fullName: name, code: "WWW", teams: [], points: points, gap: 0,
-                isFavourite: isFavourite)
+                id: name, position: place, name: name, fullName: name, code: "WWW", teams: [], plates: [],
+                points: points, gap: 0, isFavourite: isFavourite)
         }
         let rows = [
             row(1, "Aston Martin", 1034), row(2, "Mercedes", 899), row(11, "Red Bull", 98.5, isFavourite: true),

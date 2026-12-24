@@ -33,10 +33,12 @@ the drawn car. Everything else should feel like part of iOS. For Apple Watch, re
    `CarPlaceTests` measures it. Use `ThemeCar`, or `CarOnDisc` in a corner, and no offsets of your own.
 9. **A flag** stands right after a text, with `FlaggedText`: only if both fit, only in colour, and not in every row. The
    text's label is `Race.spokenName`, so that VoiceOver says the country once.
-10. **Margins** are the system's. Only a filled row may reach into them, so that its text lines up with the rest.
-11. **A tap** opens the app at what was tapped. Apple's limit for a target is 28 pt high. The rows of a medium widget
+10. **A team** has its mark, `TeamMark`, wherever it is shown in a table. It works on every background and also in one
+    colour. Never draw another one, and give it at least 19 pt at the default text size, so that its letters have 13 pt.
+11. **Margins** are the system's. Only a filled row may reach into them, so that its text lines up with the rest.
+12. **A tap** opens the app at what was tapped. Apple's limit for a target is 28 pt high. The rows of a medium widget
     may be 24 pt, because a wrong tap there only opens the row beside it.
-12. **The gallery** gets one description for all sizes, which starts with a verb.
+13. **The gallery** gets one description for all sizes, which starts with a verb.
 
 ## Live text
 
