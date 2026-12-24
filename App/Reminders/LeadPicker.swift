@@ -31,7 +31,7 @@ private struct LeadList: View {
     var body: some View {
         List {
             // Also goes back if the person taps the one that is chosen already.
-            Picker(selection: Binding(get: { lead }, set: choose)) {
+            Picker(selection: Binding(get: { lead }, set: { choose($0) })) {
                 ForEach(ReminderSettings.leads.reversed(), id: \.self) { LeadText(lead: $0) }
             } label: {
                 Text(title)
