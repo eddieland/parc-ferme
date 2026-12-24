@@ -34,8 +34,8 @@ plan's, not GitHub's.
 
 The owner's picks, 2026-12-24, in this order:
 
-1. **The big ones.** In weeks without a Grand Prix, the widgets, the watch and the app count down to a few great races of
-   other series, so that the winter and August are not empty. A Grand Prix always comes first.
+1. **The big ones.** In weeks without a Grand Prix, the widgets, the watch and the app count down to a few great races
+   of other series, so that the winter and August are not empty. A Grand Prix always comes first.
 2. **The start has moved.** When a session gets another start time, the app says so.
 3. **The result under the sheet.**
 4. **Then nothing new** until after the fourth race of the season, on 11 April 2027.
