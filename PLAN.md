@@ -469,13 +469,16 @@ From the big ones, part 2, 2026-12-24. Defaults, unless marked as asked for by t
 - **It is the next-session widget, and not another one.** Whoever has it gets the big races without doing anything. The
   season calendar and the standings stay as they are.
 - **The car stays,** and its sheet still follows the Grand Prix.
-- **Asked for: the Grand Prix as a small second line,** such as "Bahrain GP in 78 days". It is plain text, so the
+- **Asked for: the Grand Prix as a small second line,** such as "Bahrain GP in 80 days". It counts to
+  the race and not to the first practice, because it does not name a session. It is plain text, so the
   timeline has an entry at each midnight while a big race leads. The round, corner and inline shapes have no room for
   it. In the large widget it stands above the weekend's sessions, of which none is filled then.
 - **Asked for: "Hour 9 of 24" while a long race runs,** with a timeline entry for each hour. A race over a distance only
   says that it is under way, because nobody knows when it ends, and testing says which day it is.
 - **Without a start time the largest text is the day of the week,** from the day before. There is no "TBC" as for a
-  session: the race is not the app's subject, and the day is what is known.
+  session: the race is not the app's subject, and the day is what is known. The day is the one at the track, and the
+  widgets say so where the viewer's clocks differ: half of a Sunday in Australia is still Saturday in New York. The Lock
+  Screen and the complications have no room for that.
 - **Asked for: one switch, on at first.** `BigRaceStore` keeps it in the App Group, and the iPhone sends it to the watch
   with the theme. An older app on the iPhone sends nothing, which means on.
 

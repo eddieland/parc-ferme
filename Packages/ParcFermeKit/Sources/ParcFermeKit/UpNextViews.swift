@@ -68,7 +68,7 @@ public struct UpNextCard: View {
     private func text(_ bigRace: BigRaceOutlook) -> some View {
         BigRaceText(
             bigRace: bigRace, grandPrix: upNext.session, accent: hasBackground ? theme.accent : .primary,
-            headlineFont: size == .small || bigRace.progress != nil ? .title2.bold() : .title.bold(),
+            headlineFont: size == .small ? .title2.bold() : .title.bold(),
             isWide: size != .small
         )
         .liftedOffPattern(of: hasBackground ? theme : nil)

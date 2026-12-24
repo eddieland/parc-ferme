@@ -113,7 +113,10 @@ extension SessionOutlook {
     var secondLines: [LocalizedStringResource] {
         guard let race = session?.race else { return [] }
         // The race itself, as people count, and not the first practice. It is always days away while a big race leads.
-        guard let day = race.raceTime?.day(in: timeZone) else { return ["Then \(race.shortName)"] }
+        // Nobody can count down to one that is not confirmed.
+        guard race.status == .scheduled, let day = race.raceTime?.day(in: timeZone) else {
+            return ["Then \(race.shortName)"]
+        }
         let days = Countdown.days(to: day).shortText(at: now, in: timeZone)
         return ["\(race.shortName) in \(days)", "Grand Prix in \(days)"]
     }

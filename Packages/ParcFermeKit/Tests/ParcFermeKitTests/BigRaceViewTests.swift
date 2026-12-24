@@ -222,6 +222,14 @@ struct BigRaceViewTests {
             upNext.session.secondLines.map { String(localized: $0) } == [
                 "Bahrain GP in 80 days", "Grand Prix in 80 days",
             ])
+        // One that is not confirmed has no countdown anywhere.
+        var unconfirmed = try #require(upNext.session.session?.race)
+        unconfirmed.status = .notConfirmed
+        let session = try #require(unconfirmed.sessions.first)
+        let unsure = SessionOutlook(
+            now: .now, timeZone: .gmt,
+            content: .next(NextSession(race: unconfirmed, session: session, until: .distantFuture)))
+        #expect(unsure.secondLines.map { String(localized: $0) } == ["Then Bahrain GP"])
         let over = SessionOutlook(now: .now, timeZone: .gmt, content: .seasonOver(waitingFor: 2028))
         #expect(over.secondLines.isEmpty)
     }

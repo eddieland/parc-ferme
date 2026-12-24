@@ -60,6 +60,7 @@ struct BigRaceName: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             FlaggedText(Text(race.name), country: race.country).font(.headline)
+            Text(race.name).font(.headline)
             Text(race.name).font(.subheadline.weight(.semibold))
             Text(race.name).font(.footnote.weight(.semibold))
             Text(race.shortName).font(.headline)
