@@ -24,6 +24,7 @@ public protocol ReminderSystem: Sendable {
 public struct ReminderMoment: Sendable {
     let season: Season
     let bigRaces: [BigRace]
+    let hiddenBigRaces: [BigRace]
     let now: Date
     let isOpen: Bool
 
@@ -31,11 +32,15 @@ public struct ReminderMoment: Sendable {
     ///   - season: the season to plan for. Without one there is no moment either.
     ///   - bigRaces: the races of other series that may have a reminder. Without them, theirs would go.
     ///   - now: the time.
+    ///   - hiddenBigRaces: those that the person has turned off. Theirs go too, and without a word about it.
     ///   - isOpen: whether the person is looking at the app, so that it can show a change to an alarm itself.
-    public init?(season: Season?, bigRaces: [BigRace], now: Date, isOpen: Bool = false) {
+    public init?(
+        season: Season?, bigRaces: [BigRace], now: Date, hiddenBigRaces: [BigRace] = [], isOpen: Bool = false
+    ) {
         guard let season else { return nil }
         self.season = season
         self.bigRaces = bigRaces
+        self.hiddenBigRaces = hiddenBigRaces
         self.now = now
         self.isOpen = isOpen
     }
@@ -163,8 +168,9 @@ public struct ReminderSync: Sendable {
 
         func plan(_ record: ReminderRecord, _ access: ReminderAccess) -> ReminderPlan {
             ReminderPlan(
-                season: moment.season, bigRaces: moment.bigRaces, settings: settings, record: record, access: access,
-                isOpen: moment.isOpen, now: moment.now, timeZone: timeZone)
+                season: moment.season, bigRaces: moment.bigRaces,
+                settings: settings, record: record, access: access, isOpen: moment.isOpen, now: moment.now,
+                timeZone: timeZone, hiddenBigRaces: moment.hiddenBigRaces)
         }
     }
 

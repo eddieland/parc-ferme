@@ -67,13 +67,15 @@ public struct ReminderPlan: Equatable, Sendable {
     ///   - isOpen: whether the person sees the list in the app that shows changes.
     ///   - now: the moment to plan for.
     ///   - timeZone: where the person is. Their waking hours are on the clock there.
+    ///   - hiddenBigRaces: those that the app has and the person turned off, or whose series they do not follow.
     ///   - locale: how to write dates and times.
     public init(
         season: Season, bigRaces: [BigRace], settings: ReminderSettings, record: ReminderRecord,
-        access: ReminderAccess, isOpen: Bool, now: Date, timeZone: TimeZone, locale: Locale = .current
+        access: ReminderAccess, isOpen: Bool, now: Date, timeZone: TimeZone, hiddenBigRaces: [BigRace] = [],
+        locale: Locale = .current
     ) {
         var planner = ReminderPlanner(
-            season: season, bigRaces: bigRaces, settings: settings,
+            season: season, bigRaces: bigRaces, hiddenBigRaces: hiddenBigRaces, settings: settings,
             record: record.advanced(to: now, canNotify: access.canNotify), access: access, isOpen: isOpen, now: now,
             timeZone: timeZone, locale: locale)
         planner.run()
@@ -91,6 +93,7 @@ public struct ReminderPlan: Equatable, Sendable {
 struct ReminderPlanner {
     let season: Season
     let bigRaces: [BigRace]
+    let hiddenBigRaces: [BigRace]
     let settings: ReminderSettings
     let record: ReminderRecord
     let access: ReminderAccess
@@ -107,11 +110,12 @@ struct ReminderPlanner {
     var hours: WakingHours { settings.wakingHours }
 
     init(
-        season: Season, bigRaces: [BigRace], settings: ReminderSettings, record: ReminderRecord,
-        access: ReminderAccess, isOpen: Bool, now: Date, timeZone: TimeZone, locale: Locale
+        season: Season, bigRaces: [BigRace], hiddenBigRaces: [BigRace], settings: ReminderSettings,
+        record: ReminderRecord, access: ReminderAccess, isOpen: Bool, now: Date, timeZone: TimeZone, locale: Locale
     ) {
         self.season = season
         self.bigRaces = bigRaces
+        self.hiddenBigRaces = hiddenBigRaces
         self.settings = settings
         // Under the names that the races have now.
         self.record = record.renamed(for: season)

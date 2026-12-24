@@ -198,7 +198,8 @@ final class ReminderModel {
                 timeZone: timeZone, dismissed: dismissed, read: read, accepted: accepted
             ) {
                 try ReminderMoment(
-                    season: SeasonStore.shared.readableSeason(at: .now), bigRaces: BigRaceStore.shared.races, now: .now,
+                    season: SeasonStore.shared.readableSeason(at: .now), bigRaces: BigRaceStore.shared.races,
+                    now: .now, hiddenBigRaces: BigRaceStore.shared.hidden,
                     isOpen: await self.isReading)
             }
             guard let new else { return }

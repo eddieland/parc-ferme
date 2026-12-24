@@ -67,6 +67,7 @@ private struct NotificationSection: View {
 private struct BigRaceSection: View {
     @Environment(ReminderModel.self) private var reminders
     @State private var isOn = BigRaceStore.shared.isOn
+    @State private var followed = BigRaceStore.shared.followed
 
     var body: some View {
         Section {
@@ -83,11 +84,39 @@ private struct BigRaceSection: View {
         }
         .onChange(of: isOn) {
             BigRaceStore.shared.isOn = isOn
-            WidgetCenter.shared.reloadAllTimelines()
-            Task {
-                await WatchLink.shared.send()
-                await reminders.sync()
-            }
+            apply()
+        }
+        Section {
+            Toggle("World Endurance Championship", isOn: follows(.wec))
+                // Its races are among the great ones, and none of those shows then.
+                .disabled(!isOn)
+        } footer: {
+            Text(
+                """
+                Follow its whole season, and not only Le Mans. In the week of a Grand Prix, the widgets and the watch \
+                still show only the Grand Prix.
+                """)
+        }
+        .onChange(of: followed) {
+            BigRaceStore.shared.followed = followed
+            apply()
+        }
+    }
+
+    private func follows(_ series: BigRace.Series) -> Binding<Bool> {
+        Binding {
+            followed.contains(series)
+        } set: { follows in
+            if follows { followed.insert(series) } else { followed.remove(series) }
+        }
+    }
+
+    /// Brings the widgets, the watch and the reminders in line with what was chosen.
+    private func apply() {
+        WidgetCenter.shared.reloadAllTimelines()
+        Task {
+            await WatchLink.shared.send()
+            await reminders.sync()
         }
     }
 }

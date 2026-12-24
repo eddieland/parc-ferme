@@ -25,7 +25,7 @@ extension ReminderSync {
                 .catchUp(timeZone: .current) {
                     try ReminderMoment(
                         season: SeasonStore.shared.readableSeason(at: .now), bigRaces: BigRaceStore.shared.races,
-                        now: .now)
+                        now: .now, hiddenBigRaces: BigRaceStore.shared.hidden)
                 }
         } catch {
             // Then the app does it, when it runs again.

@@ -14,9 +14,19 @@ public struct BigRace: Hashable, Sendable {
         case until(Day)
     }
 
+    /// A championship that somebody can follow as a whole. It is saved and sent to the watch by this name.
+    public enum Series: String, Decodable, Sendable {
+        /// The World Endurance Championship.
+        case wec
+    }
+
     public let name: String
     /// For a place with room for a few letters.
     public let shortName: String
+    /// The championship that it counts for, if somebody can follow that.
+    public let series: Series?
+    /// Whether it shows only to those who follow its series.
+    public let isForFollowersOnly: Bool
     public let locality: String
     public let country: String
     /// The venue's.
@@ -62,7 +72,8 @@ extension BigRace: Identifiable {
 
 extension BigRace: Decodable {
     private enum CodingKeys: CodingKey {
-        case name, shortName, locality, country, timeZoneID, weekday, date, time, hours, aboutHours, lastDay, sources,
+        case name, shortName, series, followersOnly, locality, country, timeZoneID, weekday, date, time, hours,
+            aboutHours, lastDay, sources,
             read
     }
 
@@ -73,6 +84,9 @@ extension BigRace: Decodable {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         name = try values.text(.name)
         shortName = try values.text(.shortName)
+        series = try values.decodeIfPresent(Series.self, forKey: .series)
+        isForFollowersOnly = try values.decodeIfPresent(Bool.self, forKey: .followersOnly) ?? false
+        try values.check(!isForFollowersOnly || series != nil, .followersOnly, "Nobody can follow it without a series")
         locality = try values.text(.locality)
         country = try values.text(.country)
         let zone = try values.found(TimeZone(identifier: try values.text(.timeZoneID)), .timeZoneID, "Not a time zone")
@@ -145,7 +159,8 @@ extension BigRace {
         let races: [BigRace]
     }
 
-    /// The list in the app, in date order. Once its last race is over, nothing more is shown.
+    /// The list in the app, in date order, also with what only followers see: `BigRaceStore` has what may show. Once
+    /// its last race is over, nothing more is shown.
     public static let bundled: [Self] = {
         guard let url = Bundle.module.url(forResource: "big-races", withExtension: "json") else {
             fatalError("The list of big races is missing")

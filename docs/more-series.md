@@ -1,7 +1,8 @@
 # Following a series besides Formula 1
 
-**A proposal that waits for the owner. Nothing here is decided or built.** Written 2026-12-24, and every source was
-opened that day unless it says otherwise. How the terms are read here is a layman's reading, not legal advice.
+**The owner accepted option B on 2026-12-24.** [PLAN.md](../PLAN.md) has what was decided and what is built; the rest of
+this page is the proposal as it was accepted. Written 2026-12-24, and every source was opened that day unless it says
+otherwise. How the terms are read here is a layman's reading, not legal advice.
 
 ## In short
 
@@ -177,6 +178,10 @@ Steps 2 and 3 build on the poster, and step 2 is easier after its part for the b
 on `main` yet, are not touched. They are planned with a `SessionReference` as the key, which a big race has too.
 
 ## Questions for the owner
+
+**The answers, 2026-12-24:** yes to a series without sessions, standings and results. It does not wait for the end of
+the pause: it is to be ready before Qatar on 27 March 2027. The widgets show only the Grand Prix in its week. Asking the
+organiser stays a must before the App Store, and is open.
 
 1. **Is a series without standings and results worth following in this app?** If not, stay with today's big races.
 2. **Before the pause or after it?** `PLAN.md` has nothing new until 11 April 2027, and Qatar is on 27 March. Without a
