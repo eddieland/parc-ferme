@@ -21,6 +21,8 @@ let package = Package(
     ],
     targets: [
         .target(name: "ParcFermeKit", resources: [.process("Resources")], swiftSettings: strict),
-        .testTarget(name: "ParcFermeKitTests", dependencies: ["ParcFermeKit"], swiftSettings: strict),
+        .testTarget(
+            name: "ParcFermeKitTests", dependencies: ["ParcFermeKit"], exclude: ["Recorded/README.md"],
+            resources: [.process("Recorded")], swiftSettings: strict),
     ]
 )

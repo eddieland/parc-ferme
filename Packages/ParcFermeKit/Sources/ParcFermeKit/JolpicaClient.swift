@@ -1,6 +1,6 @@
 import Foundation
 
-/// Reads a season's races from the Jolpica API (https://github.com/jolpica/jolpica-f1).
+/// Reads a season's races and standings from the Jolpica API (https://github.com/jolpica/jolpica-f1).
 ///
 /// It sends a request each time it is asked. `SeasonUpdater` decides when that is allowed.
 public struct JolpicaClient: Sendable {
@@ -38,13 +38,7 @@ public struct JolpicaClient: Sendable {
     /// The list leaves out cancelled races without saying so.
     func races(year: Int, now: Date) async throws -> [Race] {
         let data = try await get("ergast/f1/\(year)/races/", ["limit": "100"], now: now)
-        let decoder = JSONDecoder()
-        // "MRData", "RaceTable" and others start with a capital letter.
-        decoder.keyDecodingStrategy = .custom { path in
-            guard let key = path.last else { preconditionFailure("The decoder asked for a key without a name") }
-            return AnswerKey(lowercasingFirstLetterOf: key)
-        }
-        guard let content = (try? decoder.decode(RacesAnswer.self, from: data))?.mRData,
+        guard let content = (try? Self.decoder.decode(RacesAnswer.self, from: data))?.mRData,
             content.raceTable.season == String(year), content.offset == "0",
             content.total == String(content.raceTable.races.count)
         else { throw Failure.unexpectedAnswer }
@@ -64,12 +58,22 @@ public struct JolpicaClient: Sendable {
         }
     }
 
+    /// For the part of the API that has names such as "MRData" and "RaceTable", which start with a capital letter.
+    static var decoder: JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .custom { path in
+            guard let key = path.last else { preconditionFailure("The decoder asked for a key without a name") }
+            return AnswerKey(lowercasingFirstLetterOf: key)
+        }
+        return decoder
+    }
+
     private static let server: URL = {
         guard let url = URL(string: "https://api.jolpi.ca") else { preconditionFailure("The API's address is wrong") }
         return url
     }()
 
-    private func get(_ path: String, _ query: [String: String], now: Date) async throws -> Data {
+    func get(_ path: String, _ query: [String: String], now: Date) async throws -> Data {
         let url = Self.server.appending(path: path)
             .appending(queryItems: query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) })
         var request = URLRequest(url: url)

@@ -4,7 +4,7 @@ import Testing
 @testable import ParcFermeKit
 
 /// A device with a folder, a clock and a server, all invented.
-private final class Device: @unchecked Sendable {
+final class Device: @unchecked Sendable {
     let folder = TemporaryFolder()
     let server = FakeServer { _ in throw URLError(.notConnectedToInternet) }
     let store: SeasonStore

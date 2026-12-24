@@ -18,7 +18,7 @@ public struct PublishedCalendar: Decodable, Sendable {
     }()
 }
 
-/// The season on this device: what the API said last, or else the calendar in the app.
+/// The season on this device: what the API said last, or else the calendar in the app. And the standings.
 ///
 /// It only reads files, so a widget can use it at any time. `SeasonUpdater` does the fetching.
 public struct SeasonStore: Sendable {
@@ -87,7 +87,31 @@ public struct SeasonStore: Sendable {
 
     /// Saves the answer to the attempt that started at this time. Returns whether it did.
     func save(_ record: SeasonRecord, from start: Date) -> Bool {
-        whileLatest(start) { try write(record, "season-\(record.year)") }
+        whileLatest(start, for: .calendar) { try write(record, "season-\(record.year)") }
+    }
+
+    /// Nil as for `record(year:)`.
+    func standings(year: Int) -> StandingsRecord? {
+        guard let record: StandingsRecord = read("standings-\(year)"),
+            record.version == StandingsRecord.currentVersion, record.standings.year == year
+        else { return nil }
+        return record
+    }
+
+    func save(_ record: StandingsRecord, from start: Date) -> Bool {
+        whileLatest(start, for: .standings) { try write(record, "standings-\(record.standings.year)") }
+    }
+
+    /// What is asked for by itself, each with its own note of the last attempt.
+    public enum Subject: Sendable {
+        case calendar, standings
+
+        fileprivate var note: String {
+            switch self {
+            case .calendar: "last-attempt"
+            case .standings: "last-standings-attempt"
+            }
+        }
     }
 
     /// When the API was last asked, and how long to leave it alone after that.
@@ -102,31 +126,49 @@ public struct SeasonStore: Sendable {
         }
     }
 
-    var lastAttempt: Attempt? { read("last-attempt") }
+    var lastAttempt: Attempt? { lastAttempt(for: .calendar) }
+
+    func lastAttempt(for subject: Subject) -> Attempt? { read(subject.note) }
+
+    /// The last time the server said how long to wait. That holds for every subject.
+    var lastRefusal: Attempt? { read("last-refusal") }
+
+    func noteRefusal(_ refusal: Attempt) {
+        _ = withLock {
+            // One that wakes up late does not shorten a newer one.
+            if let known = lastRefusal, known.date + known.wait > refusal.date + refusal.wait,
+                !known.allowsAnother(at: refusal.date)
+            {
+                return false
+            }
+            return (try? write(refusal, "last-refusal")) != nil
+        }
+    }
 
     /// Notes this attempt if enough time has passed since the last one. Returns whether the API may be asked now.
     ///
     /// The app and the widget extension both ask, so the check and the note happen under a file lock. The lock is held
     /// only for that and never during a request: iOS ends an app that is suspended with a lock in the App Group.
-    func startAttempt(_ attempt: Attempt) -> Bool {
+    func startAttempt(_ attempt: Attempt, for subject: Subject = .calendar) -> Bool {
         withLock {
-            guard lastAttempt?.allowsAnother(at: attempt.date) ?? true else { return false }
+            let notes = [lastAttempt(for: subject), lastRefusal].compactMap(\.self)
+            guard notes.allSatisfy({ $0.allowsAnother(at: attempt.date) }) else { return false }
             // If it cannot be noted, nothing would limit the requests, so there are none.
-            return (try? write(attempt, "last-attempt")) != nil
+            return (try? write(attempt, subject.note)) != nil
         }
     }
 
     /// Notes how long to wait after an attempt that has ended.
-    func finishAttempt(_ attempt: Attempt) {
-        _ = whileLatest(attempt.date) { try write(attempt, "last-attempt") }
+    func finishAttempt(_ attempt: Attempt, for subject: Subject = .calendar) {
+        _ = whileLatest(attempt.date, for: subject) { try write(attempt, subject.note) }
     }
 
     /// Does this only if no other attempt has started since. Returns whether it was done.
     ///
     /// An app can be suspended during its request and wake up hours later. By then the widget may have asked again, and
     /// what it saved must stay: its answer is newer, and so is the wait that the server asked for.
-    private func whileLatest(_ start: Date, _ work: () throws -> Void) -> Bool {
-        withLock { lastAttempt?.date == start && (try? work()) != nil }
+    private func whileLatest(_ start: Date, for subject: Subject, _ work: () throws -> Void) -> Bool {
+        withLock { lastAttempt(for: subject)?.date == start && (try? work()) != nil }
     }
 
     private func withLock(_ work: () -> Bool) -> Bool {

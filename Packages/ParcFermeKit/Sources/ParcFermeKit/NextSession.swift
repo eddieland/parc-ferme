@@ -33,7 +33,7 @@ extension Season {
 
 extension Race {
     /// Where a day ends last.
-    private static let lastTimeZone: TimeZone = {
+    static let lastTimeZone: TimeZone = {
         guard let zone = TimeZone(secondsFromGMT: -12 * 3600) else { preconditionFailure("UTC-12 is a time zone") }
         return zone
     }()

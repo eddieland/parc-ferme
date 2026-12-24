@@ -124,6 +124,26 @@ extension Theme {
     ]
 }
 
+extension Team {
+    /// Close to the paint of its cars, for a small mark only. Nil for a team that is not known here.
+    var color: Color? { Self.colors[id] }
+
+    /// By the API's IDs.
+    static let colors: [String: Color] = [
+        "alpine": Color(hex: 0xff87bc),
+        "aston_martin": Color(hex: 0x00755f),
+        "audi": Color(hex: 0xb8bcc0),
+        "cadillac": Color(hex: 0x2b2d30),
+        "ferrari": Color(hex: 0xdc0418),
+        "haas": Color(hex: 0xf2f2f2),
+        "mclaren": Color(hex: 0xff8000),
+        "mercedes": Color(hex: 0x00d2be),
+        "rb": Color(hex: 0x6c98ff),
+        "red_bull": Color(hex: 0x23408e),
+        "williams": Color(hex: 0x1868db),
+    ]
+}
+
 extension Color {
     fileprivate init(hex: UInt32) {
         func part(_ shift: UInt32) -> Double { Double(hex >> shift & 0xff) / 255 }

@@ -19,7 +19,7 @@ plan's, not GitHub's.
 | 3 | The next-session widget | Done |
 | 4, part 1 | The whole weekend in the large next-session widget, and the season calendar widget | Done |
 | 4, part 2 | The app: a race with all its sessions, the night before, and races that are over | Next |
-| 5 | The standings widget | |
+| 5 | The standings widget, and a standings screen in the app | Done |
 | 6, part 1 | Local notifications before sessions, and the settings screen | Done |
 | 6, part 2 | Alarms for sessions outside waking hours | Done |
 | 7 | Apple Watch: complications and a small app | |
@@ -34,8 +34,6 @@ plan's, not GitHub's.
 **4, part 2. The app.** A tap on a race opens all its sessions, in local time and the track's own time. A session before
 dawn also says which night it is, with `nightText`. Races that are over step back, and the list opens at now.
 `SessionOutlook.schedule(of:)` already says where each session of any race stands.
-
-**5. Standings widget.** Drivers and constructors.
 
 **7. Apple Watch.** Asked for by the owner, after everything else. Complications for the next session and its
 countdown: circular, rectangular, inline and corner. A small watch app with the next session, the weekend and the
@@ -81,6 +79,11 @@ As of 2026-12-23:
   an alpha version and can change. For 2026 it lists only Saudi Arabia.
 - **A race can move and stay the same race.** In 2026 Bahrain went to Sepang in October, and `races/` calls it "Bahrain
   Grand Prix in Malaysia", with the circuit `sepang`.
+- **Shape of `2026/driverstandings/?limit=100` and `2026/constructorstandings/`:** 25 drivers and 11 teams, as after
+  the last round. Before a season's first result `total` is "0", `round` is null and the list is empty. Equal points
+  still get different positions. A driver's `Constructors` are all teams of the season, in the order of the first race
+  for each, so the last one is not always the current team: Lawson drove for RB, Red Bull and RB again, and the list
+  says RB, Red Bull. Not known: what `round` says between a Sprint and its race.
 - **`date` and `time` are in UTC**, so the Las Vegas race has Sunday's date. What `date` means when `time` is missing is
   not documented.
 
@@ -193,6 +196,37 @@ From PR 3, 2026-12-23. Defaults, unless marked as asked for by the owner.
 - **How to add the widget** is one line above the list, shown only while no widget is installed.
 - **Asked for: an Apple Watch app at the end.** The Lock Screen views use only what watchOS also has, the shared package
   builds for watchOS, and CI checks that with `make build-watch`. It takes about 10 seconds.
+
+From PR 5, 2026-12-24. Defaults, unless marked as asked for by the owner.
+
+- **Asked for:** one widget for both tables, with a favourite whose row always shows, the last season's final standings
+  until the new season has a result, clearly labelled, and a simple screen in the app.
+- **When it asks:** an hour after the usual end of a race or a Sprint, then every 3 hours on the first day and every 12
+  until the result is there, for 4 days. Two days after the session it looks once more, for a correction, and after the
+  race of a Sprint weekend also after 12 hours. Without any result of the season it goes on every 12 hours. At no other
+  time, so not at all in the winter. Both subjects share the file lock and a `Retry-After`; each has its own note of the
+  last attempt.
+- **The two tables are saved together,** and only if they are from the same round.
+- **"2026 final" or "2027, round 5"** is on every widget and on the screen. A season is final once its last race's
+  result is in, or the API was asked 4 days after the race and still did not have it. The new season takes over with its
+  first result, which in 2027 is a Sprint.
+- **A favourite further down takes the last row,** below a line. One without a result this season gets a row with
+  dashes, so the choice is never silently dropped.
+- **"None" is a choice of its own,** because iOS has no way to clear one.
+- **All teams of a driver are shown,** because the API does not say which is the current one.
+- **Team colours are a small bar** with an outline in the colour of the text, so it shows on every theme. Clear and
+  tinted Home Screens and the Lock Screen have one colour for everything, and there it is left out.
+- **No pattern under the table,** because text covers the whole widget: only the theme's field.
+- **Made for reading at a glance:** the rows are at body size and share the height, and nothing is under 13 pt at the
+  default text size. At that size 4 or 5 rows fit in small and medium, and 11 to 14 in large. Without room for all, the
+  team goes first, then the gap, then the colour, and never the name or the points.
+- **Teams have short codes too,** in the small widget only, because a name does not fit there. They are in this app: the
+  API has none. An unknown team gets its name.
+- **One Lock Screen shape,** the wide one: the leader, and the second or the favourite. The others have no room for a
+  table that can be read.
+- **On iOS 26 this widget ignores its settings.** Built with Xcode 27.3 and run on iOS 26.5, a setting that is an
+  `AppEnum` or an `AppEntity` always arrives as its default, though iOS saves and shows the choice. A `Bool` arrives. On
+  iOS 27.2 all of them do. iOS 26 no longer matters (asked for), so there is no workaround.
 
 From PR 2, 2026-12-23. Defaults, unless marked as asked for by the owner.
 
@@ -348,6 +382,13 @@ What AlarmKit does, from Apple's documentation unless marked as tried:
   ([design/README.md](design/README.md)).
 - **What only a phone can show.** The owner has run the app on an iPhone. Still to be seen there: StandBy, travel to
   another time zone, how promptly iOS reloads the widgets, and whether they stay within its limits on memory and time.
+- **The minimum is still iOS 26,** which no longer matters (asked for, 2026-12-24). Raising it to iOS 27 is a step of
+  its own, because CI runs the tests on iOS 26.5.
+
+## Notes for PR 7
+
+- **`StandingsRectangular` uses only what watchOS has.** The model, the client, the schedule and the store build for it
+  too.
 
 ## Notes for a new widget
 

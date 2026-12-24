@@ -1,0 +1,152 @@
+{
+  "MRData": {
+    "xmlns": "",
+    "series": "f1",
+    "url": "https://api.jolpi.ca/ergast/f1/2026/driverstandings/",
+    "limit": "100",
+    "offset": "0",
+    "total": "7",
+    "StandingsTable": {
+      "season": "2026",
+      "round": "23",
+      "StandingsLists": [
+        {
+          "season": "2026",
+          "round": "23",
+          "DriverStandings": [
+            {
+              "position": "1",
+              "positionText": "1",
+              "points": "442",
+              "wins": "10",
+              "Driver": {
+                "driverId": "antonelli",
+                "code": "ANT",
+                "givenName": "Andrea Kimi",
+                "familyName": "Antonelli"
+              },
+              "Constructors": [
+                {
+                  "constructorId": "mercedes",
+                  "name": "Mercedes"
+                }
+              ]
+            },
+            {
+              "position": "2",
+              "positionText": "2",
+              "points": "341",
+              "wins": "5",
+              "Driver": {
+                "driverId": "max_verstappen",
+                "code": "VER",
+                "givenName": "Max",
+                "familyName": "Verstappen"
+              },
+              "Constructors": [
+                {
+                  "constructorId": "red_bull",
+                  "name": "Red Bull"
+                }
+              ]
+            },
+            {
+              "position": "9",
+              "positionText": "9",
+              "points": "91",
+              "wins": "0",
+              "Driver": {
+                "driverId": "lawson",
+                "code": "LAW",
+                "givenName": "Liam",
+                "familyName": "Lawson"
+              },
+              "Constructors": [
+                {
+                  "constructorId": "rb",
+                  "name": "RB F1 Team"
+                },
+                {
+                  "constructorId": "red_bull",
+                  "name": "Red Bull"
+                }
+              ]
+            },
+            {
+              "position": "17",
+              "positionText": "17",
+              "points": "7",
+              "wins": "0",
+              "Driver": {
+                "driverId": "ocon",
+                "code": "OCO",
+                "givenName": "Esteban",
+                "familyName": "Ocon"
+              },
+              "Constructors": [
+                {
+                  "constructorId": "haas",
+                  "name": "Haas F1 Team"
+                }
+              ]
+            },
+            {
+              "position": "18",
+              "positionText": "18",
+              "points": "7",
+              "wins": "0",
+              "Driver": {
+                "driverId": "alonso",
+                "code": "ALO",
+                "givenName": "Fernando",
+                "familyName": "Alonso"
+              },
+              "Constructors": [
+                {
+                  "constructorId": "aston_martin",
+                  "name": "Aston Martin"
+                }
+              ]
+            },
+            {
+              "position": "24",
+              "positionText": "24",
+              "points": "0",
+              "wins": "0",
+              "Driver": {
+                "driverId": "perez",
+                "code": "PER",
+                "givenName": "Sergio",
+                "familyName": "Pérez"
+              },
+              "Constructors": [
+                {
+                  "constructorId": "cadillac",
+                  "name": "Cadillac F1 Team"
+                }
+              ]
+            },
+            {
+              "position": "25",
+              "positionText": "25",
+              "points": "0",
+              "wins": "0",
+              "Driver": {
+                "driverId": "rafael_camara",
+                "code": "CAM",
+                "givenName": "Rafael",
+                "familyName": "Camara"
+              },
+              "Constructors": [
+                {
+                  "constructorId": "haas",
+                  "name": "Haas F1 Team"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

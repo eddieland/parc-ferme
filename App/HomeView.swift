@@ -9,13 +9,15 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
     @State private var season = SeasonStore.shared.season(at: .now)
+    @State private var standings = Self.readStandings()
+    @State private var championship = Championship.drivers
     @State private var path: [Screen] = []
     @State private var openedRace: Race.ID?
     @State private var hasWidget = true
 
     /// What the path can hold. A tap on a widget empties it, so every link of this screen belongs here.
     enum Screen: Hashable {
-        case settings, theme
+        case settings, theme, standings
         case alarm(SessionReference)
     }
 
@@ -23,7 +25,9 @@ struct HomeView: View {
         NavigationStack(path: $path) {
             Group {
                 if let season {
-                    SeasonList(season: season, now: .now, showsWidgetHint: !hasWidget, openedRace: $openedRace)
+                    SeasonList(
+                        season: season, now: .now, showsWidgetHint: !hasWidget,
+                        standings: standings[championship]?.label, openedRace: $openedRace)
                 } else {
                     ContentUnavailableView("No calendar yet", systemImage: "calendar")
                 }
@@ -46,25 +50,43 @@ struct HomeView: View {
                 case .settings: SettingsView()
                 case .theme: ThemeView()
                 case .alarm(let session): AlarmView(session: session)
+                case .standings: StandingsView(championship: $championship, outlooks: standings)
                 }
             }
         }
         .tint(themes.theme.tint(for: colorScheme))
         .onOpenURL { link in
-            path = []
-            openedRace = Race.id(in: link)
+            if let championship = Championship(link: link) {
+                self.championship = championship
+                path = [.standings]
+            } else {
+                path = []
+                openedRace = Race.id(in: link)
+            }
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             season = SeasonStore.shared.season(at: .now)
+            standings = Self.readStandings()
             hasWidget = (try? await WidgetCenter.shared.currentConfigurations().isEmpty) != true
             await reminders.sync()
-            guard await SeasonUpdater.live?.refresh() == true else { return }
-            season = SeasonStore.shared.season(at: .now)
-            WidgetCenter.shared.reloadAllTimelines()
-            await reminders.sync()
+            if await SeasonUpdater.live?.refresh() == true {
+                season = SeasonStore.shared.season(at: .now)
+                WidgetCenter.shared.reloadAllTimelines()
+                await reminders.sync()
+            }
+            // After the calendar, which says whether there is a new result.
+            if await SeasonUpdater.live?.refresh(.standings) == true {
+                standings = Self.readStandings()
+                WidgetCenter.shared.reloadAllTimelines()
+            }
         }
         .keepsReminders(reminders)
+    }
+
+    private static func readStandings() -> [Championship: StandingsOutlook] {
+        Dictionary(
+            uniqueKeysWithValues: Championship.allCases.map { ($0, SeasonStore.shared.standings($0, at: .now)) })
     }
 }
 
@@ -81,6 +103,7 @@ private struct SeasonList: View {
     let season: Season
     let now: Date
     let showsWidgetHint: Bool
+    let standings: StandingsOutlook.Label?
     /// The race that a tap on a widget asked for. Cleared once it has been shown.
     @Binding var openedRace: Race.ID?
 
@@ -102,6 +125,13 @@ private struct SeasonList: View {
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             AlarmSection()
+            Section {
+                NavigationLink(value: HomeView.Screen.standings) {
+                    LabeledContent("Standings") {
+                        if let standings { Text(standings.text) }
+                    }
+                }
+            }
             Section {
                 ForEach(season.races) { race in
                     RaceRow(race: race, isOver: race.isOver(at: now))
@@ -169,7 +199,7 @@ private struct RaceRow: View {
 }
 
 /// Where the calendar comes from. The API's license asks for the credit.
-private struct SourceText: View {
+struct SourceText: View {
     let source: Season.Source
 
     var body: some View {
