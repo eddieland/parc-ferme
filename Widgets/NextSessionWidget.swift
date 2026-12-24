@@ -4,9 +4,8 @@ import WidgetKit
 
 struct NextSessionWidget: Widget {
     var body: some WidgetConfiguration {
-        // Widgets already on a Home Screen are matched by `kind`, so it must never change.
         StaticConfiguration(
-            kind: "NextSession", provider: OutlookProvider(outlooks: SeasonStore.shared.outlooks)
+            kind: SessionOutlook.widgetKind, provider: OutlookProvider(outlooks: SeasonStore.shared.outlooks)
         ) { entry in
             NextSessionView(entry: entry)
         }

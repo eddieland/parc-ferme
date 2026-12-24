@@ -6,7 +6,7 @@ import WidgetKit
 
 struct DriversWatchWidget: Widget {
     var body: some WidgetConfiguration {
-        // As in `NextSessionWatchWidget`, the kind must never change.
+        // Complications already on a face are matched by `kind`, so it must never change.
         StaticConfiguration(
             kind: "DriverStandings", provider: StandingsWatchProvider(championship: .drivers)
         ) { entry in
@@ -58,7 +58,7 @@ struct StandingsWatchProvider: TimelineProvider {
     /// One entry: the standings change only with new data. The calendar comes first, because it says when that is.
     func getTimeline(in _: Context, completion: @escaping @Sendable (Timeline<StandingsWatchEntry>) -> Void) {
         Task {
-            await SeasonUpdater.widgets.refresh()
+            await SeasonUpdater.refreshCalendar()
             await SeasonUpdater.widgets.refresh(.standings)
             completion(
                 Timeline(entries: [entry], policy: .after(SeasonStore.shared.nextStandingsFetch(after: .now))))

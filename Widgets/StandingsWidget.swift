@@ -35,7 +35,7 @@ struct StandingsProvider: AppIntentTimelineProvider {
 
     /// One entry: the standings change only with new data. The calendar comes first, because it says when that is.
     func timeline(for intent: StandingsIntent, in _: Context) async -> Timeline<StandingsEntry> {
-        await SeasonUpdater.widgets.refresh()
+        await SeasonUpdater.refreshCalendar()
         await SeasonUpdater.widgets.refresh(.standings)
         return Timeline(
             entries: [entry(intent)], policy: .after(SeasonStore.shared.nextStandingsFetch(after: .now)))

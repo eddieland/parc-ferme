@@ -45,6 +45,7 @@ struct WatchHome: View {
             if await SeasonUpdater.live.refresh() {
                 read()
                 WidgetCenter.shared.reloadAllTimelines()
+                WidgetCenter.shared.invalidateRelevance(ofKind: SessionOutlook.widgetKind)
             }
             // After the calendar, which says whether there is a new result.
             if await SeasonUpdater.live.refresh(.standings) {

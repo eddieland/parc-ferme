@@ -4,6 +4,10 @@ import Foundation
 ///
 /// It is right until `nextChange`. Until then only the countdown moves, and the system moves that by itself.
 public struct SessionOutlook: Equatable, Sendable {
+    /// The next-session widget's, on the iPhone and on the watch. Never change it: widgets already in place are matched
+    /// by it.
+    public static let widgetKind = "NextSession"
+
     public enum Content: Equatable, Sendable {
         case next(NextSession)
         /// Between a session's start and its usual end. The data does not say when a session really ends.
@@ -113,7 +117,29 @@ extension SeasonStore {
     }
 }
 
+extension SeasonStore {
+    /// When the next-session widget matters: from an hour before each coming session until its usual end, the soonest
+    /// first. For the watch's Smart Stack.
+    ///
+    /// Only sessions with a published time in a race that is certain. The default covers about four weekends.
+    public func sessionWindows(from now: Date, limit: Int = 20) -> [DateInterval] {
+        Array(seasons(around: now).sessionWindows.filter { $0.end > now }.prefix(limit))
+    }
+}
+
 extension KnownSeasons {
+    var sessionWindows: [DateInterval] {
+        seasons.flatMap(\.races).flatMap { race in
+            race.sessions.compactMap { session in
+                guard let start = session.time.start, let end = race.sessionUnderWay(at: start)?.until else {
+                    return nil
+                }
+                return DateInterval(start: start - 3600, end: end)
+            }
+        }
+        .sorted()
+    }
+
     func outlook(at now: Date, in timeZone: TimeZone) -> SessionOutlook {
         let year = Day(now, in: .gmt).year
         let content: SessionOutlook.Content =

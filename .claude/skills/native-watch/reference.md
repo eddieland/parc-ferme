@@ -104,22 +104,10 @@ whatever the budget. So nothing may depend on a reload that comes on time, and t
 `isComplicationEnabled` is false if the widget is only in the Smart Stack. Then use `updateApplicationContext`, or
 `transferUserInfo` if every message must arrive. Neither is as fast as the complication's.
 
-## Code to start from
+## Code to look at
 
-When the widget matters, in a `TimelineProvider`. The soonest goes first, because the system may use only some of them.
-`RelevantContext` is from RelevanceKit, so the file probably needs that import:
-
-```swift
-import RelevanceKit
-
-func relevance() async -> WidgetRelevance<Void> {
-    WidgetRelevance(
-        intervals.map { WidgetRelevanceAttribute(context: .date(interval: $0, kind: .scheduled)) })
-}
-```
-
-`intervals` stands for the sessions ahead, each from an hour before it until its usual end. This follows Apple's
-documentation and has not been compiled here. Correct it if the SDK disagrees.
+When the widget matters: `relevance()` in `Widgets/OutlookProvider.swift`. It needs `import RelevanceKit`. The soonest
+goes first, because the system may use only some of them.
 
 ## Reading Apple again
 
