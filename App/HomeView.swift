@@ -223,6 +223,8 @@ private struct RaceRow: View {
                 Text(race.name)
                     .font(.headline)
                     .strikethrough(race.status == .cancelled)
+                    // In a list, the inner stack would cut a long name at the largest text size.
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if race.isSprintWeekend {
                     Text("Sprint")
