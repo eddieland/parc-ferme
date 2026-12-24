@@ -25,6 +25,7 @@ final class ThemeModel {
         self.theme = theme
         store.theme = theme
         WidgetCenter.shared.reloadAllTimelines()
+        Task { await WatchLink.shared.send() }
         updateIcon()
     }
 

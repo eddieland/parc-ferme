@@ -15,6 +15,10 @@ It is at an early stage. Today it has:
 - **The standings widget,** in small, medium, large and the wide Lock Screen shape: drivers or constructors, with a
   favourite that always shows. Its own settings need iOS 27.
 - **The season as a plain list,** and both championships, also offline.
+- **Apple Watch complications:** the next session and its countdown as circular, corner, rectangular and inline, and
+  both standings as rectangular.
+- **A small Apple Watch app:** the next session with the car, its weekend and both championships. The watch fetches its
+  own data, so it does not need the iPhone nearby.
 - **Notifications before sessions,** for the kinds of session you choose.
 - **Twelve colour themes** for the widgets and the icon.
 
@@ -22,8 +26,9 @@ It is at an early stage. Today it has:
 
 ## Build it
 
-You need a Mac with Xcode 26.6 or later, an iOS 26 or later simulator, and
-[uv](https://docs.astral.sh/uv/) (`brew install uv`), which runs some of the lint. The other tools install themselves.
+You need a Mac with Xcode 26.6 or later, its iOS and watchOS platforms (Xcode → Settings → Components), an iOS 26 or
+later simulator, and [uv](https://docs.astral.sh/uv/) (`brew install uv`), which runs some of the lint. The other tools
+install themselves.
 
 ```sh
 make project
@@ -59,8 +64,27 @@ make lint
 4. Run `make project`, open the project, choose your iPhone at the top of the window, and press Run. Xcode registers the
    app, the widget and their App Group with your team.
 
+   The watch app is inside the iPhone app, so this builds it too. No watch is needed.
+
 Then touch and hold the Home Screen, and tap Edit → Add Widget. The app stays on the phone without the Mac until its
 signing expires, after a year with a paid account. Run it again to renew it.
+
+### On your Apple Watch
+
+Do this once, with the watch paired to that iPhone, unlocked and near it.
+
+1. Run the app on the iPhone first, as above, and leave the iPhone connected.
+2. In Xcode, choose the `ParcFermeWatch` scheme and then your watch at the top of the window. Xcode registers the watch,
+   the watch app and its complications with your team.
+3. If Xcode asks for it, turn on Settings → Privacy & Security → Developer Mode on the watch, which restarts it.
+4. Press Run. The first time can take some minutes.
+5. Open the app once on the iPhone, which sends your theme and favourites.
+6. Touch and hold the watch face, tap Edit, swipe to the complications, and choose this app for a slot.
+
+From then on, running the iPhone app brings the watch app along. If it does not, tap Install beside it in the Watch app
+on the iPhone.
+
+The favourites are those of the standings widgets on the iPhone, and the theme is the iPhone app's.
 
 ## Data
 

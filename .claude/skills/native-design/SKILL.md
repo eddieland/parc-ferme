@@ -3,7 +3,7 @@ name: native-design
 description: >-
   How a widget or an app screen in this repository must look and read, from Apple's published guidelines, with a
   checklist to go through in the simulator. Use it before you add, change or review a widget, a SwiftUI screen, a theme
-  or anything with Liquid Glass.
+  or anything with Liquid Glass. The watch has its own: native-watch.
 ---
 
 # Native design

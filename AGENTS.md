@@ -1,11 +1,11 @@
 # AGENTS.md
 
-An iPhone app (SwiftUI, WidgetKit, iOS 26+) for the Formula 1 season. Read [PLAN.md](PLAN.md) first: it has the scope,
-the decisions, and what your pull request should contain.
+An iPhone app with an Apple Watch app (SwiftUI, WidgetKit, iOS and watchOS 26+) for the Formula 1 season. Read
+[PLAN.md](PLAN.md) first: it has the scope, the decisions, and what your pull request should contain.
 
-Build for iOS 27 and spend no time on supporting iOS 26: no workarounds, fallbacks, designs or extra checks for it. The
-minimum version and CI stay as they are for now, and an iOS 26.5 simulator is fine where the 27 one is broken. If CI
-fails only because of 26, take the simplest way out and say so.
+Build for iOS 27 and watchOS 27, and spend no time on supporting 26: no workarounds, fallbacks, designs or extra checks
+for it. The minimum version and CI stay as they are for now, and an iOS 26.5 simulator is fine where the 27 one is
+broken. If CI fails only because of 26, take the simplest way out and say so.
 
 ## Commands
 
@@ -14,8 +14,7 @@ make tools      # installs the pinned XcodeGen and SwiftLint into .tools/; the o
 make project    # writes ParcFerme.xcodeproj; again after adding or removing a file, or editing project.yml
 make test-kit   # the shared package's tests, on the Mac: seconds
 make test       # every test, in a simulator; SIMULATOR='iPhone 17,OS=26.5' picks one
-make build      # Release build for a device, unsigned
-make build-watch   # the shared package for watchOS: seconds
+make build      # Release build for a device, unsigned, with the watch app inside
 make lint       # what CI checks, in about 2 seconds
 make format     # fixes the layout and the simple lint findings; build again after it
 make -j2 build test   # both at once; two separate `make` commands would clash over the project file
@@ -23,10 +22,10 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
 
 ## Where things go
 
-- `Config/App.xcconfig`: the display name and the bundle ID. The widget's ID and the App Group derive from it.
+- `Config/App.xcconfig`: the display name and the bundle ID. The other IDs and the App Group derive from it.
 - `project.yml`: targets and build settings. The `.xcodeproj` is generated: never edit or commit it.
 - `Packages/ParcFermeKit`: code shared by the app and the widgets, with its tests. It must also build for macOS, so that
-  `make test-kit` works, and for watchOS, for the watch app at the end of the plan.
+  `make test-kit` works, and for watchOS.
 - `design`: original artwork at full quality, not built into the app. `design/CATALOGUE.md` shows what there is. To skip
   downloading it, clone with `--filter=blob:none --sparse`, then run
   `git sparse-checkout set --no-cone '/*' '!/design/'`.
@@ -34,7 +33,8 @@ make -j2 build test   # both at once; two separate `make` commands would clash o
   `design/recolor.py`, never by hand. `CarImage.swift` repaints the cars for the other themes.
 - Notifications and alarms: `Reminders` in the package decides what is pending, and `App/Reminders` passes it to iOS.
   Change the rules only in `ReminderPlan`.
-- `App`, `Widgets`: the two targets. `AppTests`: checks of the built bundles only.
+- `App`, `Widgets`: the iPhone's targets. `Watch`, `WatchWidgets`: the watch app and its complications, which the iPhone
+  app carries. `AppTests`: checks of the built bundles only.
 - `.claude/skills/native-design`: what a widget or a screen must look like, from Apple's published guidelines. Read it
   before you change one, and go through its checklist after.
 - `.claude/skills/native-watch`: the same for the watch app, its complications and the Smart Stack.

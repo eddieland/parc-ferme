@@ -9,7 +9,7 @@ and that the design from watchOS 10 with the glass from 26 carries over by itsel
 
 | What | Means here |
 | --- | --- |
-| [`transferCurrentComplicationUserInfo` works with WidgetKit](https://developer.apple.com/documentation/watchos-release-notes/watchos-27-release-notes) | The iPhone can wake the watch to update a complication |
+| [`transferCurrentComplicationUserInfo` works with WidgetKit](https://developer.apple.com/documentation/watchos-release-notes/watchos-27-release-notes) | The iPhone could update a complication soon after a change. Not used: see SKILL.md |
 | Glass has darker edges, and content parts more clearly when it scrolls | Standard controls have it. Check any of our own fills against it |
 | Built with the 27 SDK, `TabView.selection` changes only past the middle between two pages | Do not start work that must come early from the selection |
 | `WKExtension` and `WKExtensionDelegate` are deprecated | Use the SwiftUI `App` and `.backgroundTask` |
@@ -60,6 +60,9 @@ its tables is the old Series 3. Use these to plan, let SwiftUI lay out, and look
 | Default text, rectangular | 16.5 | 17.5 | 18 | 19.5 |
 | Default text, corner | 10 | 10.5 | 11 | 12 |
 
+These are the sizes for pictures. The wide shape's view was measured in the 40 mm simulator at 150 × 57, which is 12
+less each way.
+
 ## Type
 
 16 pt is the default on the watch and 12 pt the minimum, from
@@ -103,18 +106,6 @@ whatever the budget. So nothing may depend on a reload that comes on time, and t
 
 ## Code to start from
 
-A corner, whose label the face draws. `shortCountdown` and `sessionName` stand for texts that the package has inside
-`SessionOutlook`, so the view belongs in the package:
-
-```swift
-#if os(watchOS)
-    shortCountdown
-        .widgetCurvesContent()
-        .widgetAccentable()
-        .widgetLabel { sessionName }
-#endif
-```
-
 When the widget matters, in a `TimelineProvider`. The soonest goes first, because the system may use only some of them.
 `RelevantContext` is from RelevanceKit, so the file probably needs that import:
 
@@ -127,14 +118,8 @@ func relevance() async -> WidgetRelevance<Void> {
 }
 ```
 
-What arrives from the iPhone, in the watch's `App`. Read the data in the delegate of `WCSession`, and return only when
-it is saved:
-
-```swift
-.backgroundTask(.watchConnectivity) { await inbox.finishReceiving() }
-```
-
-These follow Apple's documentation and have not been compiled here. Correct them if the SDK disagrees.
+`intervals` stands for the sessions ahead, each from an hour before it until its usual end. This follows Apple's
+documentation and has not been compiled here. Correct it if the SDK disagrees.
 
 ## Reading Apple again
 

@@ -43,6 +43,25 @@ struct BundleTests {
         #expect(Set(alternates.keys) == Set(Theme.all.compactMap(\.alternateIconName)))
     }
 
+    /// The iPhone app carries the watch app, and iOS installs it only if these IDs fit together.
+    @Test func carriesTheWatchApp() throws {
+        let folder = Bundle.main.bundleURL.appending(path: "Watch/ParcFermeWatch.app")
+        let watch = try #require(Bundle(url: folder))
+        #expect(watch.bundleIdentifier == "\(appID).watchkitapp")
+        #expect(watch.object(forInfoDictionaryKey: "WKCompanionAppBundleIdentifier") as? String == appID)
+        #expect(watch.object(forInfoDictionaryKey: "CFBundleIcons") != nil)
+
+        let complications = try #require(Bundle(url: folder.appending(path: "PlugIns/ParcFermeWatchWidgets.appex")))
+        #expect(complications.bundleIdentifier == "\(appID).watchkitapp.widgets")
+        let settings = try #require(complications.object(forInfoDictionaryKey: "NSExtension") as? [String: Any])
+        #expect(settings["NSExtensionPointIdentifier"] as? String == "com.apple.widgetkit-extension")
+
+        // The same name and App Group as on the iPhone, which is where both look for the data.
+        for bundle in [watch, complications] {
+            #expect(AppIdentity(infoDictionary: bundle.infoDictionary ?? [:]) == AppIdentity.current)
+        }
+    }
+
     @Test func bundledCalendarIsReadable() {
         #expect(PublishedCalendar.bundled.isEmpty == false)
     }

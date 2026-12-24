@@ -12,10 +12,11 @@ struct OutlookEntry<Content: Outlook>: TimelineEntry {
 struct OutlookProvider<Content: Outlook>: TimelineProvider {
     /// What to show from this moment on, for a viewer in this time zone, in at most so many steps.
     let outlooks: @Sendable (Date, TimeZone, Int) -> [Content]
+    /// The default covers a race weekend from the week before it.
+    var limit = 20
 
     private func entries(from now: Date, limit: Int) -> [OutlookEntry<Content>] {
         let theme = ThemeStore.shared.theme
-        // The default covers a race weekend from the week before it.
         return outlooks(now, .current, limit).map { OutlookEntry(outlook: $0, theme: theme) }
     }
 
@@ -30,7 +31,7 @@ struct OutlookProvider<Content: Outlook>: TimelineProvider {
         Task {
             await SeasonUpdater.widgets.refresh()
             let now = Date.now
-            let entries = entries(from: now, limit: 20)
+            let entries = entries(from: now, limit: limit)
             // Without this the last entry could stay on screen after it stops being right.
             let end = entries.last?.outlook.nextChange ?? .distantFuture
             completion(Timeline(entries: entries, policy: .after(min(end, SeasonStore.shared.nextFetch(after: now)))))
