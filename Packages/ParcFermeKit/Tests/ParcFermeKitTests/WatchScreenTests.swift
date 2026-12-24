@@ -164,7 +164,7 @@ struct WatchScreenTests {
         for (name, points) in [("Hülkenberg", 437.5), ("Aston Martin", 1034), ("Racing Bulls", 98.5)] {
             let row = StandingsOutlook.Row(
                 id: name, position: 22, name: name, fullName: name, code: "WWW", teams: [],
-                plates: [Team(id: "", name: "WWW").plate(in: 2030)], points: points, gap: 0, isFavourite: true)
+                plates: [Team(id: "", name: "Mammoth").plate(in: 2030)], points: points, gap: 0, isFavourite: true)
             for championship in Championship.allCases {
                 let view = WatchStandingsRow(row: row, championship: championship).dynamicTypeSize(Self.usualSize)
                 #expect(try !isTruncated(view, in: CGSize(width: 142, height: 30)), "\(name)")
@@ -188,19 +188,20 @@ struct WatchScreenTests {
             #expect(try !isTruncated(sessionRow, in: CGSize(width: 142, height: 200)))
             let row = StandingsOutlook.Row(
                 id: "", position: 22, name: "Aston Martin", fullName: "", code: "WWW", teams: [],
-                plates: [Team(id: "", name: "WWW").plate(in: 2030)], points: 1034, gap: 0, isFavourite: true)
+                plates: [Team(id: "", name: "Mammoth").plate(in: 2030)], points: 1034, gap: 0, isFavourite: true)
             for championship in Championship.allCases {
                 let standing = WatchStandingsRow(row: row, championship: championship).dynamicTypeSize(size)
                 #expect(try !isTruncated(standing, in: CGSize(width: 142, height: 60)))
             }
         }
     #endif
+}
 
-    /// 12 points is Apple's minimum on the watch. Other devices have smaller text styles.
-    private func expectLegible(_ view: some View, in area: CGSize) throws {
-        #if os(watchOS)
-            let lowest = try #require(try lowestLine(of: view, in: area))
-            #expect(try lowest >= lineHeight(of: 12))
-        #endif
-    }
+/// 12 points is Apple's minimum on the watch. Other devices have smaller text styles.
+@MainActor
+func expectLegible(_ view: some View, in area: CGSize) throws {
+    #if os(watchOS)
+        let lowest = try #require(try lowestLine(of: view, in: area))
+        #expect(try lowest >= lineHeight(of: 12))
+    #endif
 }

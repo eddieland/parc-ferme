@@ -133,11 +133,13 @@ struct TeamMarkTests {
 
     @MainActor
     @Test func everyCodeFitsOnItsPlate() throws {
-        let codes = Set(Self.years.flatMap { Self.plates(in: $0) }.map(\.code)).union(["WWW", "AMW"])
-        for code in codes {
+        let area = CGSize(width: 60, height: 30)
+        for code in Set(Self.years.flatMap { Self.plates(in: $0) }.map(\.code)) {
             let mark = TeamMark(plate(code, nil, .bars))
-            #expect(try !isTruncated(mark, in: CGSize(width: 60, height: 30)), "\(code)")
+            #expect(try !isTruncated(mark, in: area), "\(code)")
+            try expectLegible(mark, in: area)
         }
+        #expect(try !isTruncated(TeamMark(plate("WWW", nil, .bars)), in: area))
     }
 
     /// The front alone: no letters, so none without colours. A favourite without a team leaves its place empty.

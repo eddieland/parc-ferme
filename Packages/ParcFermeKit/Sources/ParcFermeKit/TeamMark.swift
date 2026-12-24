@@ -14,6 +14,16 @@ public struct TeamMark: View {
     @ScaledMetric private var height: Double
 
     /// The height is the one at the default text size, and grows with that style. At 19 points the letters have 13.
+    /// Its width for a height of 1.
+    private static var shape: Double {
+        #if os(watchOS)
+            // The watch's own type is wider, and must not shrink below 12 pt.
+            2.1
+        #else
+            1.95
+        #endif
+    }
+
     public init(_ plate: TeamPlate, height: Double = 19, relativeTo style: Font.TextStyle = .body) {
         self.plate = plate
         _height = ScaledMetric(wrappedValue: height, relativeTo: style)
@@ -26,12 +36,12 @@ public struct TeamMark: View {
                 .font(.system(size: height * 0.68, weight: .bold).width(.condensed))
                 .foregroundStyle(renderingMode == .fullColor ? AnyShapeStyle(plate.ink) : AnyShapeStyle(.foreground))
                 .lineLimit(1)
-                // For three wide letters, such as "AMW".
-                .minimumScaleFactor(0.85)
-                .padding(.horizontal, height * 0.06)
+                // For three very wide letters, such as "WWW": no team has had such a code yet.
+                .minimumScaleFactor(0.75)
+                .padding(.horizontal, height * 0.04)
                 .frame(maxWidth: .infinity)
         }
-        .frame(width: height * 1.95, height: height)
+        .frame(width: height * Self.shape, height: height)
         .background { Ground(plate: plate) }
         .modifier(Outline(height: height))
         .accessibilityElement(children: .ignore)
