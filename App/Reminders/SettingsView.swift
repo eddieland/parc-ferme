@@ -176,25 +176,6 @@ struct PermissionRow: View {
     }
 }
 
-struct LeadPicker: View {
-    let title: LocalizedStringKey
-    @Binding var lead: Int
-
-    var body: some View {
-        Picker(title, selection: $lead) {
-            ForEach(ReminderSettings.leads.reversed(), id: \.self) { lead in
-                switch lead {
-                case 0: Text("At the start")
-                case 60: Text("1 hour before")
-                default: Text("\(lead) minutes before")
-                }
-            }
-        }
-        // A menu cuts its text off at the largest sizes.
-        .pickerStyle(.navigationLink)
-    }
-}
-
 private struct WakingHoursSection: View {
     @Environment(ReminderModel.self) private var reminders
 

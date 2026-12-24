@@ -155,25 +155,29 @@ struct AlarmSettingsSection: View {
 /// Every alarm that is set, and the sessions that could have one.
 struct AlarmList: View {
     @Environment(ReminderModel.self) private var reminders
+    @Environment(ThemeModel.self) private var themes
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let items = reminders.plan?.items ?? []
         List {
-            if !reminders.settings.rules.isEmpty {
-                Section("For the whole season") {
+            Group {
+                if !reminders.settings.rules.isEmpty {
+                    PosterHeading(text: "For the whole season")
                     ForEach(reminders.settings.rules.sorted { $0.id < $1.id }) { rule in
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Every \(rule.group.inSentence) at night, \(String(rule.year))")
                             Button("Stop", role: .destructive) { reminders.change { $0.remove(rule) } }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(.posterOutline)
                                 .accessibilityLabel("Stop alarms for every \(rule.group.inSentence)")
                         }
                     }
                 }
+                section("Alarms", items.filter { $0.state == .set })
+                section("Not set", items.filter { $0.state == .failed })
+                section("At night, without an alarm", items.filter { $0.state == .open })
             }
-            section("Alarms", items.filter { $0.state == .set })
-            section("Not set", items.filter { $0.state == .failed })
-            section("At night, without an alarm", items.filter { $0.state == .open })
+            .posterRow(themes.theme.onScreen(in: colorScheme))
         }
         .overlay {
             if reminders.settings.rules.isEmpty, reminders.plan == nil {
@@ -190,20 +194,19 @@ struct AlarmList: View {
                     description: Text("No session that you follow is at night."))
             }
         }
-        .navigationTitle("Alarms")
-        .navigationBarTitleDisplayMode(.inline)
+        .posterTitle(String(localized: "Alarms"))
+        .posterScreen()
     }
 
     @ViewBuilder
     private func section(_ title: LocalizedStringKey, _ items: [AlarmItem]) -> some View {
         if !items.isEmpty {
-            Section(title) {
-                ForEach(items) { item in
-                    NavigationLink {
-                        AlarmView(session: item.session)
-                    } label: {
-                        AlarmRow(item: item)
-                    }
+            PosterHeading(text: title)
+            ForEach(items) { item in
+                NavigationLink {
+                    AlarmView(session: item.session)
+                } label: {
+                    AlarmRow(item: item)
                 }
             }
         }
@@ -215,28 +218,33 @@ struct AlarmView: View {
     let session: SessionReference
 
     @Environment(ReminderModel.self) private var reminders
+    @Environment(ThemeModel.self) private var themes
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        Form {
-            if let item = reminders.plan?.items.first(where: { $0.session == session }) {
-                Section {
+        List {
+            Group {
+                if let item = reminders.plan?.items.first(where: { $0.session == session }) {
                     AlarmRow(item: item)
-                    if item.state == .failed { AlarmPermissionRow() }
+                    if item.state == .failed { AlarmPermissionRow().buttonStyle(.posterOutline) }
                     if item.state == .open {
                         Button("Set alarm") { Task { await reminders.setAlarms(for: [session]) } }
+                            .buttonStyle(.poster)
                     } else {
                         LeadPicker(title: "Rings", lead: lead)
                         Button("Remove alarm", role: .destructive) {
                             Task { await reminders.removeAlarms(for: [session]) }
                         }
+                        .buttonStyle(.posterOutline)
                     }
+                } else {
+                    Text("This session has no alarm.")
                 }
-            } else {
-                Text("This session has no alarm.")
             }
+            .posterRow(themes.theme.onScreen(in: colorScheme))
         }
-        .navigationTitle(session.kind.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .posterTitle(String(localized: session.kind.name))
+        .posterScreen()
     }
 
     private var lead: Binding<Int> {

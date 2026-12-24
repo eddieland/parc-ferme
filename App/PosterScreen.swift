@@ -24,6 +24,7 @@ extension View {
             .listRowBackground(theme.field)
             .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 20))
             .listRowSeparatorTint(theme.text.opacity(0.3))
+            .listSectionSeparator(.hidden, edges: .top)
             .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
             .alignmentGuide(.listRowSeparatorTrailing) { $0.width }
     }
