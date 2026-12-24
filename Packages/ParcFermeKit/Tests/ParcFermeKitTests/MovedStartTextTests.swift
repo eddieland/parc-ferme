@@ -60,7 +60,8 @@ struct MovedStartTextTests {
     ])
     func voiceOverSaysWhatHasMoved(old: String, spoken: String) throws {
         let outlook = season(from: old).outlook(at: date("2030-05-02T08:00:00Z"), in: .gmt)
-        #expect(try string(outlook.spokenWhen).hasSuffix("1:00 PM, moved from \(spoken)"))
+        let said = try string(outlook.spokenWhen)
+        #expect(said == "Sun, May 5 at 1:00 PM, moved from \(spoken)")
         let race = try #require(outlook.session?.race)
         let row = try #require(outlook.schedule(of: race).last)
         #expect(try string(row.description(in: .gmt)) == "Race, Sunday, May 5, 1:00 PM, moved from \(spoken), next")

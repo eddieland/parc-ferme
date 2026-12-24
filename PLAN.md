@@ -330,8 +330,9 @@ From the start that has moved, 2026-12-24. Defaults, unless marked as asked for 
   test draws the longest cases in every card, on the smallest iPhone and watch.
 - **Asked for: when the time was last checked, on the day of the session.** It has a line of its own in the widgets and
   in the watch app. In the medium widget it takes the place of the town, and in the small one too if there is no room
-  for the line, with a tick for the word "Checked" if need be. On the smallest iPhone the longest race names leave no
-  room for it. The app's race screen always has it. The Lock Screen shapes and the complications have no room.
+  for the line, with a tick for the word "Checked" if need be. If the name leaves no room for that, as about every
+  second one on the smallest iPhone, the car makes way that day. The app's race screen always has it. The Lock Screen
+  shapes and the complications have no room.
 - **Known limit:** "Checked" is about the calendar as a whole. If the API has only the date of a session and its time
   comes from the calendar in the app, that time was not confirmed by the check.
 

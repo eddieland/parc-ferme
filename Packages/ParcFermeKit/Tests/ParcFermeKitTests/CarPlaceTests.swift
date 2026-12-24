@@ -75,9 +75,11 @@ struct CarPlaceTests {
         let theme = Theme(
             id: "test", name: "Test", emoji: nil, car: Theme.lime.car, ground: .clear, field: .clear, text: text,
             accent: text, pattern: disc == .clear ? nil : .sun, patternColor: disc, lightTint: .clear, darkTint: .clear)
-        let outlook =
+        var outlook =
             KnownSeasons(seasons: [.sample(race)])
             .outlook(at: date(day + "T09:00:00Z"), in: .gmt) as SessionOutlook
+        // Beside a long name, the car would make way for the last check.
+        outlook.source = nil
         return NextSessionCard(outlook: outlook, theme: theme, size: size).padding(16)
     }
 

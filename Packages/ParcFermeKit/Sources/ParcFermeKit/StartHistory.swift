@@ -66,10 +66,13 @@ struct EarlierStart: Hashable, Sendable {
 }
 
 extension [StartMove] {
-    /// The moves of each session whose latest one is still news. The earlier ones say where it came from.
+    /// The moves that are still news, and of each of their sessions the last time that it had before those.
     func news(at now: Date) -> [StartMove] {
         let sessions = Set(filter { $0.isNews(at: now) }.map(\.session))
-        return filter { sessions.contains($0.session) }
+        let earlier = sessions.compactMap { session in
+            last { $0.session == session && !$0.isNews(at: now) && $0.from.date != nil }
+        }
+        return filter { $0.isNews(at: now) || earlier.contains($0) }
     }
 
     /// The last time that this session had and has no more.

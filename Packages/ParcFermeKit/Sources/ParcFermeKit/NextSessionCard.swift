@@ -48,11 +48,26 @@ public struct NextSessionCard: View {
         case besideName
     }
 
-    private var small: some View {
+    @ViewBuilder private var small: some View {
+        if let race = outlook.session?.race, let check = outlook.checkOfToday, !isLargeText {
+            // The car goes before the check does. Only the width says whether the check fits beside the name.
+            ViewThatFits(in: .horizontal) {
+                VStack(spacing: 0) {
+                    small(besideName: true).frame(idealWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                    shortestCheck(race, check).frame(height: 0).hidden()
+                }
+                small(besideName: false)
+            }
+        } else {
+            small(besideName: true)
+        }
+    }
+
+    private func small(besideName: Bool) -> some View {
         // Large text needs the room more than the car does.
         ViewThatFits(in: .vertical) {
             if outlook.checkOfToday != nil { smallWithCar(check: .below) }
-            smallWithCar(check: .besideName)
+            if besideName { smallWithCar(check: .besideName) }
             if outlook.checkOfToday != nil { text(check: .below) }
             text(check: .besideName)
         }
@@ -142,16 +157,23 @@ public struct NextSessionCard: View {
                 full.font(.subheadline)
                 full.font(.footnote)
                 full.font(.caption2)
-                if let brief = outlook.briefCheckOfToday, check != nil {
-                    let event = Text(race.name.replacing(" Grand Prix", with: "")).fontWeight(.semibold)
-                    Text("\(event) \(brief)").font(.caption2)
-                }
-                // The longest names leave no room for the check.
+                if let check { shortestCheck(race, check) }
                 name.font(.subheadline)
             }
         } else {
             name.font(.subheadline)
         }
+    }
+
+    /// The name and the last check, as short as they get.
+    private func shortestCheck(_ race: Race, _ check: Text) -> some View {
+        let text =
+            if let brief = outlook.briefCheckOfToday {
+                Text("\(Text(race.name.replacing(" Grand Prix", with: "")).fontWeight(.semibold)) \(brief)")
+            } else {
+                Text("\(Text(race.shortName).fontWeight(.semibold)) · \(check)")
+            }
+        return text.font(.caption2)
     }
 
     private var isLargeText: Bool { textSize.isAccessibilitySize }

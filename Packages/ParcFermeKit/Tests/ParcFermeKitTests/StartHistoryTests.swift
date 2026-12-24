@@ -195,6 +195,16 @@ struct StartHistoryTests {
         #expect(race.earlier == EarlierStart(start: date("2030-03-10T13:00:00Z"), until: noticed + 7 * 24 * hour))
     }
 
+    /// An API that cannot decide does not fill the device: before the last week, one time for each session is enough.
+    @Test func onlyTheLastWeekIsKeptWhole() async {
+        let device = await device("2030-02-01T08:00:00Z")
+        for time in (0..<8).map({ "2030-03-10T\($0 + 14):00:00Z" }) {
+            await serve([spring(time), autumn], on: device, after: 3 * 24 * hour)
+        }
+        #expect(
+            moves(device).map(\.from) == [17, 18, 19, 20].map { .at(date("2030-03-10T\($0):00:00Z")) })
+    }
+
     @Test func anotherDayIsAMoveAlsoWithoutATime() async {
         let device = await device("2030-03-04T08:00:00Z", [spring(nil), autumn], knowsTimes: false)
         let monday = Race.sample(

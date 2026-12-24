@@ -120,6 +120,20 @@ struct MovedStartTests {
         #expect(try !isTruncated(NextSessionRectangular(outlook: outlook), in: CGSize(width: 150, height: 57)))
     }
 
+    /// The small widget on the smallest iPhone, on the day of each race. If two times of the last check look the same,
+    /// neither is there. The simulator draws it in the sizes of an iPhone.
+    @Test(arguments: PublishedCalendar.bundled.flatMap(\.races).map(\.name))
+    func theCheckIsThereBesideEveryName(race: String) throws {
+        let outlook = ComplicationTests.outlook(.onTheDay, .sprintQualifying, race: race)
+        func draw(checked hours: Double) throws -> [Pixel] {
+            let outlook = try Self.moved(outlook, hours: 2, checked: hours)
+            return try pixels(
+                of: NextSessionCard(outlook: outlook, theme: .lime).frame(width: 116, height: 116))
+        }
+        #expect(try draw(checked: 0) != draw(checked: 50))
+        #expect(try draw(checked: 0) != draw(checked: .infinity))
+    }
+
     /// Each place shows the old start and the last check, and the strike-through is there.
     @Test func everyPlaceSaysIt() throws {
         let plain = ComplicationTests.outlook(.onTheDay, .race)
@@ -151,6 +165,12 @@ struct MovedStartTests {
         #expect(try differ(watch, checked, CGSize(width: 162, height: 170)))
         #expect(
             try differ({ NextSessionRectangular(outlook: $0) }, moved, CGSize(width: 170, height: 60)))
+        func row(_ outlook: SessionOutlook) -> some View {
+            ForEach(outlook.session.map { outlook.schedule(of: $0.race) } ?? []) { item in
+                WatchSessionRow(item: item, timeZone: outlook.timeZone)
+            }
+        }
+        #expect(try differ(row, moved, CGSize(width: 162, height: 60)))
 
         let session = Session(kind: .race, time: .at(date(Self.old)))
         let old = session.oldTimeText(date("2030-05-05T14:00:00Z"), in: .gmt)
