@@ -34,14 +34,35 @@ struct CarPlaceTests {
         #expect(reach <= disc.width / 2, "\(reach) of \(disc.width / 2)")
     }
 
-    @Test(arguments: sizes.prefix(2))
-    func theTextBesideItIsInTheMiddle(card: (size: NextSessionCard.Size, area: CGSize)) throws {
+    /// Also when the season is over and there is little text, which the large widget shows like the small one.
+    @Test(arguments: ["2030-03-01", "2030-05-05", "2030-06-01"], [148.0, 170, 382])
+    func theDiscRisesBehindTheCar(day: String, height: Double) throws {
+        let size = height > 200 ? NextSessionCard.Size.large : .small
+        guard size == .small || day == "2030-06-01" else { return }
+        // With room around the widget, to see where the disc goes past its edges.
+        let room = 200.0
+        let area = CGSize(width: min(height, 364) + 2 * room, height: height + 2 * room)
+        func drawing(disc: Color, from alpha: UInt8) throws -> (solid: CGRect, points: [CGPoint]) {
+            try self.drawing(of: view(size, day: day, disc: disc).padding(room), in: area, from: alpha)
+        }
+        let car = try drawing(disc: .clear, from: 200)
+        // It fades out at the top, so its middle is measured from the bottom.
+        let disc = try drawing(disc: .red, from: 60).solid
+        let (x, y, radius) = (disc.midX, disc.maxY - disc.width / 2, disc.width / 2)
+        #expect(abs(car.solid.midX - x) <= 1.5 && abs(car.solid.midY - y) <= 1.5, "\(car.solid) \(disc)")
+        let reach = car.points.map { hypot($0.x - x, $0.y - y) }.max() ?? .infinity
+        #expect(reach <= radius, "\(reach) of \(radius)")
+    }
+
+    @Test(arguments: sizes)
+    func theTextIsBesideTheMiddleOfTheDisc(card: (size: NextSessionCard.Size, area: CGSize)) throws {
+        let disc = try drawing(of: view(card.size, day: "2030-03-01", disc: .red), in: card.area).solid
         let text = try drawing(
-            of: view(card.size, day: "2030-03-01", disc: .clear, text: .black).mask(alignment: .leading) {
-                Rectangle().frame(width: card.area.width - card.area.height)
-            }, in: card.area
+            of: view(card.size, day: "2030-03-01", disc: .clear, text: .black), in: card.area,
+            within: CGRect(x: 0, y: 0, width: disc.minX, height: disc.maxY)
         ).solid
-        #expect(abs(text.midY - card.area.height / 2) <= 2, "\(text)")
+        #expect(abs(text.midY - disc.midY) <= 2.5, "\(text) \(disc)")
+        #expect(text.maxX <= disc.minX - 7, "\(text) \(disc)")
     }
 
     /// The card alone: only the car, the disc and the text are drawn.
@@ -61,11 +82,14 @@ struct CarPlaceTests {
     }
 
     /// Where something is drawn that is not a shadow or a soft edge.
-    private func drawing(of view: some View, in area: CGSize) throws -> (solid: CGRect, points: [CGPoint]) {
+    private func drawing(
+        of view: some View, in area: CGSize, within part: CGRect = .infinite, from alpha: UInt8 = 200
+    ) throws -> (solid: CGRect, points: [CGPoint]) {
         let width = Int(area.width)
         let points = try pixels(of: view.frame(width: area.width, height: area.height)).enumerated()
-            .filter { $0.element.w >= 200 }
+            .filter { $0.element.w >= alpha }
             .map { CGPoint(x: Double($0.offset % width) + 0.5, y: Double($0.offset / width) + 0.5) }
+            .filter(part.contains)
         let (xs, ys) = (points.map(\.x), points.map(\.y))
         let left = try #require(xs.min())
         let right = try #require(xs.max())

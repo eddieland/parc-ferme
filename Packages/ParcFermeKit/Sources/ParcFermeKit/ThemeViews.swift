@@ -113,13 +113,39 @@ struct CarOnDisc: View {
     let stage: CoverStage
     let hasBackground: Bool
 
+    /// How far the disc goes past the square.
+    static let reach = 8.0
+
     var body: some View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
             .overlay { ThemeCar(theme: theme, stage: stage).padding(-4) }
             .background {
-                if hasBackground, let disc = theme.disc { Circle().fill(disc).padding(-8) }
+                if hasBackground, let disc = theme.disc { Circle().fill(disc).padding(-Self.reach) }
             }
+    }
+}
+
+/// The disc behind a car that has text right above it, for the background of that car. There is no room for all of it,
+/// so it rises: it fades out below the text, and goes past the widget's edges.
+struct RisingDisc: View {
+    let color: Color
+
+    var body: some View {
+        GeometryReader { car in
+            // The whole car is on it, also where little text leaves the car much room.
+            let diameter = max(124, car.size.width * 1.1)
+            let top = 0.5 - car.size.height / diameter / 2
+            Circle()
+                .fill(color)
+                .mask {
+                    LinearGradient(
+                        stops: [.init(color: .clear, location: top + 0.05), .init(color: .black, location: top + 0.4)],
+                        startPoint: .top, endPoint: .bottom)
+                }
+                .frame(width: diameter, height: diameter)
+                .position(x: car.size.width / 2, y: car.size.height / 2)
+        }
     }
 }
 

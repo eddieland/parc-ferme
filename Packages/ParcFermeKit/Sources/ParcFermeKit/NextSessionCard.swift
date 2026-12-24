@@ -50,19 +50,7 @@ public struct NextSessionCard: View {
                 ThemeCar(theme: theme, stage: outlook.stage)
                     .frame(minHeight: 38, idealHeight: 38, maxHeight: .infinity)
                     .background {
-                        // Rises behind the car, out of the corner, and stays clear of the text above.
-                        if hasBackground, let disc = theme.disc {
-                            Circle()
-                                .fill(disc)
-                                .frame(width: 124, height: 124)
-                                .mask {
-                                    LinearGradient(
-                                        stops: [
-                                            .init(color: .clear, location: 0.34), .init(color: .black, location: 0.7),
-                                        ],
-                                        startPoint: .top, endPoint: .bottom)
-                                }
-                        }
+                        if hasBackground, let disc = theme.disc { RisingDisc(color: disc) }
                     }
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     // Into the margins: the picture has room around the car.
@@ -73,7 +61,7 @@ public struct NextSessionCard: View {
     }
 
     private var medium: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 8 + CarOnDisc.reach) {
             text.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             if !isLargeText {
                 CarOnDisc(theme: theme, stage: outlook.stage, hasBackground: hasBackground)

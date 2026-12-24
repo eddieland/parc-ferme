@@ -48,7 +48,7 @@ same limits, or a copy sent by the phone.
 - The app itself stays minimal: a season list, settings, and widget previews.
 - Times are stored in UTC and shown in the device's time zone.
 - Unpublished session times are marked TBC and never guessed.
-- Every pull request that changes the UI carries simulator screenshots in light and dark.
+- A pull request that changes the look carries a before and an after, and four pictures at most.
 - Design is original: no Formula 1 logos, fonts or artwork, and nothing copied from another app.
 
 **Out of scope:** live timing, Live Activities, news, accounts, Android.

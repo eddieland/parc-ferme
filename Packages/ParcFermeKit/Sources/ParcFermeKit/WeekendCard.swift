@@ -22,7 +22,7 @@ struct WeekendCard: View {
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 8 + CarOnDisc.reach) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(race.shortName)
                     .font(.headline)
