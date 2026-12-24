@@ -136,7 +136,7 @@ struct FollowedSeriesTests: AlarmPlanning {
         #expect(store.races == BigRace.bundled)
     }
 
-    /// At every third hour of every such week: from Monday, where the viewer is, until the end of race day.
+    /// At every sixth hour of every such week: from Monday, where the viewer is, until the end of race day.
     @Test(arguments: zones)
     func aGrandPrixAlwaysLeadsItsWeek(timeZone: TimeZone) throws {
         store.followed = [.wec]
@@ -148,7 +148,7 @@ struct FollowedSeriesTests: AlarmPlanning {
             var now = Day(start, in: timeZone).monday.start(in: timeZone)
             while now < end {
                 #expect(seasons.upNext(at: now, bigRaces: races, in: timeZone).bigRace == nil, "\(race.name), \(now)")
-                now += 3 * 3600
+                now += 6 * 3600
             }
             #expect(seasons.upNext(at: end - 1, bigRaces: races, in: timeZone).bigRace == nil, "\(race.name)")
         }

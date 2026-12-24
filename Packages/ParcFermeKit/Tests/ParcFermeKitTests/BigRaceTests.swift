@@ -29,6 +29,8 @@ struct BigRaceTests {
         #expect(race.series == nil && !race.isForFollowersOnly)
         let followed = try #require(try Self.list(["series": "wec", "followersOnly": true]).first)
         #expect(followed.series == .wec && followed.isForFollowersOnly)
+        #expect(!race.isCancelled)
+        #expect(try Self.list(["cancelled": true]).first?.isCancelled == true)
     }
 
     /// Only the time may be missing: then the race has only a day.
@@ -96,7 +98,7 @@ struct BigRaceTests {
             seasons: PublishedCalendar.bundled.map { calendar in
                 Season(year: calendar.year, races: calendar.races, source: .bundled(calendar.published))
             })
-        for race in BigRace.bundled where !race.isForFollowersOnly {
+        for race in BigRace.bundled where !race.isForFollowersOnly && !race.isCancelled {
             let outlook = seasons.upNext(at: race.span.start, bigRaces: [race], in: timeZone)
             #expect(outlook.bigRace?.race == race, "\(race.id)")
             #expect((outlook.bigRace?.progress != nil) == race.hasKnownStart, "\(race.id)")

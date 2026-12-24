@@ -29,6 +29,8 @@ struct BigRaceRow: View {
 struct BigRaceView: View {
     let race: BigRace
     let timeZone: TimeZone
+    /// The series whose season it links to, if any.
+    let linkedSeries: BigRace.Series?
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var textSize
@@ -39,14 +41,16 @@ struct BigRaceView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     /// Its time was taken back after somebody asked for a reminder. They can still change their mind.
-    private var isWaitingForTime: Bool { race.start.start == nil && reminders.settings.reminder(for: race) != .off }
+    private var isWaitingForTime: Bool {
+        !race.isCancelled && race.start.start == nil && reminders.settings.reminder(for: race) != .off
+    }
 
     var body: some View {
         let outlook = BigRaceOutlook(race: race, now: now, timeZone: timeZone)
         let theme = themes.theme.onScreen(in: colorScheme)
         List {
             Group {
-                BigRaceHeader(race: race, headline: outlook.isOver ? nil : outlook.headline, theme: theme)
+                BigRaceHeader(race: race, headline: headline(outlook), theme: theme)
                     .listRowSeparator(.hidden, edges: .top)
                 facts
                 if race.isAhead(at: now) || isWaitingForTime { ReminderSection(race: race) }
@@ -83,6 +87,12 @@ struct BigRaceView: View {
 }
 
 extension BigRaceView {
+    /// Nothing counts down to a cancelled race.
+    fileprivate func headline(_ outlook: BigRaceOutlook) -> Text? {
+        if race.isCancelled { return Text("Cancelled") }
+        return outlook.isOver ? nil : outlook.headline
+    }
+
     @ViewBuilder fileprivate var facts: some View {
         Group {
             LabeledContent("Date") { race.dateText(in: timeZone) }
@@ -99,6 +109,11 @@ extension BigRaceView {
                 }
             }
             if let length = race.lengthText { LabeledContent("Length") { Text(length) } }
+            if let linkedSeries {
+                NavigationLink(value: HomeView.Screen.series(linkedSeries)) {
+                    LabeledContent("Season") { Text(linkedSeries.title) }
+                }
+            }
         }
         .labeledContentStyle(.poster)
         if race.isMissingTime {
@@ -238,12 +253,15 @@ private struct BigRaceListRow: View {
     @Environment(\.timeZone) private var timeZone
 
     var body: some View {
-        PosterDayRow(day: race.start.day(in: timeZone).noon(in: timeZone), country: race.country) {
+        PosterDayRow(
+            day: race.start.day(in: timeZone).noon(in: timeZone), country: race.isCancelled ? nil : race.country
+        ) {
             Text(race.name)
+                .strikethrough(race.isCancelled)
                 .font(.posterTitle)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityLabel("\(race.name), \(race.country)")
-            race.dateText(in: timeZone)
+            (race.isCancelled ? Text("\(race.dateText(in: timeZone)) · Cancelled") : race.dateText(in: timeZone))
                 .font(.subheadline)
                 .quiet()
         }

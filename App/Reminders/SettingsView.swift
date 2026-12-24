@@ -93,6 +93,9 @@ private struct BigRaceSection: View {
                 BigRaceStore.shared.followed = followed
                 apply()
             }
+        if isOn, followed.contains(.wec) {
+            NavigationLink("The season", value: HomeView.Screen.series(.wec))
+        }
         PosterNote {
             Text(
                 """

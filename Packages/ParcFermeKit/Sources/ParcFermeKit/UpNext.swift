@@ -120,6 +120,7 @@ extension SeasonStore {
 extension KnownSeasons {
     func upNext(at now: Date, bigRaces: [BigRace], in timeZone: TimeZone) -> UpNext {
         let weeks = grandPrixWeeks(in: timeZone)
+        let bigRaces = bigRaces.filter { !$0.isCancelled }
 
         // The one that leads at a moment. In the week of a Grand Prix there is none, also when a race is still running
         // as that week begins. One that only starts in such a week never leads: the countdown to it would stop short.
@@ -158,5 +159,15 @@ extension KnownSeasons {
             let monday = min(days.lowerBound, venueDays.lowerBound).monday
             return DateInterval(start: monday.start(in: timeZone), end: ends.reduce(end, max))
         }
+    }
+}
+
+extension Season {
+    /// The Grand Prix of the same week, from Monday to Sunday. Nil in a free one.
+    ///
+    /// Each day is that of its own venue, so it is the same Grand Prix for everybody: a race on a Sunday afternoon in
+    /// Texas starts on Monday in New Zealand.
+    public func grandPrix(inTheWeekOf bigRace: BigRace) -> Race? {
+        races.first { $0.status != .cancelled && $0.day?.monday == bigRace.day.monday }
     }
 }

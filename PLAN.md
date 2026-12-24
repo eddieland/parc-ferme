@@ -37,8 +37,8 @@ plan's, not GitHub's.
 | The big ones, part 4 | A notification or an alarm for a big race, for whoever asks | Done |
 | The result under the sheet | No result shows until the person lifts its cover, on the iPhone and the watch | Done |
 | Follow WEC, step 1 | A switch that brings the nine races of the World Endurance Championship | Done |
-| Follow WEC, step 2 | Its season on a screen of its own, and cancelled races | Next |
-| Follow WEC, step 3 | A quiet row below the poster in a shared week, and reminders for Grands Prix stay first | After that |
+| Follow WEC, step 2 | Its season on a screen of its own, and cancelled races | Done |
+| Follow WEC, step 3 | A quiet row below the poster in a shared week, and reminders for Grands Prix stay first | Next |
 | Checks | A strict compiler, SwiftLint, and one `make lint` for every file | Done |
 
 ## The next pull requests
@@ -761,6 +761,18 @@ From following WEC, step 1, 2026-12-24. Defaults, unless marked as asked for by 
 - **"SIL" and "SAO" in the round and corner shapes and in the inline one:** Silverstone and São Paulo have more than
   eight letters. Everywhere else the full word stands.
 - **Upkeep:** a look at each race's page about two weeks before it, and a pull request only if something moved.
+
+From following WEC, step 2, 2026-12-24. Defaults, unless marked as asked for by the owner.
+
+- **Asked for: the look of the drawing,** made from the rows of the poster's own season.
+- **Two ways lead to the season:** a row under its switch in the settings, and one on the screen of each of its races.
+  Both are only there for whoever follows it. The first screen has no new row for it.
+- **The Grand Prix of the same weekend is found by the venues' days,** so it is the same one for everybody. In New
+  Zealand, Austin starts on Monday morning, and is still on the weekend of the race in Spain.
+- **The season is the year's list,** also with what is over. Once the next year's list is in, the old one is gone.
+- **`cancelled` is written by hand,** in the entry of a race that will not be run. The entry stays, struck through,
+  until the next list. An alarm for it goes with a word that says why, as for a Grand Prix. A notification only goes.
+- **The app knows no result of another series.** The button goes to the organiser's page of results, and says so.
 
 ## Open
 
