@@ -3,12 +3,14 @@ import WidgetKit
 
 // A big race in every shape that otherwise shows the next session, with the same type and colours.
 
-/// The lines of the small and medium widgets and of the watch's first screen, with the Grand Prix as the last one.
+/// The lines of the widgets and of the watch's first screen, with the Grand Prix as the last one.
 struct BigRaceText: View {
     let bigRace: BigRaceOutlook
-    let grandPrix: SessionOutlook
+    /// Nil where it has a place of its own.
+    var grandPrix: SessionOutlook?
     let accent: Color
     var headlineFont = Font.title2.bold()
+    var progressFont = Font.title2.bold()
     /// With the town and the flag.
     var isWide = false
 
@@ -16,31 +18,54 @@ struct BigRaceText: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            FlaggedText(Text(bigRace.race.name), country: bigRace.race.country)
-                .font(.headline)
-                .minimumScaleFactor(textSize.isAccessibilitySize ? 0.2 : 0.65)
-                .accessibilityElement()
-                .accessibilityLabel("\(bigRace.race.name), \(bigRace.race.country)")
+            BigRaceName(race: bigRace.race)
             bigRace.headline(short: textSize.isAccessibilitySize && bigRace.countdown != nil)
-                .font(headlineFont)
+                // "Hour 22 of 24" is longer than a countdown, and would reach a pattern in the larger type.
+                .font(bigRace.progress == nil ? headlineFont : progressFont)
                 .monospacedDigit()
                 // "23h 47m" where "23 hr, 47 min" does not fit, before the text gets smaller.
                 .textVariant(.sizeDependent)
                 .foregroundStyle(accent)
                 .widgetAccentable()
             if isWide {
-                Text("\(bigRace.race.locality), \(bigRace.race.country)")
-                    .font(.subheadline.weight(.semibold))
-                    .accessibilityHidden(true)
+                ViewThatFits(in: .horizontal) {
+                    Text("\(bigRace.race.locality), \(bigRace.race.country)")
+                    Text(bigRace.race.locality)
+                }
+                .font(.subheadline.weight(.semibold))
+                .accessibilityHidden(true)
             }
-            bigRace.when
-                .font(isWide ? .footnote : .footnote.weight(.semibold))
-            GrandPrixLine(outlook: grandPrix)
-                .font(.footnote)
+            ViewThatFits(in: .horizontal) {
+                bigRace.when
+                bigRace.shortWhen
+            }
+            .font(isWide ? .footnote : .footnote.weight(.semibold))
+            .accessibilityElement()
+            .accessibilityLabel(bigRace.when)
+            if let grandPrix {
+                GrandPrixLine(outlook: grandPrix)
+                    .font(.footnote)
+            }
         }
         .lineLimit(1)
         .minimumScaleFactor(textSize.isAccessibilitySize ? 0.2 : 0.8)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The name with the flag if there is room, in smaller type if there is not, and at last the short name.
+struct BigRaceName: View {
+    let race: BigRace
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            FlaggedText(Text(race.name), country: race.country).font(.headline)
+            Text(race.name).font(.subheadline.weight(.semibold))
+            Text(race.name).font(.footnote.weight(.semibold))
+            Text(race.shortName).font(.headline)
+        }
+        .accessibilityElement()
+        .accessibilityLabel("\(race.name), \(race.country)")
     }
 }
 

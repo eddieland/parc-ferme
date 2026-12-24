@@ -20,6 +20,7 @@ struct WeekendCard: View {
             if bigRace != nil {
                 GrandPrixLine(outlook: outlook)
                     .font(.subheadline.weight(.semibold))
+                    .liftedOffPattern(of: hasBackground ? theme : nil)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .accessibilityAddTraits(.isHeader)
             }
@@ -47,20 +48,8 @@ struct WeekendCard: View {
 
     @ViewBuilder private var headerText: some View {
         if let bigRace {
-            VStack(alignment: .leading, spacing: 0) {
-                FlaggedText(Text(bigRace.race.name), country: bigRace.race.country)
-                    .font(.headline)
-                    .accessibilityElement()
-                    .accessibilityLabel("\(bigRace.race.name), \(bigRace.race.country)")
-                bigRace.headline
-                    .font(.title.bold())
-                    .monospacedDigit()
-                    .textVariant(.sizeDependent)
-                    .foregroundStyle(hasBackground ? theme.accent : .primary)
-                    .widgetAccentable()
-                bigRace.when
-                    .font(.subheadline.weight(.medium))
-            }
+            BigRaceText(
+                bigRace: bigRace, accent: hasBackground ? theme.accent : .primary, headlineFont: .title.bold())
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 FlaggedText(Text(race.shortName), country: race.country)

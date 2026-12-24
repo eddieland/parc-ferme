@@ -48,6 +48,7 @@ public struct UpNextCard: View {
                     text(bigRace).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     CarBelow(theme: theme, stage: upNext.session.stage, hasBackground: hasBackground)
+                        .intoWidgetMargins()
                 }
                 text(bigRace)
             }
@@ -67,7 +68,8 @@ public struct UpNextCard: View {
     private func text(_ bigRace: BigRaceOutlook) -> some View {
         BigRaceText(
             bigRace: bigRace, grandPrix: upNext.session, accent: hasBackground ? theme.accent : .primary,
-            headlineFont: size == .small ? .title2.bold() : .title.bold(), isWide: size != .small
+            headlineFont: size == .small || bigRace.progress != nil ? .title2.bold() : .title.bold(),
+            isWide: size != .small
         )
         .liftedOffPattern(of: hasBackground ? theme : nil)
     }
@@ -170,24 +172,10 @@ public struct WatchUpNext: View {
     }
 
     private func text(_ bigRace: BigRaceOutlook) -> some View {
-        BigRaceText(bigRace: bigRace, grandPrix: upNext.session, accent: theme.accent, headlineFont: .title3.bold())
-            .liftedOffPattern(of: theme)
-    }
-}
-
-/// The car in the corner below the text, with the disc rising behind it.
-private struct CarBelow: View {
-    let theme: Theme
-    let stage: CoverStage
-    var hasBackground = true
-    var height = 38.0
-
-    var body: some View {
-        ThemeCar(theme: theme, stage: stage)
-            .frame(minHeight: height, idealHeight: height, maxHeight: .infinity)
-            .background {
-                if hasBackground, let disc = theme.disc { RisingDisc(color: disc) }
-            }
-            .frame(maxWidth: .infinity, alignment: .trailing)
+        BigRaceText(
+            bigRace: bigRace, grandPrix: upNext.session, accent: theme.accent, headlineFont: .title3.bold(),
+            progressFont: .title3.bold()
+        )
+        .liftedOffPattern(of: theme)
     }
 }

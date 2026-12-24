@@ -7,7 +7,7 @@ import Testing
 @MainActor
 struct BigRaceViewTests {
     enum State: CaseIterable {
-        case weeksAway, daysAway, dayBefore, onTheDay, lateHour, underWay, dayOnlySoon, laterDay
+        case weeksAway, daysAway, dayBefore, onTheDay, lateHour, underWay, dayOnly, dayOnlySoon, laterDay
     }
 
     /// With the longest name that a Grand Prix has had.
@@ -21,20 +21,12 @@ struct BigRaceViewTests {
         // Where it is just after midnight, 22 hours from now is still today.
         let hour = Int(now.timeIntervalSince(day.start(in: .gmt)) / 3600)
         let midnight = TimeZone(secondsFromGMT: (hour > 12 ? 24 - hour : -hour) * 3600)!
-        let time: SessionTime =
-            switch state {
-            case .weeksAway: .at(start(37))
-            case .daysAway: .at(start(6))
-            case .dayBefore: .at(day.adding(days: 1).end(in: .gmt) - 60)
-            case .onTheDay: .at(now + 22 * 3600 + 1800)
-            case .lateHour: .at(now - 21.5 * 3600)
-            case .underWay: .at(now - 600)
-            case .dayOnlySoon: .toBeConfirmed(day.adding(days: 1))
-            case .laterDay: .toBeConfirmed(day.adding(days: -1))
-            }
         let race = BigRace(
-            name: race.name, shortName: race.shortName, locality: race.locality, country: race.country, timeZone: .gmt,
-            start: time, length: length(state, from: day), sources: race.sources, read: race.read)
+            name: race.name, shortName: race.shortName, locality: race.locality, country: race.country,
+            // A day without a time says that it is the track's, if that is another one.
+            timeZone: [.dayOnlySoon, .dayOnly].contains(state) ? TimeZone(secondsFromGMT: 3600)! : .gmt,
+            start: Self.start(state, now: now), length: length(state, from: day), sources: race.sources, read: race.read
+        )
         let zone = state == .onTheDay ? midnight : .gmt
         let session = Session(kind: .practice1, time: .at(start(78)))
         var weekend = Race.sample(grandPrix, times: [:])
@@ -48,6 +40,21 @@ struct BigRaceViewTests {
                 now: now, timeZone: zone,
                 content: .next(NextSession(race: weekend, session: session, until: start(78)))),
             bigRace: BigRaceOutlook(race: race, now: now, timeZone: zone), handover: nil)
+    }
+
+    private static func start(_ state: State, now: Date) -> SessionTime {
+        let day = Day(now, in: .gmt)
+        return switch state {
+        case .weeksAway: .at(day.adding(days: 37).noon(in: .gmt))
+        case .daysAway: .at(day.adding(days: 6).noon(in: .gmt))
+        case .dayBefore: .at(day.adding(days: 1).end(in: .gmt) - 60)
+        case .onTheDay: .at(now + 22 * 3600 + 1800)
+        case .lateHour: .at(now - 21.5 * 3600)
+        case .underWay: .at(now - 600)
+        case .dayOnly: .toBeConfirmed(day.adding(days: 37))
+        case .dayOnlySoon: .toBeConfirmed(day.adding(days: 1))
+        case .laterDay: .toBeConfirmed(day.adding(days: -1))
+        }
     }
 
     private static func length(_ state: State, from day: Day) -> BigRace.Length {
@@ -178,12 +185,42 @@ struct BigRaceViewTests {
         #expect(try words(.underWay) == ["Under way", "Now"])
     }
 
+    /// Its day belongs to the track. In New York, half of this Sunday is still Saturday.
+    @Test func aDayWithoutATimeIsTheTracks() throws {
+        let race = try #require(Self.races.first { $0.shortName == "Bathurst" })
+        func when(_ zone: TimeZone) -> Text {
+            BigRaceOutlook(race: race, now: date("2027-02-13T15:00:00Z"), timeZone: zone).when
+        }
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        func width(_ text: Text) throws -> Int { try #require(ImageRenderer(content: text).cgImage).width }
+        #expect(try width(when(newYork)) > width(when(race.timeZone)) + 40)
+    }
+
+    /// It cannot scroll, so nothing may leave the area.
+    @Test(arguments: [DynamicTypeSize.xxxLarge, .accessibility1, .accessibility3])
+    func veryLargeTextStaysOnTheWatch(size: DynamicTypeSize) throws {
+        let race = try #require(Self.races.first { $0.name.hasPrefix("Nürburg") })
+        let margin = 30.0
+        for area in [CGSize(width: 142, height: 150), CGSize(width: 188, height: 200)] {
+            let drawn = try pixels(
+                of: WatchUpNext(upNext: Self.upNext(race, .lateHour), theme: .lime)
+                    .dynamicTypeSize(size)
+                    .frame(width: area.width, height: area.height)
+                    .padding(margin))
+            let width = Int(area.width + 2 * margin)
+            let letters = Theme.lime.text.resolve(in: EnvironmentValues())
+            let rows = drawn.indices.filter { drawn[$0].w > 200 && isClose(drawn[$0], to: letters) }.map { $0 / width }
+            #expect(try #require(rows.min()) >= Int(margin))
+            #expect(try #require(rows.max()) < Int(margin + area.height))
+        }
+    }
+
     @Test func theGrandPrixStaysAsASmallLine() throws {
         let race = try #require(Self.races.first)
         let upNext = Self.upNext(race, .weeksAway, grandPrix: "Bahrain Grand Prix")
         #expect(
             upNext.session.secondLines.map { String(localized: $0) } == [
-                "Bahrain GP in 78 days", "Grand Prix in 78 days",
+                "Bahrain GP in 80 days", "Grand Prix in 80 days",
             ])
         let over = SessionOutlook(now: .now, timeZone: .gmt, content: .seasonOver(waitingFor: 2028))
         #expect(over.secondLines.isEmpty)

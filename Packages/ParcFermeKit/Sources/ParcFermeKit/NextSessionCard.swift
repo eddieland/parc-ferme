@@ -47,14 +47,8 @@ public struct NextSessionCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 text.fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                ThemeCar(theme: theme, stage: outlook.stage)
-                    .frame(minHeight: 38, idealHeight: 38, maxHeight: .infinity)
-                    .background {
-                        if hasBackground, let disc = theme.disc { RisingDisc(color: disc) }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    // Into the margins: the picture has room around the car.
-                    .padding(.init(top: 1, leading: 0, bottom: -10, trailing: -8))
+                CarBelow(theme: theme, stage: outlook.stage, hasBackground: hasBackground)
+                    .intoWidgetMargins()
             }
             text
         }

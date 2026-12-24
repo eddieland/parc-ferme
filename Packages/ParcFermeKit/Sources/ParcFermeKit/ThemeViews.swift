@@ -153,3 +153,25 @@ extension Theme {
     /// The colour of the disc behind the car, if the theme's pattern is one.
     var disc: Color? { pattern == .sun ? patternColor.opacity(ThemePattern.sun.opacity) : nil }
 }
+
+/// The car in the corner below the text, with the disc rising behind it.
+struct CarBelow: View {
+    let theme: Theme
+    let stage: CoverStage
+    var hasBackground = true
+    var height = 38.0
+
+    var body: some View {
+        ThemeCar(theme: theme, stage: stage)
+            .frame(minHeight: height, idealHeight: height, maxHeight: .infinity)
+            .background {
+                if hasBackground, let disc = theme.disc { RisingDisc(color: disc) }
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+
+    /// The picture has room around the car, which can lie in the margins.
+    func intoWidgetMargins() -> some View {
+        padding(.init(top: 1, leading: 0, bottom: -10, trailing: -8))
+    }
+}

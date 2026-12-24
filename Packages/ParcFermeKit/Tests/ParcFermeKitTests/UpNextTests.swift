@@ -62,6 +62,22 @@ struct UpNextTests {
             ])
     }
 
+    /// The line of the Grand Prix is plain text that says how many days are left.
+    @Test func changesAtEachMidnightWhileABigRaceLeads() throws {
+        let known = seasons(Self.spring, Self.summer)
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        for zone in [TimeZone.gmt, newYork] {
+            var now = date("2030-05-06T12:00:00Z")
+            while now < Self.long.span.end {
+                let outlook = known.upNext(at: now, bigRaces: [Self.long], in: zone)
+                #expect(outlook.bigRace != nil)
+                let change = try #require(outlook.nextChange)
+                #expect(change > now && change <= Day(now, in: zone).end(in: zone))
+                now = change
+            }
+        }
+    }
+
     /// Even on the Monday, when its first session is days away.
     @Test(arguments: [("2030-05-19T23:59:59Z", true), ("2030-05-20T00:00:00Z", false), ("2030-05-26T23:59:59Z", false)])
     func aGrandPrixHasItsWholeWeek(now: String, leads: Bool) {

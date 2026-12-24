@@ -168,7 +168,8 @@ look is brief.
 The app and its complications are built. `PLAN.md` has the decisions, under "The Apple Watch": keep what was asked for.
 Compared with Apple's guidance, from reading the code and not on a watch, these are left. The first matters most.
 
-1. **Text under 12 pt on the smallest watch.** The round shape's name is 11 pt and may shrink to 80%. In the wide
+1. **Text under 12 pt on the smallest watch.** The round shape's name is 11 pt and may shrink to 80%, and
+   that of a big race 10 pt and 70%. In the wide
    shapes, lines of 14 and 15 pt may shrink to 60%, and team names from 17 to 10. The app's screens may shrink to 60%
    too, also their footnotes. The tests only check that nothing is cut off: let them also measure how far a text shrinks
    with the longest names, and shorten words before type.

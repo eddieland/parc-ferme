@@ -50,7 +50,7 @@ extension BigRaceOutlook {
         let date = style.month(.abbreviated).day()
         let dateAndDay = date.weekday(.abbreviated)
         guard let start = race.start.start else {
-            guard case .until(let last) = race.length else { return dayText(countdown == nil ? date : dateAndDay) }
+            guard case .until(let last) = race.length else { return venueDay(countdown == nil ? date : dateAndDay) }
             let end = Text(last.noon(in: timeZone), format: dateAndDay)
             return progress == nil
                 ? Text("\(dayText(date)) to \(Text(last.noon(in: timeZone), format: date))")
@@ -67,6 +67,16 @@ extension BigRaceOutlook {
         }
     }
 
+    /// The same without what the countdown says already: the date in the last week, and before that the
+    /// weekday.
+    var shortWhen: Text {
+        guard progress == nil, case .days(let day) = countdown else { return when }
+        let isSoon = day.days(since: Day(now, in: timeZone)) <= 6
+        let date = isSoon ? style.weekday(.abbreviated) : style.month(.abbreviated).day()
+        if let start = race.start.start { return Text(start, format: date.hour().minute()) }
+        return race.hasKnownStart ? when : venueDay(date)
+    }
+
     /// The same beside the name, the longest first: the day and time in the last week, and before that the date. None
     /// when the headline says it.
     var briefWhens: [Text] {
@@ -77,6 +87,14 @@ extension BigRaceOutlook {
         let weekday = style.weekday(.abbreviated)
         return [race.start.start.map { Text($0, format: weekday.hour().minute()) }, dayText(weekday)]
             .compactMap(\.self)
+    }
+
+    /// The day of a race without a start time. It is the venue's: elsewhere it can begin or end on the day beside it.
+    private func venueDay(_ style: Date.FormatStyle) -> Text {
+        let day = dayText(style)
+        let noon = race.day.noon(in: race.timeZone)
+        return race.timeZone.secondsFromGMT(for: noon) == timeZone.secondsFromGMT(for: noon)
+            ? day : Text("\(day) at the track")
     }
 
     /// The first day, for the viewer if the time is known.
@@ -94,7 +112,9 @@ extension SessionOutlook {
     /// It is plain text, right until midnight: `UpNext` changes then.
     var secondLines: [LocalizedStringResource] {
         guard let race = session?.race else { return [] }
-        guard let days = countdown?.shortText(at: now, in: timeZone) else { return ["Then \(race.shortName)"] }
+        // The race itself, as people count, and not the first practice. It is always days away while a big race leads.
+        guard let day = race.raceTime?.day(in: timeZone) else { return ["Then \(race.shortName)"] }
+        let days = Countdown.days(to: day).shortText(at: now, in: timeZone)
         return ["\(race.shortName) in \(days)", "Grand Prix in \(days)"]
     }
 }

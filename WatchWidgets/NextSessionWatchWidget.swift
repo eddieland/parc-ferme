@@ -6,7 +6,7 @@ struct NextSessionWatchWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(
             kind: SessionOutlook.widgetKind,
-            // As many as on the iPhone, and one for each midnight of that week.
+            // As many as on the iPhone. The midnights before a race weekend are among them.
             provider: OutlookProvider(limit: 30) { SeasonStore.shared.dailyUpNexts(from: $0, in: $1, limit: $2) }
         ) { entry in
             NextSessionWatchView(entry: entry)
