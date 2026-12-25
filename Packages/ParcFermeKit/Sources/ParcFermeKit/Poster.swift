@@ -294,6 +294,53 @@ public struct PosterName: View {
     }
 }
 
+/// The date at the left of a row: the month in the accent, and below it the day in figures twice as tall. Together they
+/// are no higher than two lines of text beside them.
+public struct PosterDate: View {
+    /// Nil if it is not known.
+    let day: Date?
+
+    @Environment(\.locale) private var locale
+    @Environment(\.timeZone) private var timeZone
+    @ScaledMetric(relativeTo: .largeTitle) private var scale = 1.0
+
+    public init(day: Date?) {
+        self.day = day
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 4 * scale) {
+            if let day {
+                line(Text(verbatim: Self.month(of: day, in: timeZone, locale: locale)), size: 26)
+                    .foregroundStyle(.tint)
+                line(Text(day, format: Date.FormatStyle(timeZone: timeZone).day()), size: 52)
+            } else {
+                line(Text(verbatim: "?"), size: 52)
+            }
+        }
+        .frame(width: 64 * scale, alignment: .leading)
+        // The text beside it says the whole date.
+        .accessibilityHidden(true)
+    }
+
+    /// Such as "MAR", in the capitals of the viewer's language.
+    nonisolated static func month(of day: Date, in timeZone: TimeZone, locale: Locale) -> String {
+        day.formatted(Date.FormatStyle(locale: locale, timeZone: timeZone).month(.abbreviated))
+            .uppercased(with: locale)
+    }
+
+    /// As high as its capitals, without the room that a font leaves above and below them. Some languages have a longer
+    /// month, which gets smaller, down to Apple's limit of 11 points.
+    private func line(_ text: Text, size: Double) -> some View {
+        text
+            .font(.poster(size: size * scale))
+            .lineLimit(1)
+            .minimumScaleFactor(0.42)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(height: size * scale * 0.705)
+    }
+}
+
 /// The car in front of a disc in the colour of the theme's ground, with the theme's pattern printed on it. No text
 /// lies on either.
 public struct PosterCar: View {

@@ -173,11 +173,9 @@ private struct RaceRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// With the month alone beside the tall figures of the day, and with the dates where those are left out.
+    /// With the dates where the row leaves out the one at its left.
     private var title: Text {
-        if textSize.isAccessibilitySize { return Text("\(dates) · \(race.shortName)") }
-        guard let day else { return Text(race.shortName) }
-        return Text("\(Text(day, format: Date.FormatStyle(timeZone: timeZone).month())) · \(race.shortName)")
+        textSize.isAccessibilitySize ? Text("\(dates) · \(race.shortName)") : Text(race.shortName)
     }
 
     private var day: Date? { race.raceTime?.day(in: timeZone).noon(in: timeZone) }

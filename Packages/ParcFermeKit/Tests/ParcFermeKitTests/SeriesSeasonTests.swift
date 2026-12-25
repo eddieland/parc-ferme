@@ -248,7 +248,7 @@ extension BigRace {
             read: read)
     }
 
-    fileprivate var cancelled: BigRace {
+    var cancelled: BigRace {
         BigRace(
             name: name, shortName: shortName, series: series, isForFollowersOnly: isForFollowersOnly,
             isCancelled: true, locality: locality, country: country, timeZone: timeZone, start: start, length: length,

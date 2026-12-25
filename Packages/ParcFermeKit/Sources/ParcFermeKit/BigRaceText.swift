@@ -68,6 +68,16 @@ extension BigRaceOutlook {
         }
     }
 
+    /// The same beside a `PosterDate`: see `BigRace.whenBesideDate(in:)`.
+    public var whenBesideDate: Text {
+        if case .until = race.length { return when }
+        return switch (progress, countdown) {
+        case (nil, .days), (nil, nil): race.whenBesideDate(in: timeZone)
+        // Such as "Tomorrow, 1:40 PM": no date.
+        default: when
+        }
+    }
+
     /// When it is beside a Grand Prix, such as "Also on Sunday, 4:30 PM". It does not count, and says no more than that
     /// once the race has started.
     public var alsoWhen: Text {
@@ -135,6 +145,19 @@ extension BigRace {
         let short = style.month(.abbreviated).day()
         let days = Text("\(Text(first, format: short)) to \(Text(last.noon(in: timeZone), format: short))")
         return atTheTrack(days, for: timeZone)
+    }
+
+    /// What a `PosterDate` does not say: the weekday and the time, such as "Sat 1:40 PM" or "Sun, TBC".
+    /// Something that goes on for days keeps both of its dates, because the last one is nowhere else.
+    public func whenBesideDate(in timeZone: TimeZone) -> Text {
+        if case .until = length {
+            let dates = dateText(in: timeZone)
+            return isCancelled ? Text("\(dates) · Cancelled") : dates
+        }
+        if isCancelled { return Text("Cancelled") }
+        let weekday = Date.FormatStyle(timeZone: timeZone).weekday(.abbreviated)
+        if let start = start.start { return Text(start, format: weekday.hour().minute()) }
+        return Text("\(atTheTrack(Text(day.noon(in: timeZone), format: weekday), for: timeZone)), TBC")
     }
 
     /// The days it is run on, short, such as "Jun 12 – 13": as many as at the venue, from the viewer's first one.

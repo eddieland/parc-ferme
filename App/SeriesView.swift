@@ -102,13 +102,12 @@ private struct SeriesRaceRow: View {
         return race.lengthText.map { Text("\(name), \(Text($0))") } ?? name
     }
 
-    /// With the month alone beside the tall figures of the day, and with the date where those are left out.
+    /// The length, with the date where the row leaves out the one at its left. Something that goes on for days has no
+    /// length, but its days.
     private var title: Text {
-        let date =
-            textSize.isAccessibilitySize
-            ? Text(race.shortDateText(in: timeZone))
-            : Text(day, format: Date.FormatStyle(timeZone: timeZone).month())
-        return race.lengthText.map { Text("\(date) · \(Text($0))") } ?? date
+        let dates = Text(race.shortDateText(in: timeZone))
+        guard let length = race.lengthText.map({ Text($0) }) else { return dates }
+        return textSize.isAccessibilitySize ? Text("\(dates) · \(length)") : length
     }
 
     /// When it starts, and the Grand Prix that has the same week.

@@ -6,6 +6,7 @@ struct BigRaceRow: View {
     let outlook: BigRaceOutlook
 
     @Environment(\.timeZone) private var timeZone
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         PosterDayRow(day: outlook.race.start.day(in: timeZone).noon(in: timeZone), country: outlook.race.country) {
@@ -17,12 +18,15 @@ struct BigRaceRow: View {
                 .font(.posterTitle)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityLabel("\(outlook.race.name), \(outlook.race.country)")
-            outlook.when
+            (textSize.isAccessibilitySize ? fullWhen : outlook.whenBesideDate)
                 .font(.subheadline)
                 .quiet()
+                .accessibilityLabel(fullWhen)
         }
         .accessibilityElement(children: .combine)
     }
+
+    private var fullWhen: Text { outlook.race.isMissingTime ? Text("\(outlook.when), TBC") : outlook.when }
 }
 
 /// A race of a series that somebody follows, in the week of a Grand Prix. It has no countdown and no accent: the week
@@ -279,6 +283,7 @@ private struct BigRaceListRow: View {
     let race: BigRace
 
     @Environment(\.timeZone) private var timeZone
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         PosterDayRow(
@@ -289,10 +294,18 @@ private struct BigRaceListRow: View {
                 .font(.posterTitle)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityLabel("\(race.name), \(race.country)")
-            (race.isCancelled ? Text("\(race.dateText(in: timeZone)) · Cancelled") : race.dateText(in: timeZone))
+            (textSize.isAccessibilitySize ? fullWhen : race.whenBesideDate(in: timeZone))
                 .font(.subheadline)
                 .quiet()
+                .accessibilityLabel(fullWhen)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private var fullWhen: Text {
+        let date = race.dateText(in: timeZone)
+        if race.isCancelled { return Text("\(date) · Cancelled") }
+        let time = race.startTimeText(in: timeZone) ?? (race.isMissingTime ? Text("TBC") : nil)
+        return time.map { Text("\(date), \($0)") } ?? date
     }
 }
