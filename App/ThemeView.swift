@@ -39,6 +39,8 @@ struct ThemeView: View {
                 }
             }
             .padding(20)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
         }
         .posterTitle(String(localized: "Theme"))
         .posterScreen()
