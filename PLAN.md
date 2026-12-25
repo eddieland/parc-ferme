@@ -112,7 +112,11 @@ From PR 1 and the themes step, 2026-12-23. Defaults, unless marked as asked for 
 
 - **Asked for:** SwiftUI and WidgetKit, iOS 26 or later, no backend, no analytics, no third-party runtime dependency
   without a strong reason, XcodeGen with the project file not committed, and data shared through an App Group.
-- **iPhone only**, in portrait and landscape.
+- **iPhone only, and in portrait only** (2026-12-25). The app used to turn with the phone, but no screen was designed
+  for landscape, and the owner found that view of little use. That it is switched off, and not designed anew, is a
+  default. The widgets and StandBy do not depend on this. By
+  [Apple's talk](https://developer.apple.com/videos/play/tech-talks/111461/), the inner display of a folding iPhone does
+  not honor the setting. So a screen can still be wide, and the theme screen keeps its limit of 640 points.
 - **Names live in `Config/App.xcconfig`.** The widget's ID is the app's plus `.widgets`; the App Group is `group.` plus
   the app's ID. Code reads them through `AppIdentity`, from each bundle's Info.plist. `ParcFerme` in target and folder
   names is the codename and is never shown to a user.
@@ -798,13 +802,13 @@ From following WEC, step 3, 2026-12-24. Defaults, unless marked as asked for by 
 - **App Store launch.** Undecided, and tied to the API's non-commercial terms above. It would also need a privacy
   manifest that declares `UserDefaults`, and a decision on the icon, which may not be protected by copyright
   ([design/README.md](design/README.md)).
-- **What only a phone can show.** The owner has run the app on an iPhone. Still to be seen there: StandBy, travel to
-  another time zone, how promptly iOS reloads the widgets, and whether they stay within its limits on memory and time.
-  So are notifications and alarms, because the iOS 27.2 simulator never answered about them: the question for
-  permission, a notification and an alarm that arrive, the first tap on "Set alarm" (it showed nothing there), whether a
-  widget may bring both in line with a new calendar while the app is closed, and
-  whether "Turn on in iOS Settings" opens the right page. The countdown's colour and movement are in the notes for a new
-  widget, and what a watch has to show is under "The Apple Watch".
+- **What only a phone can show.** The owner has run the app on an iPhone. Still to be seen there: that the app stays
+  upright when the phone is turned, StandBy, travel to another time zone, how promptly iOS reloads the widgets, and
+  whether they stay within its limits on memory and time. So are notifications and alarms, because the iOS 27.2
+  simulator never answered about them: the question for permission, a notification and an alarm that arrive, the first
+  tap on "Set alarm" (it showed nothing there), whether a widget may bring both in line with a new calendar while the
+  app is closed, and whether "Turn on in iOS Settings" opens the right page. The countdown's colour and movement are in
+  the notes for a new widget, and what a watch has to show is under "The Apple Watch".
 - **The minimum is still iOS 26,** which no longer matters (asked for, 2026-12-24). Raising it to iOS 27 is a step of
   its own, because CI runs the tests on iOS 26.5.
 

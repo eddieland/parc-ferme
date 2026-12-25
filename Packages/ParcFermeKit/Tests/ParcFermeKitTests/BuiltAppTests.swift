@@ -41,6 +41,11 @@ struct BuiltAppTests {
         #expect(Set(alternates.keys) == Set(Theme.all.compactMap(\.alternateIconName)))
     }
 
+    /// No screen is designed for landscape.
+    @Test func staysInPortrait() {
+        #expect(app["UISupportedInterfaceOrientations"] as? [String] == ["UIInterfaceOrientationPortrait"])
+    }
+
     /// The iPhone app carries the watch app, and iOS installs it only if these IDs fit together.
     @Test func carriesTheWatchApp() throws {
         let watch = try Self.info(of: "Watch/ParcFermeWatch.app")
