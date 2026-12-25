@@ -147,7 +147,7 @@ extension BigRace {
         return atTheTrack(days, for: timeZone)
     }
 
-    /// What a `PosterDate` does not say: the weekday and the time, such as "Sat 1:40 PM" or "Sun TBC".
+    /// What a `PosterDate` does not say: the weekday and the time, such as "Sat 1:40 PM" or "Sun, TBC".
     /// Something that goes on for days keeps both of its dates, because the last one is nowhere else.
     public func whenBesideDate(in timeZone: TimeZone) -> Text {
         if case .until = length {
@@ -157,7 +157,7 @@ extension BigRace {
         if isCancelled { return Text("Cancelled") }
         let weekday = Date.FormatStyle(timeZone: timeZone).weekday(.abbreviated)
         if let start = start.start { return Text(start, format: weekday.hour().minute()) }
-        return atTheTrack(Text("\(Text(day.noon(in: timeZone), format: weekday)) TBC"), for: timeZone)
+        return Text("\(atTheTrack(Text(day.noon(in: timeZone), format: weekday), for: timeZone)), TBC")
     }
 
     /// The days it is run on, short, such as "Jun 12 – 13": as many as at the venue, from the viewer's first one.

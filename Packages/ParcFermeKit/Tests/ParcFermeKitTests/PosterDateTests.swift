@@ -122,7 +122,7 @@ struct PosterDateTests {
 
     @Test(arguments: [
         ("Daytona 24 Hours", "America/New_York", "Sat 1:40 PM"), ("Daytona 24 Hours", "Asia/Tokyo", "Sun 3:40 AM"),
-        ("Daytona 500", "America/New_York", "Sun TBC"), ("Daytona 500", "Asia/Tokyo", "Sun TBC at the track"),
+        ("Daytona 500", "America/New_York", "Sun, TBC"), ("Daytona 500", "Asia/Tokyo", "Sun at the track, TBC"),
         // Its last day is nowhere else.
         ("Pre-season testing", "Asia/Bahrain", "Feb 24 to Feb 27"),
     ])
@@ -152,7 +152,7 @@ struct PosterDateTests {
         let race = try #require(BigRace.bundled.first { $0.name == "Daytona 500" })
         let timeZone = zone("America/New_York")
         let outlook = BigRaceOutlook(race: race, now: date(now), timeZone: timeZone)
-        #expect(text(outlook.whenBesideDate, in: timeZone) == "Sun TBC")
+        #expect(text(outlook.whenBesideDate, in: timeZone) == "Sun, TBC")
     }
 
     /// The home screen's row says the same as the widgets, wherever the viewer is.

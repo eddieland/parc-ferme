@@ -18,13 +18,15 @@ struct BigRaceRow: View {
                 .font(.posterTitle)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityLabel("\(outlook.race.name), \(outlook.race.country)")
-            (textSize.isAccessibilitySize ? outlook.when : outlook.whenBesideDate)
+            (textSize.isAccessibilitySize ? fullWhen : outlook.whenBesideDate)
                 .font(.subheadline)
                 .quiet()
-                .accessibilityLabel(outlook.when)
+                .accessibilityLabel(fullWhen)
         }
         .accessibilityElement(children: .combine)
     }
+
+    private var fullWhen: Text { outlook.race.isMissingTime ? Text("\(outlook.when), TBC") : outlook.when }
 }
 
 /// A race of a series that somebody follows, in the week of a Grand Prix. It has no countdown and no accent: the week
