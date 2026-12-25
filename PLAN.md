@@ -189,6 +189,11 @@ From the poster (Look, part 6), 2026-12-24. It took the place of the banner of p
 - **A coming race's row has the day of the race, and not those of the whole weekend,** which are on its screen and in
   what VoiceOver says. Its country is only the flag. At accessibility text sizes, which have neither the tall figures
   nor a flag, the row says the dates and the country in words.
+- **Asked for: the month stands above the day at the left of a row,** half as high (`PosterDate`, 2026-12-25). It used
+  to be in the small line beside it, where it was easy to miss. The day got a little smaller for it, and no row got
+  taller. The text beside it does not repeat the date: a big race has the weekday and the time, or "TBC"
+  (`whenBesideDate`). Something that goes on for days keeps its dates there, because the last one is nowhere else. On a
+  race's own screen, the days have their weekday above them and stay as they were.
 - **The car may touch the edge of the number on a small iPhone,** and a test measures how much of it is hidden.
 - **The standings are a button in the bar,** without the round that the old row showed. The standings say it themselves.
 - **Each theme's line is the screen's title,** and its faint words are at the foot of the list. All of them are in
@@ -722,7 +727,7 @@ From the big ones, part 2, 2026-12-24. Defaults, unless marked as asked for by t
 From the big ones, part 3, 2026-12-24. Defaults.
 
 - **One row on the home screen, only while a big race leads.** It is right below the poster, above any alarm news, and
-  has the widget's words. The season's list stays Grands Prix only.
+  has the widget's words, without the date that stands at its left. The season's list stays Grands Prix only.
 - **A screen for each race has the date, the start there and here, and the organiser's page,** with the day it was
   read, so that anybody can check a date. It has a clock of its own, because the home screen's follows only what
   comes first there.
