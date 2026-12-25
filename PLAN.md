@@ -112,7 +112,9 @@ From PR 1 and the themes step, 2026-12-23. Defaults, unless marked as asked for 
 
 - **Asked for:** SwiftUI and WidgetKit, iOS 26 or later, no backend, no analytics, no third-party runtime dependency
   without a strong reason, XcodeGen with the project file not committed, and data shared through an App Group.
-- **iPhone only**, in portrait and landscape.
+- **iPhone only, and in portrait only** (2026-12-25). The app used to turn with the phone, but no screen was designed
+  for landscape, and the owner found that view of little use. That it is switched off, and not designed anew, is a
+  default. The widgets and StandBy do not depend on this.
 - **Names live in `Config/App.xcconfig`.** The widget's ID is the app's plus `.widgets`; the App Group is `group.` plus
   the app's ID. Code reads them through `AppIdentity`, from each bundle's Info.plist. `ParcFerme` in target and folder
   names is the codename and is never shown to a user.
