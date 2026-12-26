@@ -29,10 +29,11 @@ extension BigRace {
             let last = Day(end, in: timeZone)
             for offset in 0...last.days(since: first) {
                 let day = first.adding(days: offset)
-                guard let sun =
-                    SunTimes.crossing(
-                        rising: rising, on: day, in: timeZone, latitude: coordinates.latitude,
-                        longitude: coordinates.longitude)
+                guard
+                    let sun =
+                        SunTimes.crossing(
+                            rising: rising, on: day, in: timeZone, latitude: coordinates.latitude,
+                            longitude: coordinates.longitude)
                 else { continue }
                 let reminder = sun.addingTimeInterval(-60 * lead)
                 if reminder >= start, sun < end { return reminder }
