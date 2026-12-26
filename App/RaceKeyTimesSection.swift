@@ -50,11 +50,11 @@ private struct RaceKeyTimeRow: View {
                 }
                 .pickerStyle(.inline)
             } label: {
+                // A button centres text that wraps.
                 row
-                    // A button centres text that wraps.
                     .multilineTextAlignment(.leading)
                     .frame(minHeight: 44)
-                .contentShape(.rect)
+                    .contentShape(.rect)
             }
             .accessibilityLabel(Text(keyTime.title))
             .accessibilityValue(Text("\(Text(selection.wrappedValue.label)), \(moment)"))
@@ -77,6 +77,7 @@ private struct RaceKeyTimeRow: View {
                 Text(selection.wrappedValue.label)
                 Image(systemName: "chevron.up.chevron.down")
                     .imageScale(.small)
+                    .accessibilityHidden(true)
             }
             .fontWeight(.semibold)
             .foregroundStyle(.tint)
