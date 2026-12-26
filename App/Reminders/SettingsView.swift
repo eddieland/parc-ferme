@@ -90,6 +90,21 @@ private struct BigRaceSection: View {
                 comes first. When this is off, no reminder for these races comes either.
                 """)
         }
+        Toggle(
+            "Suggest reminders for great races",
+            isOn: Binding(
+                get: { reminders.settings.suggestsBigRaceReminders },
+                set: { shows in reminders.change { $0.suggestsBigRaceReminders = shows } }))
+            .disabled(!isOn)
+        Toggle(
+            "Send suggestions as notifications",
+            isOn: Binding(
+                get: { reminders.settings.notifiesOfBigRaceSuggestions },
+                set: { sends in reminders.change { $0.notifiesOfBigRaceSuggestions = sends } }))
+            .disabled(!isOn)
+        PosterNote {
+            Text("A suggestion notification comes during waking hours, if iOS already allows notifications.")
+        }
         Toggle("World Endurance Championship", isOn: follows(.wec))
             // Its races are among the great ones, and none of those shows then.
             .disabled(!isOn)

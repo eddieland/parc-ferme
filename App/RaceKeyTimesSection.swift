@@ -57,7 +57,7 @@ private struct RaceKeyTimeRow: View {
                     .contentShape(.rect)
             }
             .accessibilityLabel(Text(keyTime.title))
-            .accessibilityValue(Text("\(Text(selection.wrappedValue.label)), \(moment)"))
+            .accessibilityValue(Text("\(Text(choice.label)), \(moment)"))
         } else {
             details.accessibilityElement(children: .combine)
         }
@@ -74,7 +74,7 @@ private struct RaceKeyTimeRow: View {
             details
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 6) {
-                Text(selection.wrappedValue.label)
+                Text(choice.label)
                 Image(systemName: "chevron.up.chevron.down")
                     .imageScale(.small)
                     .accessibilityHidden(true)
@@ -104,11 +104,13 @@ private struct RaceKeyTimeRow: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var selection: Binding<BigRaceReminder> {
+    private var choice: BigRaceReminder { selection.wrappedValue ?? .off }
+
+    private var selection: Binding<BigRaceReminder?> {
         Binding {
-            reminders.settings.reminder(for: race, keyTime: keyTime)
+            reminders.settings.reminderChoice(for: race, keyTime: keyTime)
         } set: { reminder in
-            reminders.setReminder(reminder, for: race, keyTime: keyTime)
+            if let reminder { reminders.setReminder(reminder, for: race, keyTime: keyTime) }
         }
     }
 }
@@ -120,7 +122,7 @@ private struct RaceKeyTimeRow: View {
 }
 
 extension BigRaceReminder {
-    fileprivate var label: LocalizedStringKey {
+    var label: LocalizedStringKey {
         switch self {
         case .off: "No"
         case .notification: "Notification"

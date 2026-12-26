@@ -49,11 +49,13 @@ final class NotificationHandler: NSObject, UNUserNotificationCenterDelegate {
         let action = Action(rawValue: response.actionIdentifier)
         let data = response.notification.request.content.userInfo[SystemNotifications.sessionsKey] as? Data
         let sessions = data.flatMap { try? JSONDecoder().decode([SessionReference].self, from: $0) }
+        let kind = PlannedNotification.Kind(rawValue: response.notification.request.content.categoryIdentifier)
+        let opensRace = kind == .bigRaceSuggestion && response.actionIdentifier == UNNotificationDefaultActionIdentifier
         // It is only called once, below.
         nonisolated(unsafe) let finish = finish
         Task { @MainActor in
-            // Any other tap only opens the app, which shows the offer itself.
             if let action, let sessions { await answer(action, for: sessions) }
+            if opensRace { reminders?.suggestedRaceToOpen = sessions?.first?.bigRaceID }
             unsafe finish()
         }
     }

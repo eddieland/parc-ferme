@@ -19,6 +19,7 @@ struct SeasonList: View {
     let showsWidgetHint: Bool
     let followedSeries: Set<BigRace.Series>
     let seriesNow: Date
+    let bigRaceSuggestion: BigRace?
 
     var body: some View {
         ScrollViewReader { scroll in
@@ -170,6 +171,9 @@ struct SeasonList: View {
         }
         StartNewsSection()
         AlarmSection()
+        if let bigRaceSuggestion, let start = bigRaceSuggestion.start.start {
+            BigRaceSuggestionCard(race: bigRaceSuggestion, start: start)
+        }
         if showsWidgetHint {
             Text("To add the widget, touch and hold the Home Screen, then tap the brush and Add Widget.")
                 .font(.footnote)

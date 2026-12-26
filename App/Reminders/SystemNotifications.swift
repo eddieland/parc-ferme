@@ -53,6 +53,11 @@ struct SystemNotifications {
     }
 
     func add(_ notification: PlannedNotification) async throws {
+        if let time = notification.localTime {
+            let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
+            try await add(notification, id: notification.id, trigger: trigger)
+            return
+        }
         // In UTC, so that it comes at the same moment wherever the iPhone is by then.
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
@@ -66,7 +71,7 @@ struct SystemNotifications {
         let content = UNMutableNotificationContent()
         content.title = notification.title
         content.body = notification.body
-        content.sound = .default
+        if notification.kind != .bigRaceSuggestion { content.sound = .default }
         content.categoryIdentifier = notification.kind.rawValue
         if let sessions = try? JSONEncoder().encode(notification.offered) {
             content.userInfo[Self.sessionsKey] = sessions

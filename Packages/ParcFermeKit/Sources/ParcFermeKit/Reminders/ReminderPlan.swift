@@ -153,6 +153,7 @@ struct ReminderPlanner {
         addChanges()
         addNews()
         keepWhatFits()
+        addBigRaceSuggestions()
     }
 
     // MARK: One session

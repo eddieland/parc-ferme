@@ -208,7 +208,11 @@ private struct ReminderSection: View {
             .pickerStyle(.inline)
             .labelsHidden()
             if reminder.wrappedValue == .notification { NotificationPermissionRow() }
-            if reminders.plan?.isUnset(race) == true { AlarmPermissionRow() }
+            if reminder.wrappedValue == .alarm,
+                reminders.alarmPermission != .allowed || reminders.plan?.isUnset(race) == true
+            {
+                AlarmPermissionRow()
+            }
         } else if BigRaceStore.shared.isOn {
             // A widget from before the change can still lead here.
             Text("You do not follow this series in Settings, so no reminder can come.")
@@ -221,7 +225,8 @@ private struct ReminderSection: View {
     /// What is planned, and not what was just chosen: iOS may still be asking for permission.
     private var note: LocalizedStringKey? {
         guard let start = race.start.start else {
-            return reminder.wrappedValue == .off ? nil : "It can only come once the start time is known."
+            let isOff = reminders.settings.reminder(for: race) == .off
+            return isOff ? nil : "It can only come once the start time is known."
         }
         if let time = reminders.plan?.alarmDate(for: race)?.ringText(before: start, in: reminders.timeZone) {
             return "Rings at \(time), through silent mode and a Focus."
@@ -236,11 +241,11 @@ private struct ReminderSection: View {
         return nil
     }
 
-    private var reminder: Binding<BigRaceReminder> {
+    private var reminder: Binding<BigRaceReminder?> {
         Binding {
-            reminders.settings.reminder(for: race)
+            reminders.settings.reminderChoice(for: race)
         } set: { reminder in
-            reminders.setReminder(reminder, for: race)
+            if let reminder { reminders.setReminder(reminder, for: race) }
         }
     }
 }

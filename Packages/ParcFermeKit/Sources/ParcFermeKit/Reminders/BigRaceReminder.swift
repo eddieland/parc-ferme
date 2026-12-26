@@ -1,6 +1,6 @@
 import Foundation
 
-/// What someone asked for before a big race. Nothing comes for one without it.
+/// What someone chose about a reminder for a big race.
 public enum BigRaceReminder: Hashable, Sendable {
     case off, notification, alarm
 }
@@ -32,6 +32,9 @@ extension SessionReference {
 
     var isBigRace: Bool { circuitID.hasPrefix(Self.bigRacePrefix) }
 
+    /// The big race a suggestion opens, if it is still in the list.
+    public var bigRaceID: BigRace.ID? { BigRace.bundled.first { $0.reference == self }?.id }
+
     func title(start: Date, at date: Date) -> String {
         if let keyTime { return String(localized: keyTime.title) }
         return kind.title(start: start, at: date)
@@ -51,21 +54,29 @@ extension ReminderSettings {
         }
     }
 
-    /// What the person chose for this race.
+    /// What the person chose for this race, with no reminder as the default.
     public func reminder(for race: BigRace, keyTime: RaceKeyTime? = nil) -> BigRaceReminder {
+        reminderChoice(for: race, keyTime: keyTime) ?? .off
+    }
+
+    /// Nil until the person has chosen something. An explicit No is a choice too.
+    public func reminderChoice(for race: BigRace, keyTime: RaceKeyTime? = nil) -> BigRaceReminder? {
         let reference = race.reference(for: keyTime)
-        if answers.last(where: { $0.session == reference })?.isYes == true { return .alarm }
-        return notifiedBigRaces.contains(reference) ? .notification : .off
+        let answer = answers.last { $0.session == reference }?.isYes
+        if answer == true { return .alarm }
+        if notifiedBigRaces.contains(reference) { return .notification }
+        return answer == nil ? nil : .off
     }
 
     /// An alarm is the same yes as for a session at night, so that it can be changed and removed in the same place.
     public mutating func setReminder(_ reminder: BigRaceReminder, for race: BigRace, keyTime: RaceKeyTime? = nil) {
         let reference = race.reference(for: keyTime)
-        answers.removeAll { $0.session == reference }
         notifiedBigRaces.remove(reference)
         switch reminder {
-        case .off: break
-        case .notification: notifiedBigRaces.insert(reference)
+        case .off: answer(false, for: reference)
+        case .notification:
+            answers.removeAll { $0.session == reference }
+            notifiedBigRaces.insert(reference)
         case .alarm: answer(true, for: reference)
         }
     }
