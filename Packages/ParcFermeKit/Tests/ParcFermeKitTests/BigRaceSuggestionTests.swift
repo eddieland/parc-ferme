@@ -19,9 +19,9 @@ struct BigRaceSuggestionTests: AlarmPlanning {
         at now: String, races: [BigRace] = [early], season: Season = .sample(),
         record: ReminderRecord = ReminderRecord(), in timeZone: TimeZone? = nil, canNotify: Bool = true
     ) -> ReminderPlan {
-        let choices = settings {
-            $0.notifiesOfBigRaceSuggestions = true
-            $0.suggestsBigRaceReminders = false
+        let choices = settings { choices in
+            choices.notifiesOfBigRaceSuggestions = true
+            choices.suggestsBigRaceReminders = false
         }
         return ReminderPlan(
             season: season, bigRaces: races, settings: choices, record: record,

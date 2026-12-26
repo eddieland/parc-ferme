@@ -153,9 +153,9 @@ struct HomeView: View {
             @MainActor func show(_ now: Date) -> Date? {
                 upNext = SeasonStore.shared.upNext(at: now, in: timeZone)
                 sharedRace = season?.sharedRace(at: now, of: followed, in: timeZone)
-                let suggestion = season.map {
+                let suggestion = season.map { season in
                     ReminderPlan.bigRaceSuggestion(
-                        season: $0, bigRaces: races, settings: reminders.settings, now: now, timeZone: timeZone)
+                        season: season, bigRaces: races, settings: reminders.settings, now: now, timeZone: timeZone)
                 }
                 bigRaceSuggestion = suggestion?.race
                 return suggestion?.nextChange
