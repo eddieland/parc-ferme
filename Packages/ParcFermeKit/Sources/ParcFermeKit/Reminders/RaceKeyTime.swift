@@ -16,7 +16,7 @@ public enum RaceKeyTime: String, CaseIterable, Codable, Hashable, Sendable {
 
 extension BigRace {
     /// The first such moment during the race, calculated on the track's calendar.
-    public func date(of keyTime: RaceKeyTime) -> Date? {
+    public func keyTimeDate(for keyTime: RaceKeyTime) -> Date? {
         guard length == .hours(24), let coordinates, let start = start.start else { return nil }
         let end = start.addingTimeInterval(24 * 3600)
         switch keyTime {
@@ -29,9 +29,10 @@ extension BigRace {
             let last = Day(end, in: timeZone)
             for offset in 0...last.days(since: first) {
                 let day = first.adding(days: offset)
-                guard let sun = SunTimes.crossing(
-                    rising: rising, on: day, in: timeZone, latitude: coordinates.latitude,
-                    longitude: coordinates.longitude)
+                guard let sun =
+                    SunTimes.crossing(
+                        rising: rising, on: day, in: timeZone, latitude: coordinates.latitude,
+                        longitude: coordinates.longitude)
                 else { continue }
                 let reminder = sun.addingTimeInterval(-60 * lead)
                 if reminder >= start, sun < end { return reminder }

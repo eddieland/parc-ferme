@@ -16,7 +16,7 @@ extension BigRace {
 
     fileprivate func asRace(for keyTime: RaceKeyTime?) -> Race {
         var time: SessionTime? = start
-        if let keyTime, start.start != nil { time = date(of: keyTime).map(SessionTime.at) }
+        if let keyTime, start.start != nil { time = keyTimeDate(for: keyTime).map(SessionTime.at) }
         let sessions = time.map { [Session(kind: .race, time: $0)] } ?? []
         var race = Race(
             name: name, circuitID: reference.circuitID, circuitName: locality, locality: locality, country: country,
@@ -46,7 +46,7 @@ extension ReminderSettings {
             if race.isAhead(at: now), reminder(for: race) == .notification { return true }
             return RaceKeyTime.allCases.contains { keyTime in
                 reminder(for: race, keyTime: keyTime) == .notification
-                    && race.date(of: keyTime).map { $0 > now } == true
+                    && race.keyTimeDate(for: keyTime).map { $0 > now } == true
             }
         }
     }
@@ -100,7 +100,7 @@ extension ReminderPlanner {
     mutating func add(_ race: BigRace) {
         if let start = race.start.start { add(race, at: start, keyTime: nil) }
         for keyTime in RaceKeyTime.allCases where settings.reminder(for: race, keyTime: keyTime) != .off {
-            guard let date = race.date(of: keyTime) else { continue }
+            guard let date = race.keyTimeDate(for: keyTime) else { continue }
             add(race, at: date, keyTime: keyTime)
         }
         if race.coordinates != nil { shareDeliveries(for: race.reference) }

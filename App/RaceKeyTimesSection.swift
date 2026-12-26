@@ -9,10 +9,10 @@ struct RaceKeyTimesSection: View {
     @Environment(ReminderModel.self) private var reminders
 
     var body: some View {
-        if race.date(of: .start) != nil {
+        if race.keyTimeDate(for: .start) != nil {
             PosterHeading(text: "Key times")
             ForEach(RaceKeyTime.allCases, id: \.self) { keyTime in
-                if let date = race.date(of: keyTime) {
+                if let date = race.keyTimeDate(for: keyTime) {
                     RaceKeyTimeRow(race: race, keyTime: keyTime, date: date, now: now, timeZone: timeZone)
                 }
             }
@@ -24,7 +24,7 @@ struct RaceKeyTimesSection: View {
             }
             if RaceKeyTime.allCases.contains(where: { keyTime in
                 reminders.settings.reminder(for: race, keyTime: keyTime) == .notification
-                    && race.date(of: keyTime).map { $0 > now } == true
+                    && race.keyTimeDate(for: keyTime).map { $0 > now } == true
             }) {
                 NotificationPermissionRow()
             }

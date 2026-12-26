@@ -30,10 +30,11 @@ struct RaceKeyTimeTests: AlarmPlanning {
         for keyTime in RaceKeyTime.allCases { choices.setReminder(.notification, for: race, keyTime: keyTime) }
         #expect(choices.reminder(for: race) == .off)
         let result = plan(race, choices: choices)
-        #expect(result.notifications.map(\.fireDate) == [
-            date("2027-01-30T18:40:00Z"), date("2027-01-30T22:46:00Z"),
-            date("2027-01-31T11:44:00Z"), date("2027-01-31T18:25:00Z"),
-        ])
+        #expect(
+            result.notifications.map(\.fireDate) == [
+                date("2027-01-30T18:40:00Z"), date("2027-01-30T22:46:00Z"),
+                date("2027-01-31T11:44:00Z"), date("2027-01-31T18:25:00Z"),
+            ])
         let saved = try JSONEncoder().encode(choices)
         #expect(try JSONDecoder().decode(ReminderSettings.self, from: saved) == choices)
         #expect(choices.notifies(ofAnyOf: [race], at: date("2027-01-31T10:00:00Z")))
@@ -45,7 +46,7 @@ struct RaceKeyTimeTests: AlarmPlanning {
         choices.setReminder(.alarm, for: race, keyTime: .last15Minutes)
         choices.setReminder(.notification, for: race, keyTime: .beforeSunrise)
         let dayOnly = endurance("2027-01-30")
-        #expect(RaceKeyTime.allCases.allSatisfy { dayOnly.date(of: $0) == nil })
+        #expect(RaceKeyTime.allCases.allSatisfy { dayOnly.keyTimeDate(for: $0) == nil })
         for changed in [dayOnly, race.cancelled] {
             let result = plan(changed, choices: choices)
             #expect(result.notifications.isEmpty)
@@ -62,7 +63,7 @@ struct RaceKeyTimeTests: AlarmPlanning {
         let first = plan(race, choices: choices)
         let moved = endurance("2027-01-31T18:40:00Z")
         let result = plan(moved, choices: choices, record: applied(first), at: "2027-01-30T10:00:00Z")
-        #expect(result.notificationDate(for: moved, keyTime: .beforeSunrise) == moved.date(of: .beforeSunrise))
+        #expect(result.notificationDate(for: moved, keyTime: .beforeSunrise) == moved.keyTimeDate(for: .beforeSunrise))
         #expect(result.alarms.map(\.fireDate) == [date("2027-02-01T18:25:00Z")])
         #expect(result.changes.map(\.event) == [.moved])
         // The change waits for waking hours. The opted-in morning notification still comes before waking hours.
@@ -94,11 +95,11 @@ struct RaceKeyTimeTests: AlarmPlanning {
         choices.setReminder(.alarm, for: race, keyTime: .start)
         let result = plan(race, choices: choices)
         #expect(result.alarms.count == 1 && result.notifications.isEmpty)
-        #expect(result.alarmDate(for: race, keyTime: .start) == race.date(of: .start))
+        #expect(result.alarmDate(for: race, keyTime: .start) == race.keyTimeDate(for: .start))
         let refused = plan(race, choices: choices, canSetAlarms: false)
         #expect(refused.alarms.isEmpty && refused.notifications.count == 1)
         #expect(refused.isUnset(race, keyTime: .start) && refused.isUnsetNotified)
-        #expect(refused.notificationDate(for: race, keyTime: .start) == race.date(of: .start))
+        #expect(refused.notificationDate(for: race, keyTime: .start) == race.keyTimeDate(for: .start))
     }
 
     @Test func aFullQueueCountsAKeyTimeOnce() {

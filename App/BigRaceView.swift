@@ -118,8 +118,8 @@ struct BigRaceView: View {
 
     private var nextChange: Date? {
         let outlook = BigRaceOutlook(race: race, now: now, timeZone: timeZone)
-        let keyTimes = RaceKeyTime.allCases.compactMap { race.date(of: $0) }.filter { $0 > now }
-        return ([outlook.nextChange].compactMap { $0 } + keyTimes).min()
+        let keyTimes = RaceKeyTime.allCases.compactMap { race.keyTimeDate(for: $0) }.filter { $0 > now }
+        return ([outlook.nextChange].compactMap(\.self) + keyTimes).min()
     }
 }
 

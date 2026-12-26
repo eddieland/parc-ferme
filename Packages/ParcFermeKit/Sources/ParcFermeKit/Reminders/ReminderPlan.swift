@@ -301,7 +301,7 @@ struct ReminderPlanner {
     /// Such a race then needs another plan before it comes, and only opening the app is sure to make one. So it gives
     /// way only if a notification in the weeks before it can say so, and keeps its place otherwise.
     private mutating func giveWay() {
-        let followed = Set(bigRaces.filter(\.isForFollowersOnly).map { $0.reference.circuitID })
+        let followed = Set(bigRaces.filter(\.isForFollowersOnly).map(\.reference.circuitID))
         func isFollowed(_ notification: PlannedNotification) -> Bool {
             notification.kind == .session && notification.marks.contains { followed.contains($0.session.circuitID) }
         }

@@ -24,7 +24,7 @@ enum SunTimes {
         var minute = noon
         for _ in 0..<3 {
             // USNO's Approximate Solar Coordinates, https://aa.usno.navy.mil/faq/sun_approx
-            let days = minute / 1440 - 10_957.5 // J2000.0 is 2000-01-01 at 12:00 UTC.
+            let days = minute / 1440 - 10_957.5  // J2000.0 is 2000-01-01 at 12:00 UTC.
             let anomaly = radians(357.529 + 0.98560028 * days)
             let meanLongitude = 280.459 + 0.98564736 * days
             let longitude = radians(meanLongitude + 1.915 * sin(anomaly) + 0.020 * sin(2 * anomaly))
@@ -33,7 +33,8 @@ enum SunTimes {
             let equation = 4 * (meanLongitude - rightAscension).remainder(dividingBy: 360)
             let declination = asin(sin(obliquity) * sin(longitude))
             // 50 arcminutes below the horizon accounts for average refraction and the Sun's radius.
-            let hourCosine = (sin(radians(-50.0 / 60)) - sin(latitude) * sin(declination))
+            let hourCosine =
+                (sin(radians(-50.0 / 60)) - sin(latitude) * sin(declination))
                 / (cos(latitude) * cos(declination))
             guard (-1...1).contains(hourCosine) else { return nil }
             let hoursFromNoon = acos(hourCosine) * 12 / .pi
