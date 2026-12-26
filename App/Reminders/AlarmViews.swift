@@ -230,7 +230,7 @@ struct AlarmView: View {
                         Button("Set alarm") { Task { await reminders.setAlarms(for: [session]) } }
                             .buttonStyle(.poster)
                     } else {
-                        LeadPicker(title: "Rings", lead: lead)
+                        if session.keyTime == nil { LeadPicker(title: "Rings", lead: lead) }
                         Button("Remove alarm", role: .destructive) {
                             Task { await reminders.removeAlarms(for: [session]) }
                         }
@@ -242,7 +242,7 @@ struct AlarmView: View {
             }
             .posterRow(themes.theme.onScreen(in: colorScheme))
         }
-        .posterTitle(String(localized: session.kind.name))
+        .posterTitle(String(localized: session.keyTime?.title ?? session.kind.name))
         .posterScreen()
     }
 

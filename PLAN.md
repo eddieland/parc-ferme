@@ -40,6 +40,7 @@ plan's, not GitHub's.
 | Follow WEC, step 2 | Its season on a screen of its own, and cancelled races | Done |
 | Follow WEC, step 3 | A quiet row below the poster in a shared week, and reminders for Grands Prix stay first | Done |
 | Follow WEC, step 4 | Its calendar on the first screen | Done |
+| 24-hour races | A notification or an alarm at each of four key times | Implemented |
 | Checks | A strict compiler, SwiftLint, and one `make lint` for every file | Done |
 
 ## The next pull requests
@@ -808,8 +809,22 @@ From the WEC calendar on the first screen.
 - **The shared poster keeps its position when it is in view.** When switching while reading the race rows, Home
   remembers the first visible row of each season and returns to it on the next switch from the schedule.
 
+From the key times of a 24-hour race.
+
+- **Each choice starts at No.** The race's screen offers a notification or an alarm at the start, 15 minutes before
+  sunset, 30 minutes before sunrise, and with 15 minutes left. Each has its own choice. A race without a start time
+  offers none. A time outside the race is left out.
+- **Daylight is calculated offline** from the track coordinates in `big-races.json` and the track's calendar. The
+  [US Naval Observatory's method](https://aa.usno.navy.mil/faq/sun_approx) uses a standard horizon. The screen says
+  the time in the viewer's time zone and names the night by its evening, as for other reminders.
+- **The choices follow changes to the start.** The reminders share the usual queue. A reminder at the same minute as
+  another for that race is delivered once, with a ringing alarm first. A notification comes at its chosen time even
+  at night. An alarm chosen for a key time also rings by day. Notices about moved alarms follow waking hours.
+
 ## Open
 
+- **Key times.** Check the menu and its date at large text sizes and with VoiceOver, and verify permission prompts
+  and delivery for a key-time notification and alarm.
 - **Asking the organiser of WEC.** Its terms, read strictly, do not allow even dates noted by hand. Before an App Store
   launch it has to be asked. The owner decides when.
 - **Artwork.** [`design/CATALOGUE.md`](design/CATALOGUE.md) shows the pictures ready to use: small objects, scenes and

@@ -15,7 +15,7 @@ extension ReminderPlanner {
         }
         // A change that the person removed the alarm for themselves is settled.
         changes.removeAll { change in !isWanted(change.session) && race(of: change.session) != nil }
-        plan.changes = changes.map { tell($0) }
+        plan.changes = changes.filter { plan.shared[$0.session] == nil }.map { tell($0) }
     }
 
     /// Shows a change that nobody has heard of yet, or plans the notification that says it.
@@ -185,7 +185,7 @@ extension ReminderPlanner {
     }
 
     private func change(of old: SessionAlarm) -> AlarmChange? {
-        guard !isTurnedOff(old.session) else { return nil }
+        guard !isTurnedOff(old.session), plan.shared[old.session] == nil else { return nil }
         let untold = record.changes.first { change in
             change.id == old.session.id && change.notifiesAt != nil && [.moved, .setAgain].contains(change.event)
         }
@@ -234,6 +234,9 @@ extension ReminderPlanner {
             return "\(alarm.name): The race is not in the latest calendar, but it is not cancelled either. "
                 + "The alarm stays."
         }
+        if alarm.session.keyTime != nil {
+            return "\(alarm.name): the alarm now rings \(alarm.fireDate.nightText(in: timeZone, locale: locale))."
+        }
         let ring = alarm.fireDate.ringText(before: alarm.start, in: timeZone, locale: locale)
         let shift = oldStart.flatMap { alarm.start.shift(from: $0, in: timeZone, locale: locale) }
         return "\(alarm.name): it \(shift.map { "now starts \($0)," } ?? "starts") "
@@ -254,7 +257,8 @@ extension ReminderPlanner {
         }
         if race.status == .cancelled { return because(.cancelled, "the race is cancelled.") }
         guard let session = race.sessions.first(where: { $0.kind == reference.kind }) else {
-            return because(.dropped, "it is no longer part of the weekend.")
+            return because(
+                .dropped, reference.keyTime == nil ? "it is no longer part of the weekend." : "this key time is gone.")
         }
         guard let start = session.time.start else {
             return because(.timeUnknown, "its time is not known any more. The alarm comes back when it is.")

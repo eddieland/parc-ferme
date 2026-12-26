@@ -195,11 +195,12 @@ struct UpNextTests {
 extension BigRace {
     /// An invented race. Its start is a full time or only a date.
     static func sample(
-        _ name: String = "Example", start: String, length: Length, zone id: String = "GMT"
+        _ name: String = "Example", start: String, length: Length, zone id: String = "GMT",
+        coordinates: Coordinates? = nil
     ) -> BigRace {
         BigRace(
             name: name, shortName: name, series: nil, isForFollowersOnly: false, isCancelled: false,
-            locality: "Town", country: "Land", timeZone: zone(id),
+            locality: "Town", country: "Land", timeZone: zone(id), coordinates: coordinates,
             start: Day(start).map(SessionTime.toBeConfirmed) ?? .at(date(start)), length: length,
             sources: [URL(string: "https://example.com")!], read: Day("2030-01-01")!)
     }
