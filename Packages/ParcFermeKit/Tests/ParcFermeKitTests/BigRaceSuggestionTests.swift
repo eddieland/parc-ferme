@@ -125,7 +125,9 @@ struct BigRaceSuggestionTests: AlarmPlanning {
     @Test func followingTheSeriesStillOnlyOffersTheGreatRaces() throws {
         let races = BigRace.Series.wec.races
         let leMans = try #require(races.first { !$0.isForFollowersOnly })
-        let qatar = try #require(races.first { $0.isForFollowersOnly })
+        // Outside the macro, which takes no key path here.
+        let firstForFollowers = races.first(where: \.isForFollowersOnly)
+        let qatar = try #require(firstForFollowers)
         let near = qatar.day.adding(days: -1).noon(in: .gmt).formatted(.iso8601)
         #expect(card(at: near, races: races).race == nil)
         let week = leMans.day.adding(days: -1).noon(in: .gmt).formatted(.iso8601)
