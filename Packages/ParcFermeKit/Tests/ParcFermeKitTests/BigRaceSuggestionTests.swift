@@ -122,6 +122,16 @@ struct BigRaceSuggestionTests: AlarmPlanning {
         #expect(card(at: "2030-03-09T15:00:00Z", races: races).race == Self.late)
     }
 
+    @Test func aQuestionJoinsItsRaceAboveTheNews() {
+        let race = Self.early.id
+        let other = Self.late.id
+        #expect(BigRaceSuggestionPlacement(race: race, poster: race, row: nil) == .poster)
+        #expect(BigRaceSuggestionPlacement(race: race, poster: nil, row: race) == .row)
+        #expect(BigRaceSuggestionPlacement(race: race, poster: nil, row: nil) == .afterNews)
+        #expect(BigRaceSuggestionPlacement(race: race, poster: other, row: race) == .afterNews)
+        #expect(BigRaceSuggestionPlacement(race: race, poster: nil, row: other) == .afterNews)
+    }
+
     @Test func followingTheSeriesStillOnlyOffersTheGreatRaces() throws {
         let races = BigRace.Series.wec.races
         let leMans = try #require(races.first { !$0.isForFollowersOnly })

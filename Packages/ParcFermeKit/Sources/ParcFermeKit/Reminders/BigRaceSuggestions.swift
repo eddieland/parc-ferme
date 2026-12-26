@@ -1,5 +1,19 @@
 import Foundation
 
+/// Where the first screen asks about a race, given what it already shows above the news.
+public enum BigRaceSuggestionPlacement: Equatable, Sendable {
+    case poster, row, afterNews
+
+    /// The leading race belongs to the poster. The shared row appears only when there is no leading big race.
+    public init(race: BigRace.ID, poster: BigRace.ID?, row: BigRace.ID?) {
+        if let poster {
+            self = poster == race ? .poster : .afterNews
+        } else {
+            self = row == race ? .row : .afterNews
+        }
+    }
+}
+
 extension ReminderPlan {
     /// The next great race to ask about on the first screen, and when the answer might change.
     public static func bigRaceSuggestion(

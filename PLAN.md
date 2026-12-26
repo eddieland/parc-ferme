@@ -828,9 +828,11 @@ From the key times of a 24-hour race.
 
 From the question before a great race. Defaults, unless marked as asked for by the owner's coordinator.
 
-- **Asked for: one quiet card on the first screen,** under the poster and its news. It names the race and gives the
-  day and start on the viewer's clock. From seven days of 24 hours before the start until it starts, the nearest race
-  that can have a question comes first. With two starts at the same moment, the names give their order.
+- **Asked for: one quiet card on the first screen.** From seven days of 24 hours before the start until it starts,
+  the nearest race that can have a question comes first. With two starts at the same moment, the names give their order.
+- **Asked for: when the race is already by the poster or in the row below it,** the question stands close under the
+  race with no rule between them. VoiceOver names the race in the question and each choice. Otherwise the card
+  stands under the news and gives the race's name, day and start on the viewer's clock.
 - **Asked for: only great races with a start time.** Following WEC brings its whole calendar, and the races already on
   the great list can have the question. Cancelled races and testing have none. A correction moves the week with the
   start.
@@ -860,8 +862,9 @@ From the question before a great race. Defaults, unless marked as asked for by t
 
 ## Open
 
-- **The question before a great race.** Check the card at large text sizes and with VoiceOver, and the notification's
-  delivery in waking hours and its tap into the race's screen.
+- **The question before a great race.** The original card has been seen in the simulator in two themes and at all
+  text sizes. Check the question under its race, including with VoiceOver, and the notification's delivery in waking
+  hours and its tap into the race's screen.
 - **Key times.** Check the menu and its date at large text sizes and with VoiceOver, and verify permission prompts
   and delivery for a key-time notification and alarm.
 - **Asking the organiser of WEC.** Its terms, read strictly, do not allow even dates noted by hand. Before an App Store

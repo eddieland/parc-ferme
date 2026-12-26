@@ -1,10 +1,11 @@
 import ParcFermeKit
 import SwiftUI
 
-/// A question on the poster's field, below the news.
+/// A question on the poster's field, under the race it is for or below the news.
 struct BigRaceSuggestionCard: View {
     let race: BigRace
     let start: Date
+    let showsRace: Bool
 
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.timeZone) private var timeZone
@@ -12,16 +13,8 @@ struct BigRaceSuggestionCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(race.name)
-                    .font(.headline)
-                Text(start, format: Date.FormatStyle(timeZone: timeZone).weekday(.wide).month().day().hour().minute())
-                    .monospacedDigit()
-                    .quiet()
-                Text("Would you like a reminder?")
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .combine)
+            question
+                .fixedSize(horizontal: false, vertical: true)
             if textSize.isAccessibilitySize {
                 stackedChoices
             } else {
@@ -33,7 +26,24 @@ struct BigRaceSuggestionCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 4)
+        .padding(.vertical, showsRace ? 4 : 0)
+    }
+
+    @ViewBuilder private var question: some View {
+        if showsRace {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(race.name)
+                    .font(.headline)
+                Text(start, format: Date.FormatStyle(timeZone: timeZone).weekday(.wide).month().day().hour().minute())
+                    .monospacedDigit()
+                    .quiet()
+                Text("Would you like a reminder?")
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            Text("Would you like a reminder?")
+                .accessibilityLabel("Would you like a reminder for \(race.name)?")
+        }
     }
 
     private var stackedChoices: some View {
@@ -53,5 +63,6 @@ struct BigRaceSuggestionCard: View {
         Button(reminder.label) {
             reminders.setReminder(reminder, for: race, asksPermission: false)
         }
+        .accessibilityLabel(Text("\(Text(reminder.label)), \(race.name)"))
     }
 }
