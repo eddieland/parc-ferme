@@ -20,6 +20,7 @@ struct HomeView: View {
     /// Passed down, because a row whose race has not changed is not drawn again when the device moves to another zone.
     @State private var timeZone = TimeZone.current
     @State private var path: [Screen] = []
+    @State private var followedSeries = BigRaceStore.shared.activeSeries
     @State private var hasWidget = true
     @State private var isFetching = false
 
@@ -38,7 +39,7 @@ struct HomeView: View {
                 if let season {
                     SeasonList(
                         season: season, now: now, bigRace: upNext.bigRace, sharedRace: sharedRace,
-                        showsWidgetHint: !hasWidget)
+                        showsWidgetHint: !hasWidget, followedSeries: followedSeries, seriesNow: upNext.now)
                 } else {
                     ContentUnavailableView("No calendar yet", systemImage: "calendar")
                         .posterTitle(themes.theme.line)
@@ -90,6 +91,7 @@ struct HomeView: View {
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             timeZone = .current
+            followedSeries = BigRaceStore.shared.activeSeries
             season = SeasonStore.shared.season(at: .now)
             standings.update()
             hasWidget = (try? await WidgetCenter.shared.currentConfigurations().isEmpty) != true
@@ -172,7 +174,7 @@ struct HomeView: View {
     @ViewBuilder
     private func destination(_ screen: Screen) -> some View {
         switch screen {
-        case .settings: SettingsView()
+        case .settings: SettingsView { followedSeries = BigRaceStore.shared.activeSeries }
         case .theme: ThemeView()
         case .race(let id): raceView(id)
         case .bigRaces: BigRaceList(now: upNext.now)
@@ -193,11 +195,11 @@ struct HomeView: View {
 
     /// The series that this race's screen links to: one that somebody follows, unless they have come from its season.
     private func linkedSeries(of race: BigRace) -> BigRace.Series? {
-        let store = BigRaceStore.shared
+        let followed = BigRaceStore.shared.activeSeries
         // Not what this screen has led to: its row would go while the season slides over it.
         let before = path.prefix { $0 != .bigRace(race.id) }
         return race.series.flatMap { series in
-            store.isOn && store.followed.contains(series) && !before.contains(.series(series)) ? series : nil
+            followed.contains(series) && !before.contains(.series(series)) ? series : nil
         }
     }
 

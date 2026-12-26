@@ -39,6 +39,7 @@ plan's, not GitHub's.
 | Follow WEC, step 1 | A switch that brings the nine races of the World Endurance Championship | Done |
 | Follow WEC, step 2 | Its season on a screen of its own, and cancelled races | Done |
 | Follow WEC, step 3 | A quiet row below the poster in a shared week, and reminders for Grands Prix stay first | Done |
+| Follow WEC, step 4 | Its calendar on the first screen | Done |
 | Checks | A strict compiler, SwiftLint, and one `make lint` for every file | Done |
 
 ## The next pull requests
@@ -774,8 +775,8 @@ From following WEC, step 1, 2026-12-24. Defaults, unless marked as asked for by 
 From following WEC, step 2, 2026-12-24. Defaults, unless marked as asked for by the owner.
 
 - **Asked for: the look of the drawing,** made from the rows of the poster's own season.
-- **Two ways lead to the season:** a row under its switch in the settings, and one on the screen of each of its races.
-  Both are only there for whoever follows it. The first screen has no new row for it.
+- **The season opens on the first screen,** from a row under its switch in the settings, and from each of its races.
+  These ways are for whoever follows it.
 - **The Grand Prix of the same weekend is found by the venues' days,** so it is the same one for everybody. In New
   Zealand, Austin starts on Monday morning, and is still on the weekend of the race in Spain.
 - **The season is the year's list,** also with what is over. Once the next year's list is in, the old one is gone.
@@ -794,6 +795,18 @@ From following WEC, step 3, 2026-12-24. Defaults, unless marked as asked for by 
   it. Its screen says so, and the first notification in those weeks asks to open the app, which plans it. Without one
   that can say so, it does not give way.
 - **A race that everybody sees keeps its place in that queue,** as before.
+
+From the WEC calendar on the first screen.
+
+- **Asked for: Formula 1 and WEC above the season list,** with a tap or a sideways swipe to switch. This appears only
+  while WEC is followed and great races are on. The settings row still opens the season on its own screen.
+- **The next-race poster and its news are shared.** The switch comes below them and stays above the races as they
+  scroll. It uses the theme's field and accent for contrast, like the standings switch. At large text sizes its
+  labels can stack. VoiceOver says “World Endurance Championship” and identifies the selected season.
+- **Home starts on Formula 1.** A widget opens its own destination and Back returns to the Home season that was open.
+  Back from a race opened in the app does the same. Turning off WEC or great races takes Home back to Formula 1.
+- **The shared poster keeps its position when it is in view.** When switching while reading the race rows, Home
+  remembers the first visible row of each season and returns to it on the next switch from the schedule.
 
 ## Open
 
