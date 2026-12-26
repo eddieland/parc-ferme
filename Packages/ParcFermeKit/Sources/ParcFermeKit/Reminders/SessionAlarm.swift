@@ -35,11 +35,11 @@ public struct SessionAlarm: Hashable, Codable, Sendable, Identifiable {
 
     /// What the alarm says. The beginning is all that fits in the Dynamic Island, so the most important comes first.
     public var title: String {
-        "\(kind.title(start: start, at: fireDate)): \(raceName)"
+        "\(session.title(start: start, at: fireDate)): \(raceName)"
             + "\(isConfirmed ? "" : " (not confirmed)")\(isOwn ? " (your own time)" : "")"
     }
 
-    public var name: String { "\(String(localized: kind.name)), \(raceName)" }
+    public var name: String { "\(String(localized: session.keyTime?.title ?? kind.name)), \(raceName)" }
 
     var mark: SessionMark { SessionMark(session: session, start: start) }
 

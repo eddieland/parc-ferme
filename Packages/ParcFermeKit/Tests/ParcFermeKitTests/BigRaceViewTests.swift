@@ -27,6 +27,7 @@ struct BigRaceViewTests {
             country: race.country,
             // A day without a time says that it is the track's, if that is another one.
             timeZone: [.dayOnlySoon, .dayOnly].contains(state) ? TimeZone(secondsFromGMT: 3600)! : .gmt,
+            coordinates: race.coordinates,
             start: Self.start(state, now: now), length: length(state, from: day), sources: race.sources, read: race.read
         )
         let zone = state == .onTheDay ? midnight : .gmt

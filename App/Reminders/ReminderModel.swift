@@ -147,8 +147,8 @@ final class ReminderModel {
     // MARK: Big races
 
     /// The first one of each kind is also when iOS asks for permission.
-    func setReminder(_ reminder: BigRaceReminder, for race: BigRace) {
-        save { $0.setReminder(reminder, for: race) }
+    func setReminder(_ reminder: BigRaceReminder, for race: BigRace, keyTime: RaceKeyTime? = nil) {
+        save { $0.setReminder(reminder, for: race, keyTime: keyTime) }
         switch reminder {
         case .off: Task { await sync() }
         case .notification: askToNotify()

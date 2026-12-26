@@ -5,6 +5,12 @@ import Foundation
 /// It is not a `Race`: standings, reminders and confirmations count on a season having only Grands Prix, and a session
 /// there ends after two hours. The list is `Resources/big-races.json`, corrected by hand once a year.
 public struct BigRace: Hashable, Sendable {
+    struct Coordinates: Hashable, Decodable, Sendable {
+        let latitude: Double
+        let longitude: Double
+        let source: URL
+    }
+
     public enum Length: Hashable, Sendable {
         /// It is run for exactly this long, so that each hour has a number.
         case hours(Int)
@@ -33,6 +39,7 @@ public struct BigRace: Hashable, Sendable {
     public let country: String
     /// The venue's.
     public let timeZone: TimeZone
+    let coordinates: Coordinates?
     /// Only the day, as long as the organiser has not published a time.
     public let start: SessionTime
     public let length: Length
@@ -75,7 +82,7 @@ extension BigRace: Identifiable {
 extension BigRace: Decodable {
     private enum CodingKeys: CodingKey {
         case name, shortName, series, followersOnly, cancelled, locality, country, timeZoneID, weekday, date, time,
-            hours, aboutHours, lastDay, sources, read
+            hours, aboutHours, lastDay, sources, read, coordinates
     }
 
     private static let weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
@@ -106,6 +113,13 @@ extension BigRace: Decodable {
             start = .toBeConfirmed(day)
         }
         length = try Self.length(in: values, from: day)
+        coordinates = try values.decodeIfPresent(Coordinates.self, forKey: .coordinates)
+        if let coordinates {
+            try values.check(
+                (-90...90).contains(coordinates.latitude) && (-180...180).contains(coordinates.longitude)
+                    && coordinates.source.scheme == "https" && coordinates.source.host() != nil,
+                .coordinates, "Give latitude, longitude and their source")
+        }
 
         sources = try values.decode([URL].self, forKey: .sources)
         let arePages = !sources.isEmpty && sources.allSatisfy { $0.scheme == "https" && $0.host() != nil }

@@ -43,12 +43,15 @@ public struct SessionReference: Hashable, Codable, Sendable {
     let race: String
     let circuitID: String
     public let kind: SessionKind
+    /// The fixed moment this reminder belongs to, if it is for a 24-hour race's key time.
+    public let keyTime: RaceKeyTime?
 
-    init(year: Int, race: String, circuitID: String, kind: SessionKind) {
+    init(year: Int, race: String, circuitID: String, kind: SessionKind, keyTime: RaceKeyTime? = nil) {
         self.year = year
         self.race = race
         self.circuitID = circuitID
         self.kind = kind
+        self.keyTime = keyTime
     }
 
     init(year: Int, race: Race, kind: SessionKind) {
@@ -56,11 +59,13 @@ public struct SessionReference: Hashable, Codable, Sendable {
     }
 
     /// Unique in a season, and the same each time while the race keeps its name and circuit.
-    var id: String { "\(year), \(race), \(circuitID), \(kind.rawValue)" }
+    var id: String {
+        "\(year), \(race), \(circuitID), \(kind.rawValue)" + (keyTime.map { ", \($0.rawValue)" } ?? "")
+    }
 
     /// Whether it can be the same session under another name or at another circuit.
     func isLike(_ other: Self) -> Bool {
-        year == other.year && kind == other.kind
+        year == other.year && kind == other.kind && keyTime == other.keyTime
             && (Race.event(race) == Race.event(other.race) || circuitID == other.circuitID)
     }
 }
@@ -69,7 +74,7 @@ extension Season {
     /// The race that this session belongs to now. The rules are those of `Race.matches`: the event's name first, then
     /// the circuit, which is proof only if no other race is run there.
     func race(of session: SessionReference) -> Race? {
-        guard session.year == year else { return nil }
+        guard !session.isBigRace, session.year == year else { return nil }
         let sameEvent = races.filter { $0.event == Race.event(session.race) }
         if let race = sameEvent.first(where: { $0.circuitID == session.circuitID }) ?? sameEvent.first { return race }
         let sameCircuit = races.filter { $0.circuitID == session.circuitID }

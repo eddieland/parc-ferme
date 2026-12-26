@@ -2,6 +2,11 @@
   "races": [
     {
       "name": "Daytona 24 Hours",
+      "coordinates": {
+        "latitude": 29.1853,
+        "longitude": -81.0708,
+        "source": "https://www.openstreetmap.org/?mlat=29.1853&mlon=-81.0708#map=16/29.1853/-81.0708"
+      },
       "shortName": "Daytona",
       "locality": "Daytona Beach",
       "country": "United States",
@@ -127,6 +132,11 @@
     },
     {
       "name": "Nürburgring 24 Hours",
+      "coordinates": {
+        "latitude": 50.3356,
+        "longitude": 6.9475,
+        "source": "https://www.openstreetmap.org/?mlat=50.3356&mlon=6.9475#map=16/50.3356/6.9475"
+      },
       "shortName": "Nürburg",
       "locality": "Nürburg",
       "country": "Germany",
@@ -156,6 +166,11 @@
     },
     {
       "name": "Le Mans 24 Hours",
+      "coordinates": {
+        "latitude": 47.9569,
+        "longitude": 0.2072,
+        "source": "https://www.openstreetmap.org/?mlat=47.9569&mlon=0.2072#map=16/47.9569/0.2072"
+      },
       "shortName": "Le Mans",
       "series": "wec",
       "locality": "Le Mans",
@@ -172,6 +187,11 @@
     },
     {
       "name": "Spa 24 Hours",
+      "coordinates": {
+        "latitude": 50.4372,
+        "longitude": 5.9714,
+        "source": "https://www.openstreetmap.org/?mlat=50.4372&mlon=5.9714#map=16/50.4372/5.9714"
+      },
       "shortName": "Spa",
       "locality": "Stavelot",
       "country": "Belgium",

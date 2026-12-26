@@ -82,6 +82,9 @@ struct BigRaceView: View {
                     .listRowSeparator(.hidden, edges: .top)
                 facts
                 if race.isAhead(at: now) || isWaitingForTime { ReminderSection(race: race) }
+                if !outlook.isOver, !race.isCancelled, BigRaceStore.shared.races.contains(race) {
+                    RaceKeyTimesSection(race: race, now: now, timeZone: timeZone)
+                }
                 PosterHeading(text: "From the organiser")
                 ForEach(race.sources, id: \.self) { page in
                     Link(page.host() ?? page.absoluteString, destination: page)
@@ -103,14 +106,20 @@ struct BigRaceView: View {
         }
         .posterTitle(race.name)
         .posterScreen()
-        .task(id: Moment(phase: scenePhase, timeZone: timeZone)) {
+        .task(id: Moment(phase: scenePhase, timeZone: timeZone, start: race.start)) {
             guard scenePhase == .active else { return }
             now = .now
-            while let change = BigRaceOutlook(race: race, now: now, timeZone: timeZone).nextChange {
+            while let change = nextChange {
                 guard (try? await Task.sleep(for: .seconds(change.timeIntervalSinceNow))) != nil else { return }
                 now = max(change, .now)
             }
         }
+    }
+
+    private var nextChange: Date? {
+        let outlook = BigRaceOutlook(race: race, now: now, timeZone: timeZone)
+        let keyTimes = RaceKeyTime.allCases.compactMap { race.date(of: $0) }.filter { $0 > now }
+        return ([outlook.nextChange].compactMap { $0 } + keyTimes).min()
     }
 }
 
@@ -180,6 +189,7 @@ private struct BigRaceHeader: View {
 private struct Moment: Equatable {
     let phase: ScenePhase
     let timeZone: TimeZone
+    let start: SessionTime
 }
 
 /// Asks for a notification or an alarm before this race.
@@ -193,9 +203,7 @@ private struct ReminderSection: View {
         if BigRaceStore.shared.races.contains(race) {
             // All three at once: a screen of its own for three words would only be one more step.
             Picker("Remind me", selection: reminder) {
-                Text("No").tag(BigRaceReminder.off)
-                Text("Notification").tag(BigRaceReminder.notification)
-                Text("Alarm").tag(BigRaceReminder.alarm)
+                bigRaceReminderOptions()
             }
             .pickerStyle(.inline)
             .labelsHidden()

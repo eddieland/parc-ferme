@@ -40,12 +40,17 @@ public struct ReminderPlan: Equatable, Sendable {
     /// Whether each of those has its notification. One that waits for a place says so on its race's own screen.
     public var isUnsetNotified: Bool {
         unset.allSatisfy { alarm in
-            waiting.contains(alarm.session)
-                || notifications.contains { $0.id == PlannedNotification.id(of: alarm.session) }
+            let reference = delivery(for: alarm.session)
+            return waiting.contains(reference)
+                || notifications.contains { $0.id == PlannedNotification.id(of: reference) }
         }
     }
-    /// The races of a followed series whose notification iOS has no room for yet.
+    /// Reminders whose notification iOS has no room for yet, when the race screen can say so.
     var waiting: Set<SessionReference> = []
+    /// A reminder covered by another delivery for the same race at the same time.
+    var shared: [SessionReference: SessionReference] = [:]
+
+    func delivery(for reference: SessionReference) -> SessionReference { shared[reference] ?? reference }
 
     /// How long before each session its alarm rings, or would ring, in minutes.
     public internal(set) var alarmLeads: [SessionReference: Int] = [:]
@@ -191,14 +196,16 @@ struct ReminderPlanner {
     }
 
     /// At the usual time, unless it has come already.
-    mutating func addNotification(for mark: SessionMark, raceName: String, isConfirmed: Bool, isOwn: Bool = false) {
+    mutating func addNotification(
+        for mark: SessionMark, raceName: String, isConfirmed: Bool, isOwn: Bool = false, lead: Int? = nil
+    ) {
         guard !record.announced.contains(mark) else { return }
         let id = PlannedNotification.id(of: mark.session)
         let pending = record.notifications.first { $0.id == id }?.fireDate
-        guard let date = fireDate(start: mark.start, lead: settings.lead, pending: pending) else { return }
+        guard let date = fireDate(start: mark.start, lead: lead ?? settings.lead, pending: pending) else { return }
         plan.notifications.append(
             PlannedNotification(
-                id: id, kind: .session, fireDate: date, title: mark.session.kind.title(start: mark.start, at: date),
+                id: id, kind: .session, fireDate: date, title: mark.session.title(start: mark.start, at: date),
                 body: raceName + (isConfirmed ? "" : ". Not confirmed.")
                     + (isOwn ? "\(isConfirmed ? "." : "") Your own time." : ""),
                 marks: [mark]))
@@ -215,7 +222,7 @@ struct ReminderPlanner {
         plan.notifications.append(
             PlannedNotification(
                 id: PlannedNotification.id(of: alarm.session), kind: .session, fireDate: alarm.fireDate,
-                title: alarm.kind.title(start: alarm.start, at: alarm.fireDate),
+                title: alarm.session.title(start: alarm.start, at: alarm.fireDate),
                 body: "\(alarm.raceName). \(alarm.isOwn ? "Your own time. " : "")The alarm could not be set.",
                 marks: [alarm.mark]))
     }
@@ -274,6 +281,10 @@ struct ReminderPlanner {
         plan.notifications.sort { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
         plan.left = max(0, plan.notifications.count - ReminderPlan.limit)
         giveWay()
+        let shared = Set(plan.shared.values)
+        plan.waiting.formUnion(
+            plan.notifications.suffix(plan.left).flatMap(\.marks).map(\.session)
+                .filter { $0.keyTime != nil || shared.contains($0) })
         plan.notifications.removeLast(plan.left)
         guard let last = plan.notifications.lastIndex(where: { $0.kind == .session }) else { return }
         // Big races are asked for one by one. With nothing planned for the season, none has to follow them.
@@ -290,9 +301,9 @@ struct ReminderPlanner {
     /// Such a race then needs another plan before it comes, and only opening the app is sure to make one. So it gives
     /// way only if a notification in the weeks before it can say so, and keeps its place otherwise.
     private mutating func giveWay() {
-        let followed = Set(bigRaces.filter(\.isForFollowersOnly).map(\.reference))
+        let followed = Set(bigRaces.filter(\.isForFollowersOnly).map { $0.reference.circuitID })
         func isFollowed(_ notification: PlannedNotification) -> Bool {
-            notification.kind == .session && notification.marks.contains { followed.contains($0.session) }
+            notification.kind == .session && notification.marks.contains { followed.contains($0.session.circuitID) }
         }
         guard plan.left > 0, !followed.isEmpty else { return }
         var kept = Array(plan.notifications.prefix(ReminderPlan.limit))
