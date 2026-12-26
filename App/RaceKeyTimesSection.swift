@@ -40,6 +40,7 @@ private struct RaceKeyTimeRow: View {
     let timeZone: TimeZone
 
     @Environment(ReminderModel.self) private var reminders
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         if date > now {
@@ -49,28 +50,52 @@ private struct RaceKeyTimeRow: View {
                 }
                 .pickerStyle(.inline)
             } label: {
-                LabeledContent {
-                    Label(selection.wrappedValue.label, systemImage: "chevron.up.chevron.down")
-                        .foregroundStyle(.tint)
-                } label: {
-                    details
-                }
-                .labeledContentStyle(.poster)
-                .frame(minHeight: 44)
+                row
+                    // A button centres text that wraps.
+                    .multilineTextAlignment(.leading)
+                    .frame(minHeight: 44)
                 .contentShape(.rect)
             }
             .accessibilityLabel(Text(keyTime.title))
-            .accessibilityValue(Text("\(Text(selection.wrappedValue.label)), \(date.nightText(in: timeZone))"))
+            .accessibilityValue(Text("\(Text(selection.wrappedValue.label)), \(moment)"))
         } else {
             details.accessibilityElement(children: .combine)
         }
+    }
+
+    /// Not the poster's facts: their value takes half the width, and here the longer text is on the left.
+    private var row: some View {
+        let isLarge = textSize.isAccessibilitySize
+        let layout =
+            isLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .center))
+        return layout {
+            details
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 6) {
+                Text(selection.wrappedValue.label)
+                Image(systemName: "chevron.up.chevron.down")
+                    .imageScale(.small)
+            }
+            .fontWeight(.semibold)
+            .foregroundStyle(.tint)
+            .fixedSize(horizontal: !isLarge, vertical: true)
+        }
+    }
+
+    /// The race's date is above, so the day of the week is enough.
+    private var moment: String {
+        var style = Date.FormatStyle.dateTime.weekday(.wide).hour().minute()
+        style.timeZone = timeZone
+        return date.formatted(style)
     }
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(keyTime.title)
                 .font(.body.weight(.semibold))
-            Text(date.nightText(in: timeZone))
+            Text(moment)
                 .font(.subheadline)
                 .monospacedDigit()
                 .quiet()
