@@ -25,13 +25,16 @@ public struct BigRaceStore {
         nonmutating set { defaults.set(newValue.map(\.rawValue).sorted(), forKey: "followedSeries") }
     }
 
+    /// The series whose seasons and races can be shown now.
+    public var activeSeries: Set<BigRace.Series> { isOn ? followed : [] }
+
     /// The races to count down to: none when it is off.
     public var races: [BigRace] { isOn ? listed : [] }
 
     /// The races of the list in the app, which can be read while it is off too: what everybody sees, and the series
     /// that is followed.
     public var listed: [BigRace] {
-        let followed = isOn ? followed : []
+        let followed = activeSeries
         return BigRace.bundled.filter { race in
             !race.isForFollowersOnly || race.series.map(followed.contains) == true
         }
@@ -47,5 +50,21 @@ public struct BigRaceStore {
     public var hidden: [BigRace] {
         let shown = Set(races)
         return BigRace.bundled.filter { !shown.contains($0) }
+    }
+}
+
+/// The two seasons on the iPhone's first screen. The choice lives only as long as that screen.
+public enum HomeSeason: Hashable, Sendable {
+    case formula1, wec
+
+    /// Falls back to Formula 1 if WEC is no longer followed or the big races are off.
+    public func available(in series: Set<BigRace.Series>) -> Self {
+        series.contains(.wec) ? self : .formula1
+    }
+
+    /// A deliberate swipe toward the leading or trailing edge, in points. Vertical drags still scroll the list.
+    public func afterSwipe(towardLeading: Double, vertical: Double) -> Self {
+        guard abs(towardLeading) >= 48, abs(towardLeading) > 1.5 * abs(vertical) else { return self }
+        return towardLeading > 0 ? .wec : .formula1
     }
 }

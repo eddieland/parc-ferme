@@ -173,6 +173,33 @@ struct FollowedSeriesTests: AlarmPlanning {
         #expect(counted.map(\.shortName) == names)
     }
 
+    // MARK: The first screen
+
+    @Test func homeOffersWECOnlyWhileItIsFollowed() {
+        #expect(HomeSeason.wec.available(in: store.activeSeries) == .formula1)
+        store.followed = [.wec]
+        #expect(HomeSeason.formula1.available(in: store.activeSeries) == .formula1)
+        #expect(HomeSeason.wec.available(in: store.activeSeries) == .wec)
+
+        store.isOn = false
+        #expect(HomeSeason.wec.available(in: store.activeSeries) == .formula1)
+        #expect(store.followed == [.wec])
+        store.isOn = true
+        #expect(HomeSeason.wec.available(in: store.activeSeries) == .wec)
+        store.followed = []
+        #expect(HomeSeason.wec.available(in: store.activeSeries) == .formula1)
+    }
+
+    @Test func homeSwitchesOnlyOnADeliberateSidewaysSwipe() {
+        #expect(HomeSeason.formula1.afterSwipe(towardLeading: 70, vertical: 12) == .wec)
+        #expect(HomeSeason.wec.afterSwipe(towardLeading: -70, vertical: -12) == .formula1)
+        #expect(HomeSeason.wec.afterSwipe(towardLeading: 70, vertical: 0) == .wec)
+        #expect(HomeSeason.formula1.afterSwipe(towardLeading: -70, vertical: 0) == .formula1)
+        #expect(HomeSeason.formula1.afterSwipe(towardLeading: 30, vertical: 0) == .formula1)
+        #expect(HomeSeason.formula1.afterSwipe(towardLeading: 70, vertical: 55) == .formula1)
+        #expect(HomeSeason.wec.afterSwipe(towardLeading: -20, vertical: 100) == .wec)
+    }
+
     /// As with any big race: once race day is over, one that is still running leads until its end.
     @Test func aRaceStillRunningLeadsAfterRaceDay() throws {
         let austin = try #require(BigRace.bundled.first { $0.shortName == "Austin" })

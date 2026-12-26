@@ -4,6 +4,8 @@ import WidgetKit
 
 /// What the app may send, for which sessions, and when.
 struct SettingsView: View {
+    var bigRaceChoicesChanged: (() -> Void)?
+
     @Environment(ReminderModel.self) private var reminders
     @Environment(ThemeModel.self) private var themes
     @Environment(\.colorScheme) private var colorScheme
@@ -18,7 +20,7 @@ struct SettingsView: View {
                 }
                 WakingHoursSection()
                 AlarmSettingsSection()
-                BigRaceSection()
+                BigRaceSection(choicesChanged: bigRaceChoicesChanged)
                 ResultsSection()
                 #if DEBUG
                     DebugSection()
@@ -66,6 +68,8 @@ private struct NotificationSection: View {
 }
 
 private struct BigRaceSection: View {
+    let choicesChanged: (() -> Void)?
+
     @Environment(ReminderModel.self) private var reminders
     @State private var isOn = BigRaceStore.shared.isOn
     @State private var followed = BigRaceStore.shared.followed
@@ -99,8 +103,8 @@ private struct BigRaceSection: View {
         PosterNote {
             Text(
                 """
-                Follow its whole season, and not only Le Mans. In the week of a Grand Prix, the widgets and the watch \
-                still show only the Grand Prix.
+                Follow its whole season, and not only Le Mans. Choose WEC on the first screen to see its calendar. \
+                In the week of a Grand Prix, the widgets and the watch still show only the Grand Prix.
                 """)
         }
     }
@@ -115,6 +119,7 @@ private struct BigRaceSection: View {
 
     /// Brings the widgets, the watch and the reminders in line with what was chosen.
     private func apply() {
+        choicesChanged?()
         WidgetCenter.shared.reloadAllTimelines()
         Task {
             await WatchLink.shared.send()

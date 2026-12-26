@@ -12,38 +12,57 @@ struct SeriesView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let theme = themes.theme.onScreen(in: colorScheme)
-        let races = series.races
-        let coming = races.filter { !$0.isOver(at: now) }
-        let past = Array(races.filter { $0.isOver(at: now) }.reversed())
         List {
-            Group {
-                if let first = coming.first {
-                    PosterHeading(text: "\(String(first.day.year)) season")
-                        .listRowSeparator(.hidden, edges: .top)
-                    ForEach(coming) { race in
-                        NavigationLink(value: HomeView.Screen.bigRace(race.id)) {
-                            SeriesRaceRow(race: race, season: season, accent: theme.accent)
-                        }
-                        .navigationLinkIndicatorVisibility(.hidden)
-                    }
-                }
-                if !past.isEmpty {
-                    PosterHeading(text: "Past races")
-                        .listRowSeparator(coming.isEmpty ? .hidden : .automatic, edges: .top)
-                    ForEach(past) { race in PastBigRace(race: race) }
-                }
-                VStack(alignment: .leading, spacing: 10) {
-                    Link("Results at \(series.site)", destination: series.results)
-                        .buttonStyle(.posterOutline)
-                    PosterNote { Text("This app shows no results of this series.") }
-                }
-                .listRowSeparator(.hidden, edges: .bottom)
-            }
-            .posterRow(theme)
+            SeriesRows(series: series, season: season, now: now, theme: themes.theme.onScreen(in: colorScheme))
         }
         .posterTitle(series.title)
         .posterScreen()
+    }
+}
+
+/// The same calendar rows on Home and on the series' own screen.
+struct SeriesRows: View {
+    let series: BigRace.Series
+    let season: Season?
+    let now: Date
+    let theme: Theme
+    var reportVisibility: ((HomeSeasonAnchor, Bool) -> Void)?
+
+    private var coming: [BigRace] { series.races.filter { !$0.isOver(at: now) } }
+    private var past: [BigRace] { Array(series.races.filter { $0.isOver(at: now) }.reversed()) }
+
+    var anchors: [HomeSeasonAnchor] { (coming + past).map { .wecRace($0.id) } + [.wecFooter] }
+
+    var body: some View {
+        Group {
+            if let first = coming.first {
+                PosterHeading(text: "\(String(first.day.year)) season")
+                    .listRowSeparator(.hidden, edges: .top)
+                ForEach(coming) { race in
+                    NavigationLink(value: HomeView.Screen.bigRace(race.id)) {
+                        SeriesRaceRow(race: race, season: season, accent: theme.accent)
+                    }
+                    .navigationLinkIndicatorVisibility(.hidden)
+                    .homeSeasonAnchor(.wecRace(race.id), report: reportVisibility)
+                }
+            }
+            if !past.isEmpty {
+                PosterHeading(text: "Past races")
+                    .listRowSeparator(coming.isEmpty ? .hidden : .automatic, edges: .top)
+                ForEach(past) { race in
+                    PastBigRace(race: race)
+                        .homeSeasonAnchor(.wecRace(race.id), report: reportVisibility)
+                }
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                Link("Results at \(series.site)", destination: series.results)
+                    .buttonStyle(.posterOutline)
+                PosterNote { Text("This app shows no results of this series.") }
+            }
+            .listRowSeparator(.hidden, edges: .bottom)
+            .homeSeasonAnchor(.wecFooter, report: reportVisibility)
+        }
+        .posterRow(theme)
     }
 }
 
