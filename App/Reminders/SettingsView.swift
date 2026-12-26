@@ -4,7 +4,7 @@ import WidgetKit
 
 /// What the app may send, for which sessions, and when.
 struct SettingsView: View {
-    var bigRaceChoicesChanged: () -> Void = {}
+    var bigRaceChoicesChanged: (() -> Void)?
 
     @Environment(ReminderModel.self) private var reminders
     @Environment(ThemeModel.self) private var themes
@@ -68,7 +68,7 @@ private struct NotificationSection: View {
 }
 
 private struct BigRaceSection: View {
-    let choicesChanged: () -> Void
+    let choicesChanged: (() -> Void)?
 
     @Environment(ReminderModel.self) private var reminders
     @State private var isOn = BigRaceStore.shared.isOn
@@ -119,7 +119,7 @@ private struct BigRaceSection: View {
 
     /// Brings the widgets, the watch and the reminders in line with what was chosen.
     private func apply() {
-        choicesChanged()
+        choicesChanged?()
         WidgetCenter.shared.reloadAllTimelines()
         Task {
             await WatchLink.shared.send()

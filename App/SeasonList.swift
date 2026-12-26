@@ -7,7 +7,7 @@ struct SeasonList: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.timeZone) private var timeZone
     @Environment(\.layoutDirection) private var layoutDirection
-    @State private var selection = HomeSeason.formula1
+    @State private var selection: HomeSeason = .formula1
     @State private var visibleAnchors: Set<HomeSeasonAnchor> = []
     @State private var savedAnchors: [HomeSeason: HomeSeasonAnchor] = [:]
     @State private var restoreAnchor: HomeSeasonAnchor?
@@ -21,105 +21,142 @@ struct SeasonList: View {
     let seriesNow: Date
 
     var body: some View {
-        let theme = themes.theme.onScreen(in: colorScheme)
-        let showsPicker = followedSeries.contains(.wec)
-        let reportVisibility: ((HomeSeasonAnchor, Bool) -> Void)? = showsPicker ? recordVisibility : nil
-        // The season starts with the race that is next, which is the poster. What is over comes last, the latest first.
-        let outlook = season.outlook(at: now)
-        let coming = season.races.filter { !$0.isOver(at: now) && $0.id != outlook.session?.race.id }
-        let past = Array(season.races.filter { $0.isOver(at: now) }.reversed())
-        let wec = SeriesRows(
-            series: .wec, season: season, now: seriesNow, theme: theme, reportVisibility: reportVisibility)
-        let anchors = selection == .wec ? wec.anchors : (coming + past).map { .formulaRace($0.id) } + [.formulaFooter]
-        let select: (HomeSeason) -> Void = { choose($0, anchors: anchors) }
         ScrollViewReader { scroll in
-            List {
-                leadRows(outlook: outlook, theme: theme, reportVisibility: reportVisibility)
-                    .posterRow(theme)
-                if showsPicker {
-                    Section {
-                        if selection == .wec {
-                            wec
-                        } else {
-                            formulaRows(coming: coming, past: past, theme: theme, reportVisibility: reportVisibility)
-                                .posterRow(theme)
-                        }
-                    } header: {
-                        HomeSeasonPicker(selection: selection, theme: theme, select: select)
-                            .id(HomeSeasonAnchor.picker)
-                            .padding(.horizontal, 20)
-                            .padding(.vertical, 8)
-                            .frame(maxWidth: .infinity)
-                            .background(theme.field)
-                            .listRowInsets(EdgeInsets())
-                    }
-                } else {
-                    formulaRows(coming: coming, past: past, theme: theme, reportVisibility: nil)
-                        .posterRow(theme)
-                }
-                PosterFoot(theme: theme)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(theme.field)
-                    .listRowSeparator(.hidden)
-            }
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 24).onEnded { drag in
-                    let direction = layoutDirection == .leftToRight ? -1.0 : 1.0
-                    select(
-                        selection.afterSwipe(
-                            towardLeading: direction * Double(drag.translation.width),
-                            vertical: Double(drag.translation.height)))
-                }, including: showsPicker ? .all : .subviews
-            )
-            .coordinateSpace(HomeSeasonAnchor.listSpace)
-            .onChange(of: selection) {
-                if let restoreAnchor {
-                    let fallback: HomeSeasonAnchor = showsPicker ? .picker : .poster
-                    scroll.scrollTo(anchors.contains(restoreAnchor) ? restoreAnchor : fallback, anchor: .top)
-                }
-                restoreAnchor = nil
-            }
-            .onChange(of: showsPicker) {
-                if !showsPicker, selection == .wec {
-                    restoreAnchor = savedAnchors[.formula1] ?? .poster
-                    selection = .formula1
-                }
-            }
+            scrollableList(using: scroll)
         }
         .posterTitle(themes.theme.line)
         .posterScreen()
+    }
+
+    private var theme: Theme { themes.theme.onScreen(in: colorScheme) }
+    private var outlook: SessionOutlook { season.outlook(at: now) }
+    private var showsPicker: Bool { followedSeries.contains(.wec) }
+    private var swipeMask: GestureMask { showsPicker ? .all : .subviews }
+
+    private var reportVisibility: ((HomeSeasonAnchor, Bool) -> Void)? {
+        guard showsPicker else { return nil }
+        // Form the closure here so the call to recordVisibility stays on the view's main actor.
+        return { anchor, isVisible in recordVisibility(anchor, isVisible) }
+    }
+
+    /// The next race has its place on the poster. What is over comes last, the latest first.
+    private func comingRaces(excluding posterRace: Race.ID?) -> [Race] {
+        season.races.filter { !$0.isOver(at: now) && $0.id != posterRace }
+    }
+
+    private var pastRaces: [Race] { Array(season.races.filter { $0.isOver(at: now) }.reversed()) }
+
+    private var wecRows: SeriesRows {
+        SeriesRows(series: .wec, season: season, now: seriesNow, theme: theme, reportVisibility: reportVisibility)
+    }
+
+    private var selectedAnchors: [HomeSeasonAnchor] {
+        if selection == .wec { return wecRows.anchors }
+        let races: [Race] = comingRaces(excluding: outlook.session?.race.id) + pastRaces
+        let raceAnchors: [HomeSeasonAnchor] = races.map { HomeSeasonAnchor.formulaRace($0.id) }
+        return raceAnchors + [.formulaFooter]
+    }
+
+    private func scrollableList(using scroll: ScrollViewProxy) -> some View {
+        seasonList(outlook: outlook)
+            .simultaneousGesture(seasonSwipe, including: swipeMask)
+            .coordinateSpace(HomeSeasonAnchor.listSpace)
+            .onChange(of: selection) { restorePosition(using: scroll) }
+            .onChange(of: showsPicker) { updateSelection() }
+    }
+
+    private func seasonList(outlook: SessionOutlook) -> some View {
+        List {
+            leadRows(outlook: outlook)
+                .posterRow(theme)
+            scheduleRows(excluding: outlook.session?.race.id)
+            PosterFoot(theme: theme)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(theme.field)
+                .listRowSeparator(.hidden)
+        }
+    }
+
+    @ViewBuilder private func scheduleRows(excluding posterRace: Race.ID?) -> some View {
+        if showsPicker {
+            Section {
+                if selection == .wec {
+                    wecRows
+                } else {
+                    formulaRows(excluding: posterRace)
+                }
+            } header: {
+                picker
+            }
+        } else {
+            formulaRows(excluding: posterRace)
+        }
+    }
+
+    private var picker: some View {
+        HomeSeasonPicker(selection: selection, theme: theme, select: choose)
+            .id(HomeSeasonAnchor.picker)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            .background(theme.field)
+            .listRowInsets(EdgeInsets())
+    }
+
+    private var seasonSwipe: some Gesture {
+        DragGesture(minimumDistance: 24).onEnded(finishSwipe)
+    }
+
+    private func finishSwipe(_ drag: DragGesture.Value) {
+        let direction: Double = layoutDirection == .leftToRight ? -1 : 1
+        let towardLeading: Double = Double(drag.translation.width) * direction
+        let vertical: Double = .init(drag.translation.height)
+        let next: HomeSeason = selection.afterSwipe(towardLeading: towardLeading, vertical: vertical)
+        choose(next)
     }
 
     private func recordVisibility(_ anchor: HomeSeasonAnchor, _ isVisible: Bool) {
         if isVisible { visibleAnchors.insert(anchor) } else { visibleAnchors.remove(anchor) }
     }
 
-    private func choose(_ requested: HomeSeason, anchors: [HomeSeasonAnchor]) {
-        let next = requested.available(in: followedSeries)
+    private func choose(_ requested: HomeSeason) {
+        let next: HomeSeason = requested.available(in: followedSeries)
         guard next != selection else { return }
         // The shared poster keeps its place while visible. From the schedule, return to the first race in view.
-        if !visibleAnchors.contains(.poster), let first = anchors.first(where: visibleAnchors.contains) {
+        if !visibleAnchors.contains(.poster), let first = selectedAnchors.first(where: visibleAnchors.contains) {
             savedAnchors[selection] = first
             restoreAnchor = savedAnchors[next] ?? .picker
         }
         selection = next
     }
 
-    @ViewBuilder private func leadRows(
-        outlook: SessionOutlook, theme: Theme, reportVisibility: ((HomeSeasonAnchor, Bool) -> Void)?
-    ) -> some View {
+    private func restorePosition(using scroll: ScrollViewProxy) {
+        guard let restoreAnchor else { return }
+        self.restoreAnchor = nil
+        let fallback: HomeSeasonAnchor = showsPicker ? .picker : .poster
+        let target: HomeSeasonAnchor = selectedAnchors.contains(restoreAnchor) ? restoreAnchor : fallback
+        scroll.scrollTo(target, anchor: .top)
+    }
+
+    private func updateSelection() {
+        guard !showsPicker, selection == .wec else { return }
+        restoreAnchor = savedAnchors[.formula1] ?? .poster
+        selection = .formula1
+    }
+
+    @ViewBuilder private func leadRows(outlook: SessionOutlook) -> some View {
         Group {
             if let next = outlook.session?.race {
                 NavigationLink(value: HomeView.Screen.race(next.id)) {
                     VStack(alignment: .leading, spacing: 0) {
-                        poster(theme)
+                        poster
                         NextRaceDetails(race: next, isUnderWay: outlook.isUnderWay)
                     }
                     .accessibilityElement(children: .combine)
                 }
                 .navigationLinkIndicatorVisibility(.hidden)
             } else {
-                poster(theme)
+                poster
             }
         }
         .listRowSeparator(.hidden, edges: .top)
@@ -139,30 +176,33 @@ struct SeasonList: View {
         }
     }
 
-    @ViewBuilder private func formulaRows(
-        coming: [Race], past: [Race], theme: Theme, reportVisibility: ((HomeSeasonAnchor, Bool) -> Void)?
-    ) -> some View {
-        if !coming.isEmpty { PosterHeading(text: "\(String(season.year)) season") }
-        ForEach(coming) { race in
-            NavigationLink(value: HomeView.Screen.race(race.id)) { RaceRow(race: race, accent: theme.accent) }
-                .navigationLinkIndicatorVisibility(.hidden)
-                .homeSeasonAnchor(.formulaRace(race.id), report: reportVisibility)
-        }
-        if !past.isEmpty {
-            PosterHeading(text: "Past races")
-            ForEach(past) { race in
-                NavigationLink(value: HomeView.Screen.race(race.id)) {
-                    PastRaceRow(
-                        name: race.name, dates: race.dateText(in: timeZone), isCancelled: race.status == .cancelled)
-                }
-                .navigationLinkIndicatorVisibility(.hidden)
-                .homeSeasonAnchor(.formulaRace(race.id), report: reportVisibility)
+    private func formulaRows(excluding posterRace: Race.ID?) -> some View {
+        let coming: [Race] = comingRaces(excluding: posterRace)
+        let past: [Race] = pastRaces
+        return Group {
+            if !coming.isEmpty { PosterHeading(text: "\(String(season.year)) season") }
+            ForEach(coming) { race in
+                NavigationLink(value: HomeView.Screen.race(race.id)) { RaceRow(race: race, accent: theme.accent) }
+                    .navigationLinkIndicatorVisibility(.hidden)
+                    .homeSeasonAnchor(.formulaRace(race.id), report: reportVisibility)
             }
+            if !past.isEmpty {
+                PosterHeading(text: "Past races")
+                ForEach(past) { race in
+                    NavigationLink(value: HomeView.Screen.race(race.id)) {
+                        PastRaceRow(
+                            name: race.name, dates: race.dateText(in: timeZone), isCancelled: race.status == .cancelled)
+                    }
+                    .navigationLinkIndicatorVisibility(.hidden)
+                    .homeSeasonAnchor(.formulaRace(race.id), report: reportVisibility)
+                }
+            }
+            footer.homeSeasonAnchor(.formulaFooter, report: reportVisibility)
         }
-        footer.homeSeasonAnchor(.formulaFooter, report: reportVisibility)
+        .posterRow(theme)
     }
 
-    private func poster(_ theme: Theme) -> some View {
+    private var poster: SeasonPoster {
         SeasonPoster(theme: theme, season: season, now: now)
     }
 
