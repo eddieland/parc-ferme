@@ -17,6 +17,8 @@ final class ReminderModel {
     private(set) var timeZone = TimeZone.current
     /// The saved settings are damaged. Until the person has read that, what is pending stays as it is.
     private(set) var areDamaged = false
+    /// Set by a tap on the question, also when it is what starts the app.
+    var suggestedRaceToOpen: BigRace.ID?
 
     private let store: ReminderStore
     private let system = SystemReminders()
@@ -146,11 +148,14 @@ final class ReminderModel {
 
     // MARK: Big races
 
-    /// The first one of each kind is also when iOS asks for permission.
-    func setReminder(_ reminder: BigRaceReminder, for race: BigRace, keyTime: RaceKeyTime? = nil) {
-        save { $0.setReminder(reminder, for: race, keyTime: keyTime) }
+    /// The race's own screen can also ask iOS for permission. A suggestion only saves the choice.
+    func setReminder(
+        _ reminder: BigRaceReminder, for race: BigRace, keyTime: RaceKeyTime? = nil, asksPermission: Bool = true
+    ) {
+        change { $0.setReminder(reminder, for: race, keyTime: keyTime) }
+        guard asksPermission else { return }
         switch reminder {
-        case .off: Task { await sync() }
+        case .off: break
         case .notification: askToNotify()
         case .alarm: Task { await askForAlarms() }
         }

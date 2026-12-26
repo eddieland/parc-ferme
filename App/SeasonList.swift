@@ -19,6 +19,7 @@ struct SeasonList: View {
     let showsWidgetHint: Bool
     let followedSeries: Set<BigRace.Series>
     let seriesNow: Date
+    let bigRaceSuggestion: BigRace?
 
     var body: some View {
         ScrollViewReader { scroll in
@@ -145,6 +146,9 @@ struct SeasonList: View {
     }
 
     @ViewBuilder private func leadRows(outlook: SessionOutlook) -> some View {
+        let placement = bigRaceSuggestion.map { suggestion in
+            BigRaceSuggestionPlacement(race: suggestion.id, poster: bigRace?.race.id, row: sharedRace?.race.id)
+        }
         Group {
             if let next = outlook.session?.race {
                 NavigationLink(value: HomeView.Screen.race(next.id)) {
@@ -162,17 +166,41 @@ struct SeasonList: View {
         .listRowSeparator(.hidden, edges: .top)
         .homeSeasonAnchor(.poster, report: reportVisibility)
         if let bigRace {
-            NavigationLink(value: HomeView.Screen.bigRace(bigRace.race.id)) { BigRaceRow(outlook: bigRace) }
-                .navigationLinkIndicatorVisibility(.hidden)
+            bigRaceRow(bigRace.race, asks: placement == .poster) { BigRaceRow(outlook: bigRace) }
         } else if let sharedRace {
-            NavigationLink(value: HomeView.Screen.bigRace(sharedRace.race.id)) { SharedRaceRow(outlook: sharedRace) }
-                .navigationLinkIndicatorVisibility(.hidden)
+            bigRaceRow(sharedRace.race, asks: placement == .row) { SharedRaceRow(outlook: sharedRace) }
         }
         StartNewsSection()
         AlarmSection()
+        if placement == .afterNews { suggestionCard(showsRace: true) }
         if showsWidgetHint {
             Text("To add the widget, touch and hold the Home Screen, then tap the brush and Add Widget.")
                 .font(.footnote)
+        }
+    }
+
+    @ViewBuilder private func bigRaceRow<Label: View>(
+        _ race: BigRace, asks: Bool, @ViewBuilder label: () -> Label
+    ) -> some View {
+        let link = NavigationLink(value: HomeView.Screen.bigRace(race.id)) {
+            label()
+                .frame(minHeight: asks ? 44 : nil)
+                .contentShape(.rect)
+        }
+        .navigationLinkIndicatorVisibility(.hidden)
+        if asks {
+            VStack(alignment: .leading, spacing: 6) {
+                link.buttonStyle(.plain)
+                suggestionCard(showsRace: false)
+            }
+        } else {
+            link
+        }
+    }
+
+    @ViewBuilder private func suggestionCard(showsRace: Bool) -> some View {
+        if let bigRaceSuggestion, let start = bigRaceSuggestion.start.start {
+            BigRaceSuggestionCard(race: bigRaceSuggestion, start: start, showsRace: showsRace)
         }
     }
 

@@ -10,6 +10,8 @@ public struct PlannedNotification: Hashable, Codable, Sendable, Identifiable {
         case change
         /// Says which starts have moved.
         case news
+        /// Asks whether to set a reminder for a big race.
+        case bigRaceSuggestion
     }
 
     /// What every ID begins with, so that the app's other notifications can be told apart.
@@ -25,6 +27,8 @@ public struct PlannedNotification: Hashable, Codable, Sendable, Identifiable {
     let marks: [SessionMark]
     /// What the person knows about starts once it has come.
     var tells: Set<ToldStart> = []
+    /// A suggestion uses the device's clock, so that it stays in waking hours after a change of time zone.
+    public internal(set) var localTime: DateComponents?
 
     /// The sessions it asks about.
     public var offered: [SessionReference] { marks.map(\.session) }
@@ -65,6 +69,8 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
     var rang: Set<SessionMark> = []
     /// The sessions that an evening offer has asked about.
     var offered: Set<SessionMark> = []
+    /// The big races whose question was due, even if their start moves afterwards.
+    var suggestedBigRaces: Set<SessionReference> = []
     /// As in the plan.
     var changes: [AlarmChange] = []
     var suspended: Set<SessionReference> = []
@@ -76,6 +82,18 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
 
     public init() {
         // Nothing is pending yet.
+    }
+
+    /// Save the earliest time a question could come, before touching iOS, in case the app is ended while setting it.
+    /// The next run goes by what is still pending. With none pending after that time, it does not ask again.
+    mutating func expectSuggestions(in planned: [PlannedNotification]) {
+        for suggestion in planned where suggestion.kind == .bigRaceSuggestion {
+            if let index = notifications.firstIndex(where: { $0.id == suggestion.id }) {
+                if suggestion.fireDate < notifications[index].fireDate { notifications[index] = suggestion }
+            } else {
+                notifications.append(suggestion)
+            }
+        }
     }
 
     /// The record with the times that iOS really holds. They differ if the app was ended before it could save the
@@ -104,6 +122,7 @@ public struct ReminderRecord: Equatable, Codable, Sendable {
             switch notification.kind {
             case .session: record.announced.formUnion(notification.marks)
             case .offer, .offers: record.offered.formUnion(notification.marks)
+            case .bigRaceSuggestion: record.suggestedBigRaces.formUnion(notification.offered)
             case .news, .change:
                 guard canNotify else { continue }
                 told.learn(notification.tells, isRead: true)
@@ -185,6 +204,7 @@ extension PlannedNotification {
         body = try values.decode(String.self, forKey: .body)
         marks = try values.decode([SessionMark].self, forKey: .marks)
         tells = try values.decodeIfPresent(Set<ToldStart>.self, forKey: .tells) ?? []
+        localTime = try values.decodeIfPresent(DateComponents.self, forKey: .localTime)
     }
 }
 
@@ -197,6 +217,7 @@ extension ReminderRecord {
         alarms = try values.decodeIfPresent([SessionAlarm].self, forKey: .alarms) ?? []
         rang = try values.decodeIfPresent(Set<SessionMark>.self, forKey: .rang) ?? []
         offered = try values.decodeIfPresent(Set<SessionMark>.self, forKey: .offered) ?? []
+        suggestedBigRaces = try values.decodeIfPresent(Set<SessionReference>.self, forKey: .suggestedBigRaces) ?? []
         changes = try values.decodeIfPresent([AlarmChange].self, forKey: .changes) ?? []
         suspended = try values.decodeIfPresent(Set<SessionReference>.self, forKey: .suspended) ?? []
         told = try values.decodeIfPresent(Set<ToldStart>.self, forKey: .told) ?? []

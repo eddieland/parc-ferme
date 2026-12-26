@@ -202,7 +202,11 @@ public struct ReminderSync: Sendable {
         // Saved before anything goes. If this process is ended in between, no alarm that is gone can pass for one that
         // rang, and no notification that is gone is missed by a widget.
         let before = record.notifications
-        record.notifications.removeAll { old in !plan.notifications.contains { $0.id == old.id } }
+        record.notifications.removeAll { old in
+            // A question can still come if the app is ended before iOS has removed it.
+            old.kind != .bigRaceSuggestion && !plan.notifications.contains { $0.id == old.id }
+        }
+        record.expectSuggestions(in: plan.notifications)
         try store.keepTurn(turn, at: clock(), saving: record)
         // A notification that takes the place of an alarm comes first too.
         record.notifications = try await apply(plan.notifications, before: before, pending: pending, turn: turn)

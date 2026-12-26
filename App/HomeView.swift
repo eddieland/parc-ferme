@@ -13,12 +13,14 @@ struct HomeView: View {
     /// Only for the big race. The season above has everything else.
     @State private var upNext = SeasonStore.shared.upNext(at: .now)
     @State private var sharedRace: BigRaceOutlook?
+    @State private var bigRaceSuggestion: BigRace?
     @State private var championship = Championship.drivers
     /// The moment that the screens show. Stored, and not read while drawing: each new moment gives the poster a new
     /// schedule, which draws it again.
     @State private var now = Date.now
     /// Passed down, because a row whose race has not changed is not drawn again when the device moves to another zone.
     @State private var timeZone = TimeZone.current
+    @State private var clockChanged = Date.distantPast
     @State private var path: [Screen] = []
     @State private var followedSeries = BigRaceStore.shared.activeSeries
     @State private var hasWidget = true
@@ -39,7 +41,8 @@ struct HomeView: View {
                 if let season {
                     SeasonList(
                         season: season, now: now, bigRace: upNext.bigRace, sharedRace: sharedRace,
-                        showsWidgetHint: !hasWidget, followedSeries: followedSeries, seriesNow: upNext.now)
+                        showsWidgetHint: !hasWidget, followedSeries: followedSeries, seriesNow: upNext.now,
+                        bigRaceSuggestion: bigRaceSuggestion)
                 } else {
                     ContentUnavailableView("No calendar yet", systemImage: "calendar")
                         .posterTitle(themes.theme.line)
@@ -75,6 +78,15 @@ struct HomeView: View {
         .tint(themes.theme.tint(for: colorScheme))
         .environment(\.timeZone, timeZone)
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in timeZone = .current }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            clockChanged = .now
+        }
+        .onChange(of: reminders.suggestedRaceToOpen, initial: true) {
+            if let id = reminders.suggestedRaceToOpen {
+                reminders.suggestedRaceToOpen = nil
+                path = [.bigRace(id)]
+            }
+        }
         .onOpenURL { link in
             if let championship = Championship(link: link) {
                 self.championship = championship
@@ -130,21 +142,32 @@ struct HomeView: View {
             self.season = SeasonStore.shared.season(at: now)
         }
         // Also after the settings, which can turn the big races off.
-        .task(id: BigRaceMoment(phase: scenePhase, season: season, timeZone: timeZone, path: path)) {
+        .task(
+            id: BigRaceMoment(
+                phase: scenePhase, season: season, timeZone: timeZone, path: path, settings: reminders.settings,
+                clockChanged: clockChanged)
+        ) {
             guard scenePhase == .active else { return }
+            let races = BigRaceStore.shared.races
             let followed = BigRaceStore.shared.followedRaces
-            @MainActor func show(_ now: Date) {
+            @MainActor func show(_ now: Date) -> Date? {
                 upNext = SeasonStore.shared.upNext(at: now, in: timeZone)
                 sharedRace = season?.sharedRace(at: now, of: followed, in: timeZone)
+                let suggestion = season.map { season in
+                    ReminderPlan.bigRaceSuggestion(
+                        season: season, bigRaces: races, settings: reminders.settings, now: now, timeZone: timeZone)
+                }
+                bigRaceSuggestion = suggestion?.race
+                return suggestion?.nextChange
             }
-            show(.now)
+            var nextSuggestionChange = show(.now)
             // A week can begin without a change of what comes first.
             while let change = [
-                upNext.nextChange, sharedRace?.nextChange,
+                upNext.nextChange, sharedRace?.nextChange, nextSuggestionChange,
                 followed.isEmpty ? nil : Day(upNext.now, in: timeZone).end(in: timeZone),
             ].compactMap(\.self).min() {
                 guard (try? await Task.sleep(for: .seconds(change.timeIntervalSinceNow))) != nil else { return }
-                show(max(change, .now))
+                nextSuggestionChange = show(max(change, .now))
             }
         }
         .onChange(of: path.isEmpty) { reminders.setShowsList(path.isEmpty) }
@@ -169,6 +192,8 @@ struct HomeView: View {
         let season: Season?
         let timeZone: TimeZone
         let path: [Screen]
+        let settings: ReminderSettings
+        let clockChanged: Date
     }
 
     @ViewBuilder

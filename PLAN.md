@@ -41,6 +41,7 @@ plan's, not GitHub's.
 | Follow WEC, step 3 | A quiet row below the poster in a shared week, and reminders for Grands Prix stay first | Done |
 | Follow WEC, step 4 | Its calendar on the first screen | Done |
 | 24-hour races | A notification or an alarm at each of four key times | Implemented |
+| A question before a great race | One reminder suggestion on the first screen, and an optional notification | Implemented |
 | Checks | A strict compiler, SwiftLint, and one `make lint` for every file | Done |
 
 ## The next pull requests
@@ -57,9 +58,11 @@ The owner's last picks, 2026-12-24, are all done:
    right; a start of one's own.
 3. **The result under the sheet.** Whoever has not watched a race yet does not learn its result from this app.
 
-**The one exception to the pause is to follow the World Endurance Championship (WEC),** which the owner wants before its
+**An exception to the pause was to follow the World Endurance Championship (WEC),** which the owner wants before its
 first race, in Qatar on 27 March 2027. It is option B of [docs/more-series.md](docs/more-series.md), in the three steps
 there. The look of steps 2 and 3 is that of the two drawings in it, made from the poster's own parts.
+
+**A question before a great race is the other exception,** asked for by the owner's coordinator.
 
 ## Rules for all of them
 
@@ -540,7 +543,8 @@ From PR 6, 2026-12-23. Defaults, unless marked as asked for by the owner.
   60, 30, 15, 10 and 5 minutes before, or at the start.
 - **`ReminderPlan` decides, `ReminderSync` carries it out.** The plan is made from the season, the settings, the record
   of what was pending and the clock. The sync changes only what differs, so it can run at any time.
-- **A notification always comes at its normal time, also at night** (asked for). The iPhone's Focus keeps it quiet.
+- **A notification for a session comes at its normal time, also at night** (asked for).
+  The iPhone's Focus keeps it quiet.
 - **If the chosen moment has passed, the next shorter choice counts,** so a race that moves forward is still announced.
 - **Never twice:** a session that was announced is not announced again, unless it has another start time.
 - **A race that is not confirmed is announced, and says so.** A cancelled one and one without a time are not.
@@ -738,9 +742,9 @@ From the big ones, part 3, 2026-12-24. Defaults.
 
 From the big ones, part 4, 2026-12-24. Defaults, unless marked as asked for by the owner.
 
-- **Asked for: nothing comes for a big race unless somebody asks.** The choice is on the race's own screen: no, a
-  notification or an alarm. The switch for notifications before sessions, the rules for a whole season and the offers of
-  an alarm do not count for these races.
+- **A reminder for a big race needs a choice.** The race's own screen offers No, Notification or Alarm. The app can
+  suggest that choice for a great race, by the rules below. The switch for notifications before Grand Prix sessions,
+  the rules for a whole season and the offers of a night alarm are for Grands Prix.
 - **An alarm rings by day too,** because it was asked for this very race. For a session, the notification is enough
   while the person is awake.
 - **Both come as long before the start as those for a session.** An alarm is in the list of alarms too, and can have its
@@ -749,7 +753,8 @@ From the big ones, part 4, 2026-12-24. Defaults, unless marked as asked for by t
   there.
 - **A big race's notification does not say that it is the last one,** unless some are planned for the season too: it was
   asked for by itself.
-- **The three choices are on the race's screen itself,** not behind a row. A pushed picker hung the app there.
+- **The three choices are on the race's screen itself,** and on the first screen while the app asks. A pushed picker
+  hung the app on a race's screen.
 - **With the switch off, none comes,** and the app says nothing about it. The choices stay for when it is on again.
 - **`ReminderPlan` still decides everything.** A big race goes in as a session with a reference of its own, so that the
   limit of 64, moved starts and refused alarms work as before.
@@ -758,7 +763,7 @@ From following WEC, step 1, 2026-12-24. Defaults, unless marked as asked for by 
 
 - **Asked for: a switch, off at first, that brings the championship's nine races,** and no sessions, standings or
   results. Why, and what was left out, is in [docs/more-series.md](docs/more-series.md).
-- **Asked for: who follows nothing sees the app as it was,** but for the switch. `FollowedSeriesTests` holds it: the
+- **Asked for: following nothing keeps the original list of great races.** `FollowedSeriesTests` holds it: the
   list, what leads at every change in 2027, and the reminders, against lines taken from the app before this step.
 - **Asked for: a Grand Prix always leads its week.** The rule is the old one, so the week ends with race day where the
   viewer is. A race that is still running then leads until its end: in Paris, Austin's last two hours after midnight. On
@@ -821,8 +826,45 @@ From the key times of a 24-hour race.
   another for that race is delivered once, with a ringing alarm first. A notification comes at its chosen time even
   at night. An alarm chosen for a key time also rings by day. Notices about moved alarms follow waking hours.
 
+From the question before a great race. Defaults, unless marked as asked for by the owner's coordinator.
+
+- **Asked for: one quiet card on the first screen.** From seven days of 24 hours before the start until it starts,
+  the nearest race that can have a question comes first. With two starts at the same moment, the names give their order.
+- **Asked for: when the race is already by the poster or in the row below it,** the question stands close under the
+  race with no rule between them. VoiceOver names the race in the question and each choice. Otherwise the card
+  stands under the news and gives the race's name, day and start on the viewer's clock.
+- **Asked for: only great races with a start time.** Following WEC brings its whole calendar, and the races already on
+  the great list can have the question. Cancelled races and testing have none. A correction moves the week with the
+  start.
+- **Asked for: a Grand Prix session has the day before and the time it is on.** The card and the notification both
+  give way from 24 hours before a session until its usual end. A session with only a day keeps that day at the
+  venue and the 24 hours before it. A cancelled Grand Prix does not keep any time. The question needs a Grand Prix
+  calendar so that it can check.
+- **Asked for: Alarm, Notification or No ends the question for that race.** The card and the race's `Remind me`
+  choices are the same choice. One already given for a key time counts too. No is saved, also when there was no
+  reminder before. An older No that left nothing saved cannot be known. A changed start keeps the choice, and a
+  race of another year is another race. With no choice, the card can come back, and the next race can take its place
+  when it goes.
+- **The card asks iOS for no permission.** It saves the choice. Someone who has yet to allow it can do that on
+  the race's screen. An alarm that iOS cannot set follows the usual rule for a notification in its place.
+- **Asked for: two switches beside the one for great races.** The card is on at first, and the question as a
+  notification is off. Either can be on by itself. Both give way to the switch for great races and keep what was
+  chosen when it is off. The notification switch asks for no permission either.
+- **Asked for: the question comes once by notification,** only if iOS already allows it, and a tap opens the race's
+  screen. It has no sound. The plan takes the first waking time in the week, outside the hours that a Grand Prix
+  keeps. When the app first plans it in that week, it leaves at least a minute to set it. It uses only spare places
+  of the 64 after the rest of the plan, nearest race first. A card stays available until a choice, also if the
+  question came by notification.
+- **Once its time has passed, it counts as asked.** That includes a question whose setting was interrupted and which
+  iOS no longer shows as pending. It uses the device's clock for waking hours. A change of zone or calendar needs a
+  new plan for the start named in its text and the hours kept for a Grand Prix. Focus and scheduled summary can
+  still hold it back.
+
 ## Open
 
+- **The question before a great race.** The original card has been seen in the simulator in two themes and at all
+  text sizes. Check the question under its race, including with VoiceOver, and the notification's delivery in waking
+  hours and its tap into the race's screen.
 - **Key times.** Check the menu and its date at large text sizes and with VoiceOver, and verify permission prompts
   and delivery for a key-time notification and alarm.
 - **Asking the organiser of WEC.** Its terms, read strictly, do not allow even dates noted by hand. Before an App Store
